@@ -1,7 +1,1288 @@
 {
   "schema": 1,
-  "generated": "2026-12-03T17:21:40Z",
+  "generated": "2026-12-04T09:48:19Z",
   "releases": [
+    {
+      "version": "v2.1.336",
+      "date": "2026-12-03",
+      "url": "https://github.com/anthropics/claude-code/releases/tag/v2.1.336",
+      "items": [
+        {
+          "kind": "added",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "Enterprise Admin Console 조직 설정에 훅·상태줄 추가",
+          "en": "Added hooks and a status line to the settings that Claude Code applies from an organization managed in Anthropic's Enterprise Admin Console, including hooks already saved in the console"
+        },
+        {
+          "kind": "added",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "Enterprise Admin Console 조직의 Bedrock·Foundry 등 연결에 베이스 URL 지원 추가",
+          "en": "Added support for a base URL on Amazon Bedrock, Mantle, Google Cloud's Agent Platform and Microsoft Foundry connections in organizations managed in Anthropic's Enterprise Admin Console"
+        },
+        {
+          "kind": "added",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "Enterprise Admin Console 조직의 Bedrock 프록시에 IdP 로그인 추가",
+          "en": "Added identity provider sign-in for an Amazon Bedrock proxy in Enterprise Admin Console organizations: run `/login`, once an admin has registered the `/gateway-sign-in/callback` address"
+        },
+        {
+          "kind": "added",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "Enterprise Admin Console 조직용 `/status` 행 추가",
+          "en": "Added rows to `/status` for organizations managed in Anthropic's Enterprise Admin Console: the AWS profile they chose, and how their sign-in relates to your own `ANTHROPIC_BASE_URL`"
+        },
+        {
+          "kind": "added",
+          "impact": "user",
+          "weight": 1,
+          "ko": "Remote Control 에서 팀메이트 권한 프롬프트 응답 추가",
+          "en": "Added answering an in-process agent teammate's permission prompt from Remote Control"
+        },
+        {
+          "kind": "added",
+          "impact": "user",
+          "weight": 2,
+          "ko": "`/help` 명령 목록 검색 추가",
+          "en": "Added search to the command lists in `/help`, and changed search fields to one line instead of a box"
+        },
+        {
+          "kind": "added",
+          "impact": "user",
+          "weight": 2,
+          "ko": "Claude Code Desktop 터미널에서 파일명·링크 클릭 지원 추가 (macOS·Linux)",
+          "en": "Added clickable file names and labelled links in Claude Code Desktop's terminal (macOS and Linux)"
+        },
+        {
+          "kind": "added",
+          "impact": "user",
+          "weight": 2,
+          "ko": "mod 용 `$.process.open`·`view.isScrolledBack` 추가",
+          "en": "Added for mods: `$.process.open` to hold a long-lived child process, and `view.isScrolledBack` to tell when the fullscreen transcript is scrolled away from the bottom"
+        },
+        {
+          "kind": "added",
+          "impact": "user",
+          "weight": 2,
+          "ko": "`claude plugin validate` 가 플러그인 `bin/` 폴더 경고, `--strict` 는 실패 처리",
+          "en": "Added a `claude plugin validate` warning for a plugin with files in its `bin/` folder, which claude.ai refuses; `--strict` now fails on such a plugin"
+        },
+        {
+          "kind": "added",
+          "impact": "user",
+          "weight": 3,
+          "ko": "자동 압축 포기 시 안내 줄 추가",
+          "en": "Added a line that says when automatic compaction gives up"
+        },
+        {
+          "kind": "added",
+          "impact": "user",
+          "weight": 3,
+          "ko": "Artifact 도구 목록에 마지막으로 열어본 시각 추가",
+          "en": "Added the time you last opened each artifact to the Artifact tool's list, so Claude can find what you opened recently"
+        },
+        {
+          "kind": "added",
+          "impact": "user",
+          "weight": 2,
+          "ko": "`CLAUDE_CODE_RETRY_WATCHDOG_MAX_SUBAGENT_MODEL_LIMIT_WAIT_MS` 추가",
+          "en": "Added `CLAUDE_CODE_RETRY_WATCHDOG_MAX_SUBAGENT_MODEL_LIMIT_WAIT_MS` so unattended retry mode can end a subagent's wait at some usage limits instead of sleeping until they reset"
+        },
+        {
+          "kind": "added",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "`BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` 로 백그라운드 명령 제한 시간 연장 추가",
+          "en": "Added `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` to lengthen the default time limit of background shell commands in Agent SDK and cloud sessions, leaving foreground timeouts alone"
+        },
+        {
+          "kind": "added",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "`allowedAdminConsoleOrgUUIDs` 관리 설정 추가",
+          "en": "Added the `allowedAdminConsoleOrgUUIDs` managed setting: it applies an Enterprise Admin Console organization's settings after sign-in and, unlike `forceLoginOrgUUID`, still allows API keys and tokens"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "수천 줄 편집·덮어쓰기 시 멈추던 문제 수정",
+          "en": "Fixed a freeze when an edit or overwrite changed thousands of lines; very long diffs now show their line counts, and ctrl+o shows the whole diff"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "worktree 세션 종료가 최대 10분 멈추던 문제 수정",
+          "en": "Fixed exiting a worktree session hanging on a blank prompt for up to 10 minutes when git was slow or stuck"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "`git status` 가 느린 폴더에서 subagent·`/clear` 30초 지연 수정",
+          "en": "Fixed subagents and `/clear` each waiting 30 seconds before their first request in folders where `git status` is very slow"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "HTTP MCP 서버 도구 표시가 최대 25초 지연되던 문제 수정",
+          "en": "Fixed a delay of up to 25 seconds before tools appear from HTTP MCP servers whose change-notification stream is never acknowledged (#91414)"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "백그라운드 세션이 재시작 후 중단한 작업을 되풀이하던 문제 수정",
+          "en": "Fixed a background session repeating work after a restart: a turn you stopped with Esc, a prompt you took back with Esc, or a turn that ended on purpose, such as a `/goal` at its Stop-hook limit"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "Windows: Bash 명령 중단 후에도 하위 프로세스가 계속 실행되던 문제 수정",
+          "en": "Windows: Fixed a script and the programs it ran, such as a running `rm`, going on after a Bash command was stopped"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "느린 연결의 Remote Control 에서 큰 메시지를 받지 못하던 문제 수정",
+          "en": "Fixed Remote Control on a slow connection never receiving a large message, such as one with pictures, or anything sent after it"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "프록시 응답 때문에 WebFetch 가 도메인을 차단으로 보고하던 문제 수정",
+          "en": "Fixed WebFetch reporting a domain as blocked when a proxy answered the domain safety check with its own page"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "아티팩트 문서 수백 개 저장 시 수초 멈춤 수정",
+          "en": "Fixed a freeze of several seconds when Claude saved hundreds of artifact database documents to files"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "`/plugin` 이 MCP 서버 파일 오류를 알리지 않던 문제 수정",
+          "en": "Fixed `/plugin` showing no error when a plugin's MCP servers file can't be loaded (for example, one saved with a byte-order mark) or one of its server entries is invalid"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "SSH 미설정 시 `claude plugin update` 실패 수정",
+          "en": "Fixed `claude plugin update` failing for GitHub plugins where SSH isn't set up: it now falls back to HTTPS (#103638)"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "유휴 Remote Control 세션이 종료 시 목록 맨 위로 올라오던 문제 수정",
+          "en": "Fixed idle Remote Control sessions moving to the top of session lists as just used when Claude Code exited"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "클라우드·SDK 세션에서 전송 직후 중단한 메시지가 유실되던 문제 수정",
+          "en": "Fixed a message stopped right after sending sometimes being lost from cloud and SDK sessions"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "`claude remote-control` 세션의 `SessionStart` 훅 제목 미표시 수정",
+          "en": "Remote Control: Fixed `SessionStart` hook titles not showing on claude.ai and mobile for new `claude remote-control` sessions"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "Enterprise Admin Console 조직에서 잘못된 `/login` 안내 수정",
+          "en": "Fixed errors, `/voice`, the notice by the prompt and `claude agents` wrongly suggesting `/login` in organizations managed in Anthropic's Enterprise Admin Console"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "`AWS_BEARER_TOKEN_BEDROCK` 가 빈 값일 때 `/setup-bedrock` 실패 수정",
+          "en": "Fixed `/setup-bedrock` failing to verify a profile or key pair when `AWS_BEARER_TOKEN_BEDROCK` is set but empty"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "`/clear` 후에도 이전 도구 결과가 메모리에 남던 문제 수정",
+          "en": "Fixed old tool results staying in memory after `/clear`, and after compaction outside fullscreen"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "`claude auth login` 후 첫 실행 설정이 재로그인을 요구하던 문제 수정",
+          "en": "Fixed first-run setup asking for a sign-in again after `claude auth login` to an organization managed in Anthropic's Enterprise Admin Console"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "관리 설정의 OpenTelemetry temporality 가 무시되던 문제 수정",
+          "en": "Fixed managed settings' OpenTelemetry metric temporality being ignored when Anthropic's Enterprise Admin Console sets the telemetry collector"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "중단된 팀메이트의 권한 프롬프트가 남아 있던 문제 수정",
+          "en": "Fixed a permission prompt from an in-process teammate staying open after the teammate was stopped"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "Remote Control·클라우드에서 재첨부 파일이 Claude 편집본을 덮어쓰던 문제 수정",
+          "en": "Fixed a file that is attached again in Remote Control or a cloud session overwriting a copy that Claude had edited"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "충돌·강제 종료 후 재개한 대화에서 마지막 메시지가 누락되던 문제 수정",
+          "en": "Fixed a resumed conversation sometimes missing its last messages after a crash or kill in Anthropic API sessions with no feature flags loaded, such as with telemetry off"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "Windows: 임시 폴더가 junction·심링크일 때 메모리 폭주 수정",
+          "en": "Windows: Fixed an endless loop in Claude Desktop's Code sessions that filled up memory within hours when `%LOCALAPPDATA%\\Temp\\claude` is a junction or symlink (#95489)"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "Remote Control `/btw` 질문이 턴 종료까지 답이 없던 문제 수정",
+          "en": "Remote Control: Fixed `/btw` side questions from a connected app getting no answer until a turn had finished, such as after `--resume` or `/clear`"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "조직 IdP 로그인의 인증서 오류가 네트워크 문제로 보고되던 것 수정",
+          "en": "Fixed a certificate error during sign-in through your organization's identity provider being reported as a network problem"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "`claude plugin eval` 이 필수 플러그인을 로드 없이 평가하던 문제 수정",
+          "en": "Fixed `claude plugin eval` scoring a plugin that managed settings require without loading it; the plugin now loads, or the case fails with an error"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "macOS 백그라운드 세션이 업데이트 후 폴더 접근 권한을 잃던 문제 수정",
+          "en": "Fixed one cause of background sessions on macOS losing folder access after updates"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "`claude-api` 스킬 로드 후 분기된 subagent 가 웹 페이지를 못 읽던 문제 수정",
+          "en": "Fixed a forked subagent being unable to read web pages after it loaded the `claude-api` skill"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "Team·Enterprise 월 지출 한도 임박 경고가 터미널에 안 뜨던 문제 수정",
+          "en": "Fixed Team and Enterprise members not being warned in the terminal when they get close to their monthly spend limit"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "사용량 한도 상태에서 백그라운드 에이전트·워크플로 종료마다 한도 메시지 반복 수정",
+          "en": "Fixed the usage limit message repeating each time a background agent or workflow finished while the session was at its limit"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "`/schedule` 로 만든 클라우드 예약 작업이 서머타임 전환 때 1시간 밀리던 문제 수정",
+          "en": "Fixed new cloud scheduled tasks made with `/schedule` moving an hour when daylight saving starts or ends"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "히스토리가 매우 긴 클라우드 세션이 재개 중 반복 재시작되던 문제 수정",
+          "en": "Fixed cloud sessions with very long histories being restarted repeatedly while they resumed"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "macOS 에서 세션 재개 시 스크래치패드 파일이 사라지던 문제 수정",
+          "en": "Fixed a case where a resumed session on macOS found its scratchpad files gone"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "축약된 명령 출력 끝에 색상 코드 일부가 텍스트로 보이던 문제 수정",
+          "en": "Fixed shortened command output sometimes ending in part of a color code, such as `[38;2;105;120`, shown as text"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "vim 모드 `ciw`·`ciW` 가 빈 프롬프트에서 동작하지 않아 이후 입력이 명령으로 실행되던 문제 수정",
+          "en": "Fixed vim mode's ciw and ciW doing nothing on an empty prompt, so the text typed next ran as vim commands"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "`CLAUDE_CODE_DISABLE_TERMINAL_TITLE` 설정 시 에이전트 뷰에서 세션 열면 터미널 제목 바뀌던 문제 수정",
+          "en": "Fixed opening a session from the agents view changing the terminal title when `CLAUDE_CODE_DISABLE_TERMINAL_TITLE` is set"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "2.1.335 회귀로 세션이 오류 없이 응답을 멈추던 드문 문제 수정",
+          "en": "Fixed a rare case where a session stopped answering prompts without showing an error (regression in 2.1.335)"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "상태 줄 `used_percentage`·`remaining_percentage` 기준이 자동 압축 창으로 변경",
+          "en": "Fixed the status line's `used_percentage` and `remaining_percentage` to count against the auto-compact window, like `/context`; for the full window, use `total_input_tokens / context_window_size`"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "`/install-github-app` 커밋 메시지에 인용부호 붙던 문제 수정",
+          "en": "Fixed `/install-github-app` putting quotation marks around its commit messages"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "Windows: 드라이브 문자 없는 볼륨 junction 폴더에서 셸 명령이 거부되던 문제 수정",
+          "en": "Windows: Fixed shell commands being refused in a folder that is a junction onto a volume with no drive letter"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "내장 스킬 로딩 중 Stop 이 턴을 끝내지 못하던 문제 수정",
+          "en": "Fixed Stop not ending a turn while Claude was still loading some built-in skills"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "Windows 대용량 worktree·macOS 대용량 폴더 제거 중 멈추던 문제 수정",
+          "en": "Fixed Claude Code freezing while it removes a large worktree on Windows, or one with a very large folder on macOS"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "mod 도구의 연속 짧은 호출 중 클라우드 세션이 턴 중간에 중단되던 문제 수정",
+          "en": "Fixed most cases of cloud sessions being stopped mid-turn while a mod's tool made many short tool calls in a row"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "`/passes` 와 게스트 패스 안내의 사용·잔여 개수가 틀리던 문제 수정",
+          "en": "Fixed `/passes` and the guest pass notice showing the wrong number of used and remaining passes, and the notice appearing with none left"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "마켓플레이스 갱신 실패 시 `claude plugin update` 가 최신이라고 하던 문제 수정",
+          "en": "Fixed `claude plugin update` saying a plugin was at the latest version when its marketplace couldn't be refreshed"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "Desktop·클라우드·Remote Control 안에서 띄운 `claude -p` 가 종료 전 대기하던 문제 수정",
+          "en": "Fixed one-shot `claude -p` runs started inside a Desktop, cloud or Remote Control session waiting on a background status request before finishing"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "쿼리 있는 마켓플레이스 URL 의 내 mod 가 신뢰되지 않은 VS Code 폴더에서 안 열리던 문제 수정",
+          "en": "Fixed your own mods from a marketplace URL with a query not loading in untrusted VS Code folders"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "플러그인 npm 레지스트리 연결 실패 시 `claude -p` 종료가 30초 지연되던 문제 수정",
+          "en": "Fixed `claude -p` waiting up to 30 seconds at exit when a plugin's npm registry refuses connections or can't be resolved"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "데스크톱 앱 세션에서 관리 `OTEL_RESOURCE_INCLUDE_HOST=0` 이 무시되던 문제 수정",
+          "en": "Fixed managed `OTEL_RESOURCE_INCLUDE_HOST=0` being ignored in some sessions started by the Claude desktop app"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "`~/.claude.json` 쓰기 불가 시 자동 압축 안내가 실행마다 다시 뜨던 문제 수정",
+          "en": "Fixed the one-time auto-compact prompt coming back at each launch when `~/.claude.json` is read-only or reset between runs, and needing an answer in every terminal when several start together"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "데스크톱 앱 컴퓨터 사용이 앱 사용 요청 전 한 단계 더 걸리던 문제 수정",
+          "en": "Fixed computer use in the desktop app often taking an extra step before Claude could ask to use an app"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "세션 파일의 저장된 이름이 문자열이 아닐 때 `claude -p --resume`·`--continue` 실패 수정",
+          "en": "Fixed `claude -p --resume` and `--continue` failing when the session's saved name in its file isn't text"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "트랜스크립트 5MB 초과 세션에서 권한 응답 반복 시 완료된 도구 호출이 재실행되던 문제 수정",
+          "en": "Fixed a finished tool call running again when its permission answer was repeated in a session whose transcript is over 5 MB"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "느린·네트워크 드라이브의 편집 파일 때문에 메시지 시작이 지연되던 문제 수정",
+          "en": "Fixed messages waiting several seconds to start when a file that Claude had edited was on a slow or network drive, or was large and changed outside Claude Code"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "업로드 거부 시 Remote Control·클라우드 세션 메시지가 claude.ai 에서 누락되던 문제 수정",
+          "en": "Fixed messages and tool results missing on claude.ai and mobile in Remote Control and cloud sessions when an upload was rejected: it is now sent again in smaller parts, leaving out oversized content"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "서버 연결 중 헤드리스 세션에서 `/mcp__server__prompt` 가 평문으로 전송되던 문제 수정",
+          "en": "Fixed typed `/mcp__server__prompt` commands going out as plain text in headless sessions while the server was still connecting"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "`/status` 가 일부 적용되는 컴퓨터 관리 설정을 건너뜀으로 표시하던 문제 수정",
+          "en": "Fixed `/status` listing a computer's managed settings as skipped when they partly apply beside an organization's settings from Anthropic's Enterprise Admin Console"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "다른 브라우저가 있어도 Chrome 설치를 요청하던 컴퓨터 사용 문제 수정",
+          "en": "Fixed computer use asking people to install Claude in Chrome for websites when Claude has another browser"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "VS Code·Desktop 재개 직후 `/btw` 뒤 CLAUDE.md 편집이 누락되던 문제 수정",
+          "en": "Fixed CLAUDE.md edits being missed by the next message after a `/btw` asked right after resuming in VS Code or Desktop"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "플러그인 일부만 로드 실패해도 전체 로드 실패로 알리던 문제 수정",
+          "en": "Fixed `/plugin install`, `/plugin list` and `claude plugin list` saying that a plugin couldn't load when only part of it didn't load"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "전체 화면 모드에서 버튼·mod 링크가 두 번 클릭해야 되던 문제 수정",
+          "en": "Fixed fullscreen mode sometimes needing a second click on buttons and on links that mods draw"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "`/claude-api` 스킬의 히스토리 편집 검사 400 응답 설명 수정",
+          "en": "Fixed the `/claude-api` skill to say that a request failing the history-editing check might or might not return a 400, instead of tying it to the account's creation date"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "Send now 직후 Stop·Esc 시 중단 보고된 명령이 백그라운드에서 계속 실행되던 문제 수정",
+          "en": "Fixed a command continuing to run in the background after being reported as stopped when Stop or Esc came right after Send now"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "명령 실행 관리 설정 조직에서 샌드박스 Bash 의 `claude -p` 가 거부·지연되던 문제 수정",
+          "en": "Fixed `claude -p` from the sandboxed Bash tool being refused or delayed for an organization managed in Anthropic's Enterprise Admin Console whose settings run commands"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "작업 중 보낸 메시지에서 `disable-model-invocation: true` 스킬 호출이 거부되던 문제 수정",
+          "en": "Fixed skills with `disable-model-invocation: true` being refused in the terminal when you ask for them in a message sent while Claude is working"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "`/reload-plugins` 후 플러그인 훅이 누락되던 문제 수정",
+          "en": "Fixed a plugin's hooks sometimes being dropped after `/reload-plugins`"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "관리 설정 샌드박스에 네트워크가 없어 실패할 `npm install` 등의 승인 요청 수정",
+          "en": "Fixed Claude often asking you to approve commands such as `npm install` that could not work because managed settings give the sandbox no network access"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "세션 재개·MCP 다수·Remote Control·긴 `claude -p` 등의 메모리 사용량 개선",
+          "en": "Improved memory use in resumed terminal sessions, sessions with many MCP servers or Remote Control on, longer `claude -p` and Agent SDK sessions, compacted conversations and `/usage`"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "대규모 저장소 Glob 속도 개선 — `src/**/*.ts` 는 해당 폴더만 탐색",
+          "en": "Improved Glob speed in large repositories: a pattern that names a folder, such as `src/**/*.ts`, now searches only that folder"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "`/plugin` 에서 기본값이 유일한 선택인 옵션의 Configure 항목 제외",
+          "en": "Improved `/plugin` to stop offering Configure options for plugin options whose one choice is already the default, unless the plugin has command hooks"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 1,
+          "ko": "WebFetch 무응답 제한 30초로 변경, `CLAUDE_CODE_WEBFETCH_SILENCE_MS` 로 조정",
+          "en": "Improved WebFetch to give up after 30 seconds with no data from a site, instead of a minute or more. Set `CLAUDE_CODE_WEBFETCH_SILENCE_MS` to change the limit (0 turns it off)"
+        },
+        {
+          "kind": "other",
+          "impact": "user",
+          "weight": 2,
+          "ko": "번들 dataviz 스킬이 가상 값 차트를 simulated 로 표시하도록 갱신",
+          "en": "Updated the bundled dataviz skill to mark charts drawn from made-up values as simulated on the chart itself, and to keep a bar's end label to one number"
+        },
+        {
+          "kind": "other",
+          "impact": "user",
+          "weight": 1,
+          "ko": "macOS computer use 안전 규칙 강화 — 클릭 거부 증가, 일부 앱 보기 전용",
+          "en": "Updated computer use on macOS to newer safety rules, so more clicks are refused and some apps are view only"
+        },
+        {
+          "kind": "changed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "Enterprise 관리 조직의 AWS GovCloud Bedrock 연결을 FIPS 엔드포인트로 변경",
+          "en": "Changed Amazon Bedrock connections in AWS GovCloud with no base URL to use the FIPS endpoints, in organizations managed in Anthropic's Enterprise Admin Console"
+        },
+        {
+          "kind": "changed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "Enterprise 관리 조직의 `ANTHROPIC_BASE_URL` 을 관리 훅·MCP·자격증명 헬퍼에 미전달",
+          "en": "Changed managed hooks, managed MCP servers and credential helpers to no longer get an `ANTHROPIC_BASE_URL` that an Enterprise Admin Console organization sets"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "손해 없는 실수에 대한 Claude 작성 피드백 제안 빈도 감소",
+          "en": "Changed Claude-drafted feedback to be offered less often for mistakes that cost you nothing"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "시작 시 `--add-dir` 신뢰 프롬프트 거부 시 종료 대신 해당 디렉터리 없이 세션 시작",
+          "en": "Changed answering No at the startup `--add-dir` trust prompt to start the session without that directory in most cases instead of exiting; Esc still exits"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "auto 모드가 검토하는 Bash·PowerShell 명령 범위 확대",
+          "en": "Changed auto mode to review more Bash and PowerShell commands"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "`/model` 목록에서 은퇴 모델 제외 — 사용 중인 모델은 유지",
+          "en": "Changed `/model` to leave out retired models, except the one in use"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "2.1.335 의 Windows Bash 수정을 Team·Enterprise·API 키에도 적용",
+          "en": "Windows: Changed 2.1.335's long-command, path-hint and working-folder Bash fixes to also apply on Team, Enterprise and API keys; `disableWindowsBashCommandSplit` turns off the command split"
+        },
+        {
+          "kind": "added",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 로그인 화면 오류 상자에 Try again 버튼 추가",
+          "en": "[VSCode] Added a \"Try again\" button to the sign-in screen's error box, which checks again whether Claude Code starts and who is signed in"
+        },
+        {
+          "kind": "added",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] MCP 도구 행에 요청 내용을 보는 Request 컨트롤 추가",
+          "en": "[VSCode] Added a \"Request\" control to MCP tool rows in the new look that shows what Claude asked the server"
+        },
+        {
+          "kind": "added",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 이미지 미리보기에 Open in editor 버튼 추가",
+          "en": "[VSCode] Added an \"Open in editor\" button to the image preview in the new look, to see a screenshot at full size in an editor tab"
+        },
+        {
+          "kind": "added",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 조직 로그인 종료 오류에 Sign in again 링크 추가",
+          "en": "[VSCode] Added a \"Sign in again\" link to the error shown after your organization's sign-in has ended"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] Windows 에서 응답 중 재시작·종료 후 명령이 계속·중복 실행되던 문제 수정",
+          "en": "[VSCode] Fixed many commands on Windows continuing to run, and sometimes running twice, after a reload, extension restart, quit or closed tab in the middle of a response"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] Enterprise 조직의 자격증명 누락·거부 시 로그인 화면 표시 수정",
+          "en": "[VSCode] Fixed the sign-in screen opening for most missing or refused credentials in Enterprise Admin Console organizations with your own `ANTHROPIC_BASE_URL`"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 플랜 미리보기 URL 잘림, Rewind 취소 버튼, Folder trusted 알림 문구 수정",
+          "en": "[VSCode] Fixed long URLs and paths cut off in the plan preview, Rewind's Cancel button in the new look, and the \"Folder trusted\" notification, which also promised lasting trust for the home folder"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 노트북 코드 실행 승인 프롬프트가 외부 클릭 시 닫히며 거부되던 문제 수정",
+          "en": "[VSCode] Fixed the prompt that asks before Claude runs notebook code closing, and refusing the run, when you click elsewhere"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 재시작 후 첫 `/clear` 로 이전 대화의 권한 모드가 사라지던 문제 수정",
+          "en": "[VSCode] Fixed an earlier conversation losing its saved permission mode when `/clear` was the first message after a reload"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 여러 폴더 열림 시 Alt+K·포커스 단축키가 파일을 첨부하지 않던 문제 수정",
+          "en": "[VSCode] Fixed Alt+K and the focus shortcut attaching no file when several folders are open"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 플러그인 업데이트 후 새 MCP 서버가 미로드로 표시되던 문제 수정",
+          "en": "[VSCode] Fixed Manage plugins showing a newly added MCP server as not loaded after a plugin update"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 대기 중 에이전트가 잘못된 권한 요청을 가리키던 문제 수정",
+          "en": "[VSCode] Fixed waiting agents pointing at the wrong permission request: all of them at one request, or a card in the agent map at a prompt that held another request"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 샌드박스 꺼짐을 전체 적용으로 표시하던 대화상자, 훅 삭제 후 저장 표시 수정",
+          "en": "[VSCode] Fixed the Sandbox dialog saying that every command runs in the sandbox while it is off, and the Hooks dialog saying \"Saved\" after a hook was removed"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 거절된 플랜이 Ready for review 로 남고 코멘트를 받던 문제 수정",
+          "en": "[VSCode] Fixed the plan tab still saying \"Ready for review\" and offering comments after the plan was turned down"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] Focus 뷰에서 Claude 가 그린 차트가 숨겨지던 문제 수정",
+          "en": "[VSCode] Fixed Focus view hiding a chart that Claude drew"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] `/feedback` 입력 복원, Export 압축 턴 안내, Status 집계 수정",
+          "en": "[VSCode] Fixed dialogs: text typed in `/feedback` comes back after Escape or the X, Export says that compacted turns are left out, and Status no longer counts the extension's own MCP server"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 전송되지 않은 메시지 다음에 열린 파일·선택이 빠지던 문제 수정",
+          "en": "[VSCode] Fixed the open file or selection missing from the next message after one that was never sent, such as in an untrusted folder or after a failed start"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 클라우드 세션 오류가 다른 세션에 남고 빈 탭이 열리던 문제 수정",
+          "en": "[VSCode] Fixed cloud session errors staying over other sessions, and cloud sessions opening a blank tab without an error"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 새 UI 에서 실행 중 명령을 중지하면 출력이 사라지던 문제 수정",
+          "en": "[VSCode] Fixed a running command's output disappearing in most cases when you stop it in the new look"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 사용 크레딧 꺼짐 시 닫은 사용량 경고가 매 세션 다시 뜨던 문제 수정",
+          "en": "[VSCode] Fixed a closed 5-hour or weekly limit warning coming back in every new session while usage credits are off"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] Rewind 가 변경 없음으로 표시되던 문제 수정, 경고·선택 문구 개선",
+          "en": "[VSCode] Fixed Rewind saying the code had not changed after commands or agents changed it; its warning now says that files can be deleted, and its choices read more plainly"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 닫은 Consumer Terms 알림이 다시 뜨고 터미널 선택을 덮던 문제 수정",
+          "en": "[VSCode] Fixed the Consumer Terms notification coming back by itself after it was closed, and appearing over the choices in the terminal that asks about the terms"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 폴더 신뢰 거부 세션의 대기 메시지·상태 표시 수정",
+          "en": "[VSCode] Fixed a queued message looking sent, and missing status messages, in a session that was refused for folder trust"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 알 수 없는 세션 `vscode://` 링크가 빈 세션을 열던 문제 수정",
+          "en": "[VSCode] Fixed `vscode://anthropic.claude-code/open` links to an unknown session opening an empty session without saying so"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 목록 밖 모델 ID 로 전환한 뒤 모델 버튼·메뉴 표기 수정",
+          "en": "[VSCode] Fixed the model button and menu naming the earlier model after `/model` switched to a model ID that is not in the list"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "[VSCode] 받아쓰기 메시지 유실과 대기 중 에디터 선택이 섞이던 문제 수정",
+          "en": "[VSCode] Fixed dictated messages: one was lost when its tab closed within a second of Send, and one could take a later editor selection while it waited for the last words, with Escape not stopping it"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "새 UI 에서 권한·질문 대기 중인 세션으로 돌아갈 때 패널이 죽던 문제 수정",
+          "en": "[VSCode] Fixed the panel crashing in the new look when returning to a session that waits for a permission or an answer"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "확장 재시작 후 Claude 탭의 메시지 유실·입력 끊김 수정",
+          "en": "[VSCode] Fixed a Claude tab after an extension restart: messages and answers were lost for several seconds after picking it, and reopening it cut off typing in a file or terminal"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "워크스페이스 폴더 추가·저장 후 Claude 탭이 멈추던 문제 수정",
+          "en": "[VSCode] Fixed Claude tabs staying unresponsive after adding a folder to the workspace or saving the workspace; a tab with unsent text, a queued message or side questions still needs a reload"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "채팅이 탭에 있을 때 diff 탭이 키 입력을 가로채던 문제 수정",
+          "en": "[VSCode] Fixed the diff tab taking the keyboard when the chat is in a tab: keys went into a proposed edit after Quick Open or a terminal toggle, and the diff opened over the file you were typing in"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "메뉴 닫은 직후 IME 입력이 모드·모델을 바꾸거나 권한 요청에 답하던 문제 수정",
+          "en": "[VSCode] Fixed a word typed with an input method right after closing the mode or model menu changing the mode or model, or answering a permission request, in the new look"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "다른 채팅의 같은 파일 수정이 먼저 온 요청을 거부로 처리하던 문제 수정",
+          "en": "[VSCode] Fixed a second chat's edit of the same file declining the first chat's request, and a new edit showing old text after a reload when you had typed in the earlier diff"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "선택지 없는 질문으로 끝난 세션을 다시 열 때 패널이 죽던 문제 수정",
+          "en": "[VSCode] Fixed the panel crashing when reopening a session that ends on a question without options, or when Claude sends a malformed to-do list in Focus view"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "유니코드 방향 표시가 있는 줄에서 승인한 수정을 변경했다고 전달되던 문제 수정",
+          "en": "[VSCode] Fixed Claude being told that you changed an edit that you approved as it was, on lines with Unicode direction marks"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "음성 입력에서 음성 서비스 연결 실패가 오류로 표시되지 않던 문제 수정",
+          "en": "[VSCode] Fixed voice dictation showing no error for some accounts when the speech service could not be reached before you stopped"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "편집기 탭 채팅에서 수정이 끝난 뒤에도 선택 영역이 남던 문제 수정",
+          "en": "[VSCode] Fixed a chat in an editor tab keeping a selection after an edit had replaced the selected text"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "브라우저에서 실행한 VS Code 의 다수 오류 수정 — Safari 복사·테마 변경 등",
+          "en": "[VSCode] Fixed many faults when VS Code runs in a browser, such as Safari copies taking hidden text and, in the new look, Safari freezing at a theme change and edits to a card's command going wrong"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "`/code-review` 등 서브에이전트 스킬 결과가 새로고침 후 사라지던 문제 수정",
+          "en": "[VSCode] Fixed the result of `/code-review` and other skills that run in a sub-agent disappearing after a reload, and in the new look the answers of other typed commands"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "탭 기록으로 떠난 세션이 다른 곳에서 열렸다며 차단되던 문제 수정",
+          "en": "[VSCode] Fixed a session left through a tab's history opening blocked as \"still open somewhere else\"; an idle tab that still runs it now switches back to it"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "시작에 실패한 채팅이 재로그인 후에도 오류를 유지하던 문제 수정",
+          "en": "[VSCode] Fixed a chat that had failed to start keeping its error after you signed in again"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "VS Code AI 기능이 꺼진 새 프로파일에서 사이드바가 비던 문제 수정",
+          "en": "[VSCode] Fixed an empty Claude Code side bar in the first window of a new profile when VS Code's AI features are turned off"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "세션 로딩 중에 보낸 메시지의 응답이 사라지던 문제 수정",
+          "en": "[VSCode] Fixed a reply disappearing from the chat when the message was sent while a reopened session was still loading"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "재개 후 `/btw` 가 동의 전에 사용량 크레딧을 쓰던 문제 수정",
+          "en": "[VSCode] Fixed `/btw` using usage credits before you agreed to it after a resume"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "자동 compact 알림이 한 세션에서 닫은 뒤에도 다른 세션에 남던 문제 수정",
+          "en": "[VSCode] Fixed the auto-compact notice staying in other open sessions after it was closed or answered in one, and limited an ignored notice to three sessions"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "플랜 탭 위로 diff 가 열릴 때 입력한 텍스트가 사라지던 문제 수정",
+          "en": "[VSCode] Fixed typed text being lost when an edit's diff opened over the plan tab"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "macOS·Linux 에서 로그인 갱신 중 새로고침 시 로그아웃되던 문제 수정",
+          "en": "[VSCode] Fixed most cases of being signed out on macOS and Linux after reloading or closing a window or tab while the login was being renewed"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "샌드박스가 꺼져 있는데 권한 카드가 샌드박스 밖 실행을 묻던 문제 수정",
+          "en": "[VSCode] Fixed the command permission card asking \"Run outside sandbox?\" when no sandbox is turned on"
+        },
+        {
+          "kind": "fixed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "자체 게이트웨이를 쓰는 Enterprise 조직에서 로그인 화면이 멈추던 문제 수정",
+          "en": "[VSCode] Fixed the panel staying on its sign-in screen for members of an organization managed in Anthropic's Enterprise Admin Console that connects through its own gateway"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "새 UI 에서 diff·인용·곁질문이 나타난 직후 클릭을 무시하던 문제 수정",
+          "en": "[VSCode] Fixed a diff opened from an edit, and Quote and Side question, ignoring clicks just after they appear, in the new look"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "새 UI 도구 행 개선 — Chrome·GitHub 호출 대상과 리뷰 결과 목록 표시",
+          "en": "[VSCode] Improved tool rows in the new look: Chrome and GitHub calls say what they act on, review findings show as a list, many long failed runs show their first failure, and edits show more counts"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "새 UI 개선 — 평이한 권한 카드 문구, 답변 수 표시, 필터 해제 안내",
+          "en": "[VSCode] Improved the new look: permission cards ask in plain words, question cards count answers, dialogs lead with what matters, and an empty session list offers Clear filter when a filter hides it"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "에이전트 개선 — 작업 이름 유지, 시간 단위 표시, 권한 요청에 에이전트 명시",
+          "en": "[VSCode] Improved agents: the agent map keeps workflow and MCP task names if a plugin draws tool rows, clocks count hours, and in the new look cards read plainer and permission prompts name the agent"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "새 UI 응답 표시 개선 — 서식 깜빡임 감소, 서버 오류 재시도 안내",
+          "en": "[VSCode] Improved replies in the new look: bold and code marks flash less as the first paragraph arrives, a retry after a server error says so, and arrows cover fewer group names in diagrams"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "플러그인 관리 개선 — 마켓플레이스 추가 실패 출처와 로드 오류 위치 표시",
+          "en": "[VSCode] Improved Manage plugins: a failed marketplace add shows the source, load errors say where to look, and in the new look installed plugins have a switch and one menu and say when a server fails"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "메시지 상자 메뉴 개선 — `@browser` 탭 탐색 상태와 `/chrome` 안내",
+          "en": "[VSCode] Improved the message box's menus: the @browser list says when it's looking for tabs and points to `/chrome`, and in the new look menus show hints, matched names and tab titles"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "MCP 대화상자 개선 — 붙여넣은 명령줄 자동 분리, 서버 범위·주소 표시",
+          "en": "[VSCode] Improved the MCP dialogs: a plain command line pasted into Command is split, a claude.ai connector's sign-in says how it ends, and in the new look a server's page shows its scope and address"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "시작 실패 오류 배너 개선 — 해결 방법 안내와 입력창 포커스 복귀",
+          "en": "[VSCode] Improved the error banner of a failed start: Try again shows after more failures, the error names the fix for a missing program or wrapper, and the keyboard returns to the message box"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "새 UI 대화상자 개선 — Rewind 목록 줄바꿈, 메모리 설명, 버튼 노출",
+          "en": "[VSCode] Improved dialogs in the new look: Rewind's list wraps, Memory says what its switch does, and Add server, Add hook and the hook form's buttons stay in view"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "Learn Claude Code 체크리스트 개선 — 좁은 패널 표시와 안내 문구 정정",
+          "en": "[VSCode] Improved the Learn Claude Code checklist: no outdated pictures and shorter rows in narrow panels in the new look, and the right message after an edit of a CLAUDE.md"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "새 UI 알림·오류 배너 개선 — 원인 우선 표시와 다시 시도 제공",
+          "en": "[VSCode] Improved several notices and error banners in the new look: they lead with the cause, a refused start offers Try again where it can help, and pressing Stop during a start is a plain warning"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "새 UI 슬래시 명령 대화상자 개선 — 명령 설명과 `/skills`·`/help` 동작",
+          "en": "[VSCode] Improved the Slash commands dialog in the new look: each command says what it does, `/skills` lists skills first, and `/help` opens it"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "스크린 리더 지원 개선 — VoiceOver 응답 잘림과 상태 중복 읽기 해소",
+          "en": "[VSCode] Improved screen reader support: \"Ready for your input.\" no longer cuts off Claude's last reply in VoiceOver, and the new look stops saying an agent's state twice"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "세션 목록에서 연 채팅의 수정이 다시 diff 탭으로 열리도록 개선",
+          "en": "[VSCode] Improved chats opened from the session list: edits open in a diff tab again where there is room beside the chat"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "새 UI 에서 긴 대화 열기와 긴 명령 권한 요청 표시 속도 개선",
+          "en": "[VSCode] Improved how fast chats with very long turns open, and how fast permission prompts for very long commands show, in the new look"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "Windows·네트워크 폴더에서 채팅 시작과 첫 응답 속도 개선",
+          "en": "[VSCode] Improved how fast chats start and answer first on busy Windows machines and on slow or network folders, and the model name and command list wait less for Claude Code to start"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "긴 세션 작업 중 패널의 CPU 사용량 개선",
+          "en": "[VSCode] Improved CPU use of the panel while Claude works in long sessions and, in the old look, while a permission or question card waits for an answer"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "VSCode: 느린 기기 시작 속도 개선 — Claude 프로세스 중복 실행 감소",
+          "en": "[VSCode] Improved start-up on slower machines by starting a second Claude process less often, and, from the next update on, the first start after an extension update on macOS 14 and later"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "VSCode: 새 모습의 Grep·Glob 행에 파일 링크와 개수 설명 추가",
+          "en": "[VSCode] Improved Grep and Glob rows in the new look: found files open as links under the row, and counts say what they count"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 1,
+          "ko": "VSCode: worktree 삭제로 작업이 사라질 때 승인 프롬프트 경고 추가",
+          "en": "[VSCode] Improved permission prompts to warn before a worktree removal discards work"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "VSCode: 새 모습의 Open diff 가 완료된 편집을 전체 파일로 표시",
+          "en": "[VSCode] Improved Open diff in the new look to show a finished edit in the diff editor with the whole file"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "VSCode: 새 모습의 긴 목록이 완성된 항목부터 스트리밍 표시",
+          "en": "[VSCode] Improved streaming in the new look: finished list items now show while a long list arrives instead of all at once"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "VSCode: 좁은 패널에서 긴 표 셀 행 아래 표시, 승인 프롬프트 깜빡임 수정",
+          "en": "[VSCode] Improved narrow panels in the new look: long table cells show under their row, and permission prompts no longer flicker"
+        },
+        {
+          "kind": "changed",
+          "impact": "internal",
+          "weight": 3,
+          "ko": "VSCode: Enterprise Admin Console 로그인 후 대기 없이 채팅 재시작",
+          "en": "[VSCode] Changed open chats to restart after a sign-in to an Enterprise Admin Console organization without waiting for background tasks; a notice names the tasks that stopped"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "VSCode: 로그인 확인 전에 로그인 화면이 먼저 뜨던 동작 변경",
+          "en": "[VSCode] Changed the panel to wait for Claude Code's sign-in check: with an API key the sign-in screen no longer shows first; signed out, the chat view shows until the check answers"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "VSCode: 보관된 로컬 세션에 메시지를 보내면 세션 목록으로 복귀",
+          "en": "[VSCode] Changed archived local sessions to return to the session list when you send a message in them"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "VSCode: 승인 프롬프트의 '모든 편집 허용' 이 삭제까지 허용함을 명시",
+          "en": "[VSCode] Changed the \"allow all edits\" answer on permission prompts to say that it also allows deletes"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "VSCode: diff 클릭 후 Accept·Reject 동작, 채팅에서 `Ctrl/Cmd+W` 로 닫기",
+          "en": "[VSCode] Changed chat tabs: a diff's Accept and Reject icons and commands work after a click into the diff, and Ctrl/Cmd+W in the chat closes the chat"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "VSCode: `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 설정 시 음성 입력 중단",
+          "en": "[VSCode] Changed voice dictation to be unavailable while `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 1,
+          "ko": "VSCode: `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` 시 클라우드 세션 거부",
+          "en": "[VSCode] Changed cloud sessions: with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` set they can be refused once a chat has started; open them on claude.ai/code"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "VSCode: 제안된 diff 의 변경별 휴지통 아이콘이 바 접기 아이콘으로 교체",
+          "en": "[VSCode] Changed the trash icon on each change in a proposed diff to a chevron that folds the bar, which the gutter icon unfolds again"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "VSCode: 새 모습에서 thinking 블록 클릭은 해당 블록만, `Ctrl+O` 는 전체",
+          "en": "[VSCode] Changed a click on a thinking block in the new look to open only that block; Ctrl+O opens or closes all"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "VSCode: Claude 버튼·상태 바가 빈 탭 대신 마지막 세션 탭으로 이동",
+          "en": "[VSCode] Changed the Claude button and status bar item to go back to your last session tab instead of opening another empty tab; the button on a Claude tab starts a new session"
+        },
+        {
+          "kind": "changed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "VSCode: 새 모습의 플랜 제목에서 플랜 탭 복귀, 승인 대기 중 댓글 가능",
+          "en": "[VSCode] Changed the plan title in the new look to bring back the plan tab, with comments while the plan waits for approval"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 3,
+          "ko": "웹: 브랜치 이름에 # 포함 시 Changes 창이 잘못 표시되던 문제 수정",
+          "en": "[Claude Code on the web] Fixed a cloud session's Changes pane showing only Claude's edits, or an error, when the branch name contains #; it now shows the changes pushed to the branch"
+        },
+        {
+          "kind": "fixed",
+          "impact": "user",
+          "weight": 2,
+          "ko": "웹: 되돌린 메시지가 클라우드 세션 새로고침 후 되살아나던 문제 수정",
+          "en": "[Claude Code on the web] Fixed most cases of messages you rewound coming back after you reload a cloud session, when you had sent them while Claude was working"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "웹: Outputs 에 이전 파일 보기 버튼 추가, 게시된 아티팩트 상단 표시",
+          "en": "[Claude Code on the web] Improved Outputs: a Show earlier files button looks for older files in long cloud and Remote Control sessions, and published artifacts appear above files"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 2,
+          "ko": "웹: '일부 메시지 누락' 세션이 클릭 없이 다시 불러오도록 개선",
+          "en": "[Claude Code on the web] Improved cloud and Remote Control sessions showing \"Some messages may be missing\": the page now usually keeps trying to load them without a click"
+        },
+        {
+          "kind": "improved",
+          "impact": "user",
+          "weight": 3,
+          "ko": "웹: 예약 작업의 GitHub 트리거 메뉴에 해당 작업 저장소 우선 표시",
+          "en": "[Claude Code on the web] Improved editing a scheduled task's GitHub trigger: its repository menu now lists the task's own repositories first, replacing a second menu that could appear below it"
+        }
+      ]
+    },
     {
       "version": "v2.1.335",
       "date": "2026-12-03",
