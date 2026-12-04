@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/myalim/release-herald/compare/v0.2.1...v0.2.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* 영역 판정을 번호로 대응시켜 항목 수 불일치 해소 ([#24](https://github.com/myalim/release-herald/issues/24)) ([f430bd8](https://github.com/myalim/release-herald/commit/f430bd816d4bfb3f8ce930b81b038135df7a151e))
+
 ## [0.2.1](https://github.com/myalim/release-herald/compare/v0.2.0...v0.2.1) (2026-11-17)
 
 
