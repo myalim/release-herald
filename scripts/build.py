@@ -302,6 +302,30 @@ def merge(pending_file: Path, judged_dir: Path, summaries: Path) -> tuple:
     return errs, sorted(r["version"] for r in accepted)
 
 
+# 원문의 대괄호 접두어 → 영역. 접두어가 표면을 그대로 말해 주는 항목이라 판정기에 묻지 않는다 — 같은 접두어가
+# 수십 개 이어지는 릴리스에서 판정기가 같은 답을 되풀이하다 개수를 틀렸다(v2.1.336, `[VSCode]` 83개 → 80개).
+# 여기 없는 접두어는 판정기가 정한다.
+AREA_BY_PREFIX = {
+    "[VSCode]": "ide-desktop",
+    "[Claude Tag]": "claude-tag",
+    "[Claude Code on the web]": "cloud-sessions",
+    "[Cloud sessions]": "cloud-sessions",
+    "[Code Review]": "code-review",
+    "[Remote Control]": "remote-control",
+}
+
+
+def _area_by_prefix(item: dict):
+    """원문 접두어로 정해지는 영역. 정해지지 않으면 None."""
+    m = PREFIX_RE.match(item["en"])
+    return AREA_BY_PREFIX.get(m.group(1)) if m else None
+
+
+def _to_ask(release: dict) -> dict:
+    """판정기에 물을 항목 — {번호: 항목}. 번호는 릴리스 안 자리(1부터)라 입력과 출력이 같은 항목을 가리킨다."""
+    return {str(n): it for n, it in enumerate(release["items"], 1) if _area_by_prefix(it) is None}
+
+
 def _untagged(release: dict) -> bool:
     """영역을 아직 받지 못한 릴리스인가 — 항목이 하나라도 영역이 없으면 그렇다. 항목 0개는 받을 것이 없다."""
     return any("area" not in it for it in release.get("items", []))
@@ -314,7 +338,8 @@ def area_pending(summaries: Path, out_dir: Path, limit: int = None) -> int:
     한 번 실패한 릴리스는 영역이 영영 빠진다(이미 판정돼 다시 묻지 않는다). 영역이 없는 동안은 실행마다
     다시 대상이 되므로 실패가 스스로 메워지고, 기존 릴리스를 채우는 일도 같은 길로 끝난다.
 
-    입력에는 원문(`en`)만 넣는다 — `impact`·`weight`·`ko` 를 보여 주면 영역 판정이 그 값에 섞인다.
+    입력에는 번호(`n`)와 원문(`en`)만 넣는다 — `impact`·`weight`·`ko` 를 보여 주면 영역 판정이 그 값에 섞인다.
+    접두어로 영역이 정해지는 항목은 넣지 않는다.
     """
     data = json.loads(summaries.read_text(encoding="utf-8"))
     picked = [r for r in data["releases"] if _untagged(r)][:limit]
@@ -325,7 +350,7 @@ def area_pending(summaries: Path, out_dir: Path, limit: int = None) -> int:
     for r in picked:
         if not VERSION_RE.fullmatch(r["version"]):
             raise ValueError(f"파일명으로 쓸 수 없는 버전: {r['version']!r}")
-        body = {"version": r["version"], "items": [{"en": it["en"]} for it in r["items"]]}
+        body = {"version": r["version"], "items": [{"n": int(n), "en": it["en"]} for n, it in _to_ask(r).items()]}
         (out_dir / f"{r['version']}.json").write_text(json.dumps(body, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return len(picked)
 
@@ -360,25 +385,40 @@ def attach_areas(pending_dir: Path, areas_dir: Path, summaries: Path) -> tuple:
     return tagged, missing
 
 
+def _unique_keys(pairs: list) -> dict:
+    """같은 키가 두 번 나오면 거부한다 — json 은 앞의 값을 조용히 버려 다른 항목의 영역이 남을 수 있다."""
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("같은 키가 두 번 나옴")
+    return obj
+
+
 def _attach_area(release: dict, area_file: Path) -> str:
     """영역 판정 출력(`prompts/area.md`)을 계약을 통과한 릴리스에 붙인다. 못 붙이면 사유, 붙였으면 빈 문자열.
 
-    **영역 판정의 출력에서는 영역 배열만 받는다** — 항목 대응은 순서로만 하고, 개수가 다르면 어느 항목에
-    무엇이 붙는지 알 수 없으므로 통째로 붙이지 않는다. 사본에 붙여 계약을 본 뒤 통과할 때만 실제 릴리스에
+    **영역 판정의 출력에서는 번호별 영역만 받는다** — 물은 번호와 답한 번호가 다르면 다른 항목의 영역이 섞였을
+    수 있으므로 통째로 붙이지 않는다. 접두어로 정해지는 항목은 여기서 채운다. 사본에 붙여 계약을 본 뒤 통과할 때만 실제 릴리스에
     붙인다 — 이 릴리스는 이미 계약을 통과했으므로 사본의 위반은 영역의 것이고, 원본은 건드리지 않는다.
     """
     if not area_file.exists():
         return "영역 판정이 없음"
     try:
-        got = json.loads(area_file.read_text(encoding="utf-8"))
+        got = json.loads(area_file.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
     except (OSError, ValueError) as e:
         return f"영역 판정을 읽지 못함 ({e})"
     if not isinstance(got, dict) or got.get("version") != release.get("version"):
         return f"버전이 다름 ({release.get('version')} → {got.get('version') if isinstance(got, dict) else '형태 다름'})"
-    areas, items = got.get("areas"), release["items"]
-    if not isinstance(areas, list) or len(areas) != len(items):
-        return f"항목 수가 다름 ({len(items)} → {len(areas) if isinstance(areas, list) else '배열 아님'})"
-    candidate = dict(release, items=[dict(it, area=a) for it, a in zip(items, areas)])
+    areas, asked = got.get("areas"), _to_ask(release)
+    if not isinstance(areas, dict):
+        return "영역이 번호별 객체가 아님"
+    lost = [n for n in asked if n not in areas]
+    extra = [n for n in areas if n not in asked]
+    if lost or extra:
+        return f"번호가 다름 (빠짐 {', '.join(lost) or '없음'} · 묻지 않음 {', '.join(extra) or '없음'})"
+    candidate = dict(release, items=[
+        dict(it, area=areas.get(str(n), [_area_by_prefix(it)]))
+        for n, it in enumerate(release["items"], 1)
+    ])
     broken = _release_errors(candidate)
     if broken:
         return f"영역이 계약 위반 — {_summarize(broken)}"

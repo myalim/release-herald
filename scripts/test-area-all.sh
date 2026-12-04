@@ -23,20 +23,31 @@ chk() { # chk <이름> <실제> <기대>
 }
 
 S="$TMP/summaries.json"; PEND="$TMP/pending"; AREAS="$TMP/areas"
-seed() { jq 'del(.releases[].items[].area)' "$SRC" > "$S"; cp "$S" "$TMP/orig.json"; }
+# 가장 새 릴리스는 항목을 고정한다 — 실데이터에 맡기면 접두어 항목의 유무와 자리가 실행 시점마다 달라진다.
+# 2·4번이 접두어로 정해지는 항목이고, 5번은 목록에 없는 접두어라 판정기가 정한다.
+seed() {
+  jq 'del(.releases[].items[].area)
+    | .releases[0].items = [("Fixed a", "[VSCode] Fixed b", "Fixed c", "[Claude Tag] Fixed d", "[New Surface] Fixed e")
+        | {kind: "fixed", impact: "user", weight: 2, ko: "고침", en: .}]' "$SRC" > "$S"
+  cp "$S" "$TMP/orig.json"
+}
 
 # 스텁 판정기 — $STUB_MODE 로 출력 형태를 고른다. 받은 입력의 항목 키를 남겨 무엇을 봤는지 확인한다.
 cat > "$TMP/stub" <<'STUB'
 #!/bin/sh
 in="$1"; out="$2"
 jq -c '[.items[] | keys] | add // [] | unique' "$in" > "$SEEN"
-n=$(jq '.items | length' "$in"); v=$(jq -r '.version' "$in")
+# answer <jq 식> — 물은 번호마다 ["hooks"] 를 답하고, 식으로 그 답을 어긋나게 한다.
+answer() { jq "{version, areas: (.items | map({key: (.n | tostring), value: [\"hooks\"]}) | from_entries)} | $1" "$in" > "$out"; }
 case "$STUB_MODE" in
-  ok)      jq -n --arg v "$v" --argjson n "$n" '{version:$v, areas:[range($n) | ["hooks"]]}' > "$out" ;;
-  two)     jq -n --arg v "$v" --argjson n "$n" '{version:$v, areas:[range($n) | ["hooks","mcp"]]}' > "$out" ;;
-  short)   jq -n --arg v "$v" --argjson n "$n" '{version:$v, areas:[range($n - 1) | ["hooks"]]}' > "$out" ;;
-  badval)  jq -n --arg v "$v" --argjson n "$n" '{version:$v, areas:([range($n) | ["hooks"]] | .[0] = ["security"])}' > "$out" ;;
-  wrongv)  jq -n --argjson n "$n" '{version:"v0.0.0", areas:[range($n) | ["hooks"]]}' > "$out" ;;
+  ok)      answer . ;;
+  two)     answer '.areas[] = ["hooks","mcp"]' ;;
+  short)   answer 'del(.areas["3"])' ;;
+  extra)   answer '.areas["2"] = ["hooks"]' ;;
+  dup)     answer . && sed 's/"3":/"1": ["mcp"], "3":/' "$out" > "$out.tmp" && mv "$out.tmp" "$out" ;;
+  array)   answer '.areas |= [.[]]' ;;
+  badval)  answer '.areas["1"] = ["security"]' ;;
+  wrongv)  answer '.version = "v0.0.0"' ;;
   broken)  printf '{"version":' > "$out" ;;
   silent)  : ;;
   fail)    exit 1 ;;
@@ -63,7 +74,8 @@ echo "── 고르기 ──"
 seed
 chk "상한만큼 고름"                       "$(pick --limit 3)" "3"
 chk "최신부터 고름"                       "$(picked | tail -1)" "$(jq -r '.releases[0].version' "$S")"
-chk "입력에는 원문만"                     "$(cat "$PEND"/*.json | jq -c '[.items[] | keys] | add | unique' | sort -u)" '["en"]'
+chk "입력에는 번호와 원문만"              "$(cat "$PEND"/*.json | jq -c '[.items[] | keys] | add | unique' | sort -u)" '["en","n"]'
+chk "접두어로 정해지는 항목은 묻지 않음"  "$(jq -c '[.items[].n]' "$PEND/$(jq -r '.releases[0].version' "$S").json")" '[1,3,5]'
 EMPTY="$(jq '[.releases[] | select((.items | length) == 0)] | length' "$S")"
 ALL="$(jq '.releases | length' "$S")"
 chk "항목 0개 릴리스는 고르지 않음"       "$(pick)" "$((ALL - EMPTY))"
@@ -71,16 +83,17 @@ chk "항목 0개 릴리스는 고르지 않음"       "$(pick)" "$((ALL - EMPTY)
 echo "── 정상 ──"
 seed; pick --limit 3 >/dev/null
 chk "영역 단계 종료 코드 0"               "$(tag ok)" "0"
-chk "판정기는 원문만 받음"                "$(cat "$TMP/seen")" '["en"]'
+chk "판정기는 번호와 원문만 받음"         "$(cat "$TMP/seen")" '["en","n"]'
 OUT="$(attach)"
 chk "고른 릴리스에 영역이 붙음"           "$(tagged_releases)" "3"
+chk "접두어 항목은 코드가, 나머지는 답대로" "$(jq -c '[.releases[0].items[].area[]]' "$S")" '["hooks","ide-desktop","hooks","claude-tag","hooks"]'
 chk "영역 말고는 그대로"                  "$(others_same)" "y"
 chk "영역 미부착 보고 없음"               "$(printf '%s' "$OUT" | grep -c '영역 미부착')" "0"
 chk "결과가 계약을 지킴"                  "$(build validate "$S" >/dev/null 2>&1 && echo y || echo n)" "y"
 chk "다시 고르면 붙은 릴리스는 빠짐"      "$(pick --limit 3 >/dev/null; jq -r .version "$PEND"/*.json | grep -cxF -f <(jq -r '.releases[] | select((.items|length)>0 and all(.items[]; has("area"))) | .version' "$S"))" "0"
 
 echo "── 어긋난 영역 — 붙지 않고, 남아서 다음에 다시 대상, 한 번 알린다 ──"
-for mode in two short badval wrongv broken silent fail; do
+for mode in two short extra dup array badval wrongv broken silent fail; do
   seed; pick --limit 1 >/dev/null; V="$(picked)"
   chk "$mode → 영역 단계는 0 으로 끝남"   "$(tag "$mode")" "0"
   OUT="$(attach)"
@@ -90,8 +103,11 @@ for mode in two short badval wrongv broken silent fail; do
   chk "$mode → 다음에 다시 대상"          "$(pick --limit 1 >/dev/null; picked)" "$V"
 done
 
+seed; pick --limit 1 >/dev/null; tag short >/dev/null
+chk "빠진 번호를 알린다"                  "$(attach | grep -c '빠짐 3 ')" "1"
+
 echo "── 앞선 실행분이 섞이지 않는다 ──"
-seed; pick --limit 1 >/dev/null; mkdir -p "$AREAS"; echo '{"version":"v9.9.9","areas":[]}' > "$AREAS/v9.9.9.json"
+seed; pick --limit 1 >/dev/null; mkdir -p "$AREAS"; echo '{"version":"v9.9.9","areas":{}}' > "$AREAS/v9.9.9.json"
 tag ok >/dev/null
 chk "이전 영역 파일이 지워짐"             "$([ -e "$AREAS/v9.9.9.json" ] && echo y || echo n)" "n"
 
