@@ -3,23 +3,25 @@
 > **이 파일이 영역 판정 기준의 SSOT 다.** 영역의 형식(목록·개수)은 `schema/summaries.schema.json` 이 강제한다.
 > `impact`·`weight`·`ko` 판정(`prompts/classify.md`)과 **호출을 나눈다** — 한 프롬프트에 함께 두었더니 영역 표가
 > `impact` 판정에 섞여 다른 항목의 `impact`·`weight` 가 뒤집혔다. 다시 합치지 않는다 — 이 판정은 영역만 낸다.
+> 대괄호 접두어만으로 영역이 정해지는 항목(`[VSCode]` 등)은 입력에 없다. 그 대응은 `scripts/build.py` 의
+> `AREA_BY_PREFIX` 가 갖는다.
 
 ## 할 일
 
-1. **지시받은 입력 파일**을 읽는다 — 릴리스 하나의 원문 항목(`en`)이 들어 있다.
+1. **지시받은 입력 파일**을 읽는다 — 릴리스 하나의 원문 항목(`en`)이 번호(`n`)와 함께 들어 있다.
 2. 항목마다 영역을 정해 **지시받은 출력 파일**에 아래 형태로 쓴다. **`Write` 는 한 번만** 한다.
-   - `areas` 의 길이는 입력 `items` 의 길이와 같고, **순서도 같다** — n번째 배열이 n번째 항목의 영역이다.
+   - `areas` 의 키는 입력 항목의 번호(`n`)다. **입력에 있는 번호를 빠짐없이 한 번씩** 쓴다. 번호가 건너뛰어도 채우지 않는다.
 3. **그 밖의 일은 하지 않는다** — 이 파일과 입력 파일 외에는 아무것도 읽지 않고, 다른 파일을 고치지 않는다.
 
 ```jsonc
 // 입력
-{ "version": "v2.1.267", "items": [ { "en": "Fixed …" }, { "en": "Fixed …" } ] }
+{ "version": "v2.1.267", "items": [ { "n": 1, "en": "Fixed …" }, { "n": 4, "en": "Fixed …" } ] }
 
-// 출력 — 영역만. 항목 순서 그대로, 항목마다 원소 하나짜리 배열
-{ "version": "v2.1.267", "areas": [ ["permissions"], ["sessions"] ] }
+// 출력 — 영역만. 항목 번호마다 원소 하나짜리 배열
+{ "version": "v2.1.267", "areas": { "1": ["permissions"], "4": ["sessions"] } }
 ```
 
-`items` 가 빈 릴리스는 `"areas": []` 로 낸다.
+`items` 가 비어 있으면 `"areas": {}` 로 낸다.
 
 ## 판정
 
@@ -54,8 +56,7 @@
 | `providers` | Bedrock·Vertex·Foundry·게이트웨이 등 3P 프로바이더 연동 |
 | `other` | 위 어디에도 안 맞음 |
 
-원문의 대괄호 접두어(`[VSCode]`·`[Claude Tag]`·`[Code Review]`·`[Cloud sessions]`·`[Claude Code on the web]`)는
-그 영역을 그대로 준다. 나머지는 아래 경계로 가른다 — **판정이 어긋난 곳이 전부 이 경계였다.**
+표에서 한 영역으로 보여도 아래 경계를 함께 적용한다. **판정이 어긋난 곳이 전부 이 경계였다.**
 
 - **`permissions` ↔ `sandbox`** — 도구 호출을 허용할지 판정하면 `permissions`, OS 수준 격리면 `sandbox`.
 - **`permissions` ↔ `hooks`** — 훅이 판정 주체면 `hooks` ("매칭 실패 시 PreToolUse 훅이 건너뛰어짐" → `hooks`).

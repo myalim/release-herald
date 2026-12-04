@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 영역 판정 루프 — 영역이 없는 릴리스마다 영역만 묻고, 결과를 영역 디렉터리에 둔다.
 #
-# 입력은 `build.py area-pending` 이 원문(`en`)만 담아 만든다 — 판정기가 `impact`·`weight`·`ko` 를 보지
+# 입력은 `build.py area-pending` 이 번호(`n`)와 원문(`en`)만 담아 만든다 — 판정기가 `impact`·`weight`·`ko` 를 보지
 # 못하므로 영역 판정이 그 값에 섞일 길이 없다(한 프롬프트에 합쳤을 때 섞였다). 받은 영역을 붙이고
 # 검증하고 못 붙인 것을 알리는 일은 `build.py attach-area` 한 곳이 한다.
 #
