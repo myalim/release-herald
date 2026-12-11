@@ -12,581 +12,830 @@
           "impact": "user",
           "weight": 1,
           "ko": "macOS 샌드박스 명령의 git 저장소 생성을 켜는 `sandbox.allowNewRepositories` 추가",
-          "en": "Added `sandbox.allowNewRepositories` for macOS: with it on, sandboxed commands can clone or create git repositories inside your project"
+          "en": "Added `sandbox.allowNewRepositories` for macOS: with it on, sandboxed commands can clone or create git repositories inside your project",
+          "area": [
+            "sandbox"
+          ]
         },
         {
           "kind": "added",
           "impact": "user",
           "weight": 1,
           "ko": "플러그인 삭제 시 설정·비밀이 남을 수 있다는 경고 추가",
-          "en": "Added a warning to `claude plugin uninstall` and `/plugin` when a plugin's saved options or secrets may not have been deleted, with what to do next"
+          "en": "Added a warning to `claude plugin uninstall` and `/plugin` when a plugin's saved options or secrets may not have been deleted, with what to do next",
+          "area": [
+            "plugins"
+          ]
         },
         {
           "kind": "added",
           "impact": "internal",
           "weight": 3,
           "ko": "시스템 프롬프트를 OTel 스팬에 기록하는 `OTEL_LOG_SYSTEM_PROMPTS` 추가",
-          "en": "Added `OTEL_LOG_SYSTEM_PROMPTS`, which puts custom and appended system prompts on OpenTelemetry trace spans in terminal and SDK sessions; off by default"
+          "en": "Added `OTEL_LOG_SYSTEM_PROMPTS`, which puts custom and appended system prompts on OpenTelemetry trace spans in terminal and SDK sessions; off by default",
+          "area": [
+            "settings"
+          ]
         },
         {
           "kind": "added",
           "impact": "internal",
           "weight": 3,
           "ko": "OpenTelemetry 스팬에 `error.type`·요청 설정·도구 이름 추가",
-          "en": "Added `error.type`, request settings and tool names to OpenTelemetry spans. Failed turns now have the status error, so check dashboards and alerts that count it"
+          "en": "Added `error.type`, request settings and tool names to OpenTelemetry spans. Failed turns now have the status error, so check dashboards and alerts that count it",
+          "area": [
+            "settings"
+          ]
         },
         {
           "kind": "added",
           "impact": "internal",
           "weight": 3,
           "ko": "LLM 게이트웨이 요청의 `metadata.user_id` 에 `cc_entrypoint` 추가",
-          "en": "Added `cc_entrypoint`, the name of the Claude Code app in use, to `metadata.user_id` in requests through an LLM gateway; `CLAUDE_CODE_ATTRIBUTION_HEADER=0` leaves it out"
+          "en": "Added `cc_entrypoint`, the name of the Claude Code app in use, to `metadata.user_id` in requests through an LLM gateway; `CLAUDE_CODE_ATTRIBUTION_HEADER=0` leaves it out",
+          "area": [
+            "providers"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "`/compact`·`!` 명령에 Esc 후 다음 메시지를 무시하던 문제 수정",
-          "en": "Fixed Claude often ignoring your next message after you press Esc on `/compact` or a `!` command, or `/rewind` to a command"
+          "en": "Fixed Claude often ignoring your next message after you press Esc on `/compact` or a `!` command, or `/rewind` to a command",
+          "area": [
+            "sessions"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "`/rewind` 의 여기부터 요약에서 대화 일부가 사라지던 문제 수정",
-          "en": "Fixed \"Summarize from here\" in `/rewind` losing part of the conversation when you pick a message that comes before an earlier summary"
+          "en": "Fixed \"Summarize from here\" in `/rewind` losing part of the conversation when you pick a message that comes before an earlier summary",
+          "area": [
+            "sessions"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "큰 `CLAUDE.md` 변경 후 긴 대화가 Prompt is too long 으로 실패하던 문제 수정",
-          "en": "Fixed long conversations failing with \"Prompt is too long\" after a large `CLAUDE.md` changes, and summaries being cut off at the end when the model reaches its output limit"
+          "en": "Fixed long conversations failing with \"Prompt is too long\" after a large `CLAUDE.md` changes, and summaries being cut off at the end when the model reaches its output limit",
+          "area": [
+            "sessions"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
           "ko": "`claude agents` 세션 삭제가 다른 세션의 worktree 를 지우던 문제 수정",
-          "en": "Fixed deleting a background session in `claude agents` also deleting a worktree that another session uses, with its uncommitted changes"
+          "en": "Fixed deleting a background session in `claude agents` also deleting a worktree that another session uses, with its uncommitted changes",
+          "area": [
+            "sessions"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "Stop 후 이전 메시지가 다시 실행되거나 `/loop` 가 멈추지 않던 문제 수정",
-          "en": "Fixed cloud and self-hosted sessions sometimes running an old message again after you press Stop, and Stop not ending a `/loop` that sets its own pace"
+          "en": "Fixed cloud and self-hosted sessions sometimes running an old message again after you press Stop, and Stop not ending a `/loop` that sets its own pace",
+          "area": [
+            "cloud-sessions"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "Monitor 시작 후 subagent 가 결과 없이 종료되던 문제 수정",
-          "en": "Fixed subagents ending early, without a result, after they start a Monitor, and sometimes losing their task when they're resumed"
+          "en": "Fixed subagents ending early, without a result, after they start a Monitor, and sometimes losing their task when they're resumed",
+          "area": [
+            "agents"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "`claude -p` 등에서 10분 넘는 `timeout` 명령이 조기 종료되던 문제 수정",
-          "en": "Fixed commands with a `timeout` over 10 minutes being stopped early in `claude -p`, the Agent SDK and cloud sessions"
+          "en": "Fixed commands with a `timeout` over 10 minutes being stopped early in `claude -p`, the Agent SDK and cloud sessions",
+          "area": [
+            "sessions"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "파일 일부만 언급했을 때 사용자 편집이 되돌려지던 문제 수정",
-          "en": "Fixed Claude sometimes undoing your edits to a file it wrote, after you mention only some lines of that file"
+          "en": "Fixed Claude sometimes undoing your edits to a file it wrote, after you mention only some lines of that file",
+          "area": [
+            "tools"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "VS Code diff 수정이 터미널에서 승인할 때 사라지던 문제 수정",
-          "en": "Fixed changes you make in VS Code's diff being dropped when you answer Yes in the terminal, and an edit that waits for your approval being rejected when another agent finishes"
+          "en": "Fixed changes you make in VS Code's diff being dropped when you answer Yes in the terminal, and an edit that waits for your approval being rejected when another agent finishes",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "`@` 목록이 비영문·기호·공백 이름의 파일을 잘못 첨부하던 문제 수정",
-          "en": "Fixed the `@` list attaching the wrong file, or none, for some names with non-English letters, symbols or spaces"
+          "en": "Fixed the `@` list attaching the wrong file, or none, for some names with non-English letters, symbols or spaces",
+          "area": [
+            "terminal-ui"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "CRLF 줄바꿈 파일에서 Grep 이 줄 끝 일치를 놓치던 문제 수정",
-          "en": "Fixed Grep missing matches at the end of a line in files with Windows (CRLF) line endings"
+          "en": "Fixed Grep missing matches at the end of a line in files with Windows (CRLF) line endings",
+          "area": [
+            "tools"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
           "ko": "큰 Jupyter 노트북의 일부를 읽지 못하던 문제 수정",
-          "en": "Fixed Claude not being able to read part of a Jupyter notebook that's too large to read whole"
+          "en": "Fixed Claude not being able to read part of a Jupyter notebook that's too large to read whole",
+          "area": [
+            "tools"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
           "ko": "`/` 메뉴의 `/login` 등 기본 명령이 같은 이름 스킬을 실행하던 문제 수정",
-          "en": "Fixed picking a built-in command such as `/login` in the `/` menu running a skill of the same name"
+          "en": "Fixed picking a built-in command such as `/login` in the `/` menu running a skill of the same name",
+          "area": [
+            "skills-commands"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "`UserPromptSubmit` 훅 중단 시 기본 명령이 두 번 실행되던 문제 수정",
-          "en": "Fixed built-in commands such as `/plan` and `/goal` running twice when a new message interrupts a `UserPromptSubmit` hook"
+          "en": "Fixed built-in commands such as `/plan` and `/goal` running twice when a new message interrupts a `UserPromptSubmit` hook",
+          "area": [
+            "hooks"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "`/cd` 후 `AGENTS.md` 미적용·`InstructionsLoaded` 훅 미발동 수정",
-          "en": "Fixed Claude not getting a folder's `AGENTS.md` after you `/cd` into it, and `InstructionsLoaded` hooks not firing for a subfolder's `AGENTS.md` when Claude reads a file there"
+          "en": "Fixed Claude not getting a folder's `AGENTS.md` after you `/cd` into it, and `InstructionsLoaded` hooks not firing for a subfolder's `AGENTS.md` when Claude reads a file there",
+          "area": [
+            "memory-context"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "`context: fork` 스킬이 `maxTurns` 초과에도 성공만 보고하던 문제 수정",
-          "en": "Fixed skills with `context: fork` reporting only success when their agent hit `maxTurns`, or when `general-purpose` ran because their agent wasn't loaded"
+          "en": "Fixed skills with `context: fork` reporting only success when their agent hit `maxTurns`, or when `general-purpose` ran because their agent wasn't loaded",
+          "area": [
+            "skills-commands"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
           "ko": "API 거부 사유가 다른데도 `/login` 실행을 안내하던 문제 수정",
-          "en": "Fixed Claude Code telling you to run `/login` when the API refuses a request for another reason, such as a blocked IP address"
+          "en": "Fixed Claude Code telling you to run `/login` when the API refuses a request for another reason, such as a blocked IP address",
+          "area": [
+            "runtime"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "자체 모델 이름을 쓰는 게이트웨이에서 대화 재개 시 thinking·캐시 유실 수정",
-          "en": "Fixed earlier thinking and the prompt cache being lost when you resume a conversation behind a gateway that has its own names for models"
+          "en": "Fixed earlier thinking and the prompt cache being lost when you resume a conversation behind a gateway that has its own names for models",
+          "area": [
+            "providers"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "MCP 서버의 도구 변경이 재연결 전까지 반영되지 않던 문제 수정",
-          "en": "Fixed Claude not seeing changes to an MCP server's tools until it reconnects, when the server doesn't declare `tools.listChanged`"
+          "en": "Fixed Claude not seeing changes to an MCP server's tools until it reconnects, when the server doesn't declare `tools.listChanged`",
+          "area": [
+            "mcp"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "조직 effort 상한이 `CLAUDE_CODE_EFFORT_LEVEL` `auto` 에서 무시되던 문제 수정",
-          "en": "Fixed an organization's effort cap of `low` or `medium` not applying when `CLAUDE_CODE_EFFORT_LEVEL` is `auto` or `unset`, or effort is a number"
+          "en": "Fixed an organization's effort cap of `low` or `medium` not applying when `CLAUDE_CODE_EFFORT_LEVEL` is `auto` or `unset`, or effort is a number",
+          "area": [
+            "models-usage"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "압축된 대화에서 Ultracode 를 꺼도 워크플로가 시작되던 문제 수정",
-          "en": "Fixed Claude still starting workflows after you turn Ultracode off in a conversation that was compacted"
+          "en": "Fixed Claude still starting workflows after you turn Ultracode off in a conversation that was compacted",
+          "area": [
+            "agents"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "얕은 클론에서 `/code-review` 가 없던 변경을 보고하던 문제 수정",
-          "en": "Fixed `/code-review` of a branch in a shallow clone reporting changes that the branch never made"
+          "en": "Fixed `/code-review` of a branch in a shallow clone reporting changes that the branch never made",
+          "area": [
+            "code-review"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
           "ko": "`claude plugin eval` 이 거부한 `ANTHROPIC_API_KEY` 를 쓰던 문제 수정",
-          "en": "Fixed `claude plugin eval` in a terminal using an `ANTHROPIC_API_KEY` that you declined, instead of your claude.ai login"
+          "en": "Fixed `claude plugin eval` in a terminal using an `ANTHROPIC_API_KEY` that you declined, instead of your claude.ai login",
+          "area": [
+            "auth-account"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "`ANTHROPIC_AUTH_TOKEN` 이 게이트웨이 토큰일 때 시작 시 추가 과금 수정",
-          "en": "Fixed an extra billed request at startup when `ANTHROPIC_AUTH_TOKEN` holds a Claude apps gateway token outside gateway mode; spend warnings in those sessions now wait for the first reply"
+          "en": "Fixed an extra billed request at startup when `ANTHROPIC_AUTH_TOKEN` holds a Claude apps gateway token outside gateway mode; spend warnings in those sessions now wait for the first reply",
+          "area": [
+            "auth-account"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
           "ko": "첫 메시지 전에 `/desktop` 실행이 실패하던 문제 수정",
-          "en": "Fixed `/desktop` failing when you run it before your first message"
+          "en": "Fixed `/desktop` failing when you run it before your first message",
+          "area": [
+            "remote-control"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
           "ko": "`/btw` 질문을 `f` 로 분기하면 질문이 두 번 가던 문제 수정",
-          "en": "Fixed forking a `/btw` side question with `f` asking the question a second time"
+          "en": "Fixed forking a `/btw` side question with `f` asking the question a second time",
+          "area": [
+            "sessions"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "읽기만 하는 `cp`·`sed` 가 스킬·플러그인 폴더에서 편집 권한을 묻던 문제 수정",
-          "en": "Fixed `cp` and `sed` asking for permission to edit files in skill, agent, command and `--plugin-dir` folders when they only read them"
+          "en": "Fixed `cp` and `sed` asking for permission to edit files in skill, agent, command and `--plugin-dir` folders when they only read them",
+          "area": [
+            "permissions"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
           "ko": "`claude agents` 가 재개한 백그라운드 세션을 중복 표시하던 문제 수정",
-          "en": "Fixed `claude agents` showing a resumed background session twice, and the error for an outdated session not giving the `claude respawn` command that restarts it"
+          "en": "Fixed `claude agents` showing a resumed background session twice, and the error for an outdated session not giving the `claude respawn` command that restarts it",
+          "area": [
+            "sessions"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "`claude purge` 가 읽지 못한 폴더에도 성공을 알리던 문제 수정",
-          "en": "Fixed `claude purge` reporting success when it can't read a transcript folder; it now lists the folder and exits with status 1"
+          "en": "Fixed `claude purge` reporting success when it can't read a transcript folder; it now lists the folder and exits with status 1",
+          "area": [
+            "sessions"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
           "ko": "전체화면에서 복사한 텍스트의 줄 누락·중복 수정",
-          "en": "Fixed copied text missing or repeating lines in fullscreen mode when you scroll or drag past the edge while selecting, or make the window shorter"
+          "en": "Fixed copied text missing or repeating lines in fullscreen mode when you scroll or drag past the edge while selecting, or make the window shorter",
+          "area": [
+            "terminal-ui"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "MCP 서버 폼 대기 중 커서가 입력창을 벗어나던 문제 수정",
-          "en": "Fixed the cursor jumping out of the prompt while you type when an MCP server's form is waiting"
+          "en": "Fixed the cursor jumping out of the prompt while you type when an MCP server's form is waiting",
+          "area": [
+            "mcp"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "mod 의 플로팅 박스가 경고·대기 메시지를 덮던 문제 수정",
-          "en": "Fixed mods' floating boxes covering warnings and queued messages, and clicks landing on the wrong row in fullscreen in VS Code's terminal while a mod shows a clickable element"
+          "en": "Fixed mods' floating boxes covering warnings and queued messages, and clicks landing on the wrong row in fullscreen in VS Code's terminal while a mod shows a clickable element",
+          "area": [
+            "plugins"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "Vertex AI 에서 웹 검색이 400 오류로 실패하던 문제 수정",
-          "en": "Fixed web search failing with a 400 error on Vertex AI when Claude Code doesn't recognize the model ID"
+          "en": "Fixed web search failing with a 400 error on Vertex AI when Claude Code doesn't recognize the model ID",
+          "area": [
+            "providers"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "Bedrock 에서 `eager_input_streaming` 거부 시 도구 요청이 실패하던 문제 수정",
-          "en": "Fixed requests with tools failing on Bedrock when the endpoint refuses the `eager_input_streaming` field"
+          "en": "Fixed requests with tools failing on Bedrock when the endpoint refuses the `eager_input_streaming` field",
+          "area": [
+            "providers"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
           "ko": "Bitbucket 플러그인 마켓플레이스의 SSH 접속 실패 수정",
-          "en": "Fixed plugin marketplaces on Bitbucket failing over SSH on a computer that trusts only one of `bitbucket.org` and `ssh.bitbucket.org`"
+          "en": "Fixed plugin marketplaces on Bitbucket failing over SSH on a computer that trusts only one of `bitbucket.org` and `ssh.bitbucket.org`",
+          "area": [
+            "plugins"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
           "ko": "플러그인 마켓플레이스에 Anthropic 주소 추가 시 공식 마켓플레이스 안내로 수정",
-          "en": "Fixed the error for adding an Anthropic web address as a plugin marketplace, which now names the official marketplace to add instead (#64795)"
+          "en": "Fixed the error for adding an Anthropic web address as a plugin marketplace, which now names the official marketplace to add instead (#64795)",
+          "area": [
+            "plugins"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "샌드박스에서 `~/.ssh` 가 심볼릭 링크일 때 SSH Git 실패 수정",
-          "en": "Fixed Git over SSH failing in the sandbox despite `allowRead` on your key, when `~/.ssh` or its files are symlinks or `allowRead` also lists `~`"
+          "en": "Fixed Git over SSH failing in the sandbox despite `allowRead` on your key, when `~/.ssh` or its files are symlinks or `allowRead` also lists `~`",
+          "area": [
+            "sandbox"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "macOS: 키체인 지연 시 로그인 상태 유실·재로그인 요구 수정",
-          "en": "macOS: Fixed \"Not logged in\" at startup and remote MCP servers asking you to sign in again when the keychain is slow, and the keychain locking again after you enter its password"
+          "en": "macOS: Fixed \"Not logged in\" at startup and remote MCP servers asking you to sign in again when the keychain is slow, and the keychain locking again after you enter its password",
+          "area": [
+            "auth-account"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "macOS: 샌드박스에서 허용된 `sysctl` 값 조회 실패 수정",
-          "en": "macOS: Fixed `sysctl` failing in the sandbox for values that the sandbox allows, such as `hw.ncpu`; ones that it refuses are now left out of the output with no error"
+          "en": "macOS: Fixed `sysctl` failing in the sandbox for values that the sandbox allows, such as `hw.ncpu`; ones that it refuses are now left out of the output with no error",
+          "area": [
+            "sandbox"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "Linux: 샌드박스의 `~/.ssh`·`~/.aws` 쓰기가 조용히 사라지던 문제 수정",
-          "en": "Linux: Fixed sandboxed commands silently losing what they write to a hidden `~/.ssh`, `~/.aws` or `~/.okta`; most such writes now fail with an error"
+          "en": "Linux: Fixed sandboxed commands silently losing what they write to a hidden `~/.ssh`, `~/.aws` or `~/.okta`; most such writes now fail with an error",
+          "area": [
+            "sandbox"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "Remote Control: 앱이 같은 대화를 다시 열 때 터미널 입력 유실 수정",
-          "en": "Remote Control: Fixed messages that you type in a terminal being lost when the Claude app opens the same conversation again"
+          "en": "Remote Control: Fixed messages that you type in a terminal being lost when the Claude app opens the same conversation again",
+          "area": [
+            "remote-control"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "Remote Control: 로그인 만료 후 알림마다 턴이 실패하던 문제 수정",
-          "en": "Remote Control: Fixed each notification starting a turn that fails after your stored sign-in expires, in terminal and `claude -p` sessions"
+          "en": "Remote Control: Fixed each notification starting a turn that fails after your stored sign-in expires, in terminal and `claude -p` sessions",
+          "area": [
+            "remote-control"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "Windows: PowerShell 5.1 파이프 스크립트의 첫 명령 유실 수정",
-          "en": "Windows: Fixed scripts that Claude pipes to another program in Windows PowerShell 5.1 losing their first command, and mouse hover in fullscreen in older versions of Windows Terminal"
+          "en": "Windows: Fixed scripts that Claude pipes to another program in Windows PowerShell 5.1 losing their first command, and mouse hover in fullscreen in older versions of Windows Terminal",
+          "area": [
+            "tools"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
           "ko": "Windows: 터미널과 VS Code 간 MCP 서버 목록 불일치 수정",
-          "en": "Windows: Fixed MCP servers added in a terminal missing in VS Code for the same folder, and the other way round"
+          "en": "Windows: Fixed MCP servers added in a terminal missing in VS Code for the same folder, and the other way round",
+          "area": [
+            "settings"
+          ]
         },
         {
           "kind": "improved",
           "impact": "user",
           "weight": 2,
           "ko": "npm 12 설치 실패 시 해결 명령 안내와 종료 코드 126 추가",
-          "en": "Improved npm 12 installs: when npm skips Claude Code's install script, the error now gives the command that fixes it, and `claude` exits with status 126"
+          "en": "Improved npm 12 installs: when npm skips Claude Code's install script, the error now gives the command that fixes it, and `claude` exits with status 126",
+          "area": [
+            "runtime"
+          ]
         },
         {
           "kind": "improved",
           "impact": "user",
           "weight": 3,
           "ko": "클라우드 세션: 네트워크 차단 시 허용된 공식 소스로 대체 추가",
-          "en": "Improved cloud sessions: when your network settings block a site, Claude can now use an allowed official source for the same thing, or ask you to allow the site"
+          "en": "Improved cloud sessions: when your network settings block a site, Claude can now use an allowed official source for the same thing, or ask you to allow the site",
+          "area": [
+            "cloud-sessions"
+          ]
         },
         {
           "kind": "improved",
           "impact": "user",
           "weight": 2,
           "ko": "macOS: 내장 `rg` 가 `~/Library/Containers` 를 건너뛰어 권한 프롬프트 감소",
-          "en": "macOS: Improved home-folder searches to cause fewer \"access data from other apps\" prompts: Claude's built-in `rg` now skips `~/Library/Containers` and `~/Library/Group Containers`"
+          "en": "macOS: Improved home-folder searches to cause fewer \"access data from other apps\" prompts: Claude's built-in `rg` now skips `~/Library/Containers` and `~/Library/Group Containers`",
+          "area": [
+            "tools"
+          ]
         },
         {
           "kind": "improved",
           "impact": "internal",
           "weight": 3,
           "ko": "Windows: Bedrock·Vertex·Foundry 에서 PowerShell 시작 지연 개선",
-          "en": "Windows: Improved how soon PowerShell commands start on Bedrock, Vertex and Foundry, and with telemetry off; `CLAUDE_CODE_DISABLE_SHELL_HEAD_START=1` turns this off"
+          "en": "Windows: Improved how soon PowerShell commands start on Bedrock, Vertex and Foundry, and with telemetry off; `CLAUDE_CODE_DISABLE_SHELL_HEAD_START=1` turns this off",
+          "area": [
+            "tools"
+          ]
         },
         {
           "kind": "changed",
           "impact": "user",
           "weight": 1,
           "ko": "auto 모드가 `PreToolUse`·`PermissionRequest` 훅 스크립트 편집도 검사",
-          "en": "Changed auto mode to check Claude's edits to scripts that your `PreToolUse` and `PermissionRequest` hooks run"
+          "en": "Changed auto mode to check Claude's edits to scripts that your `PreToolUse` and `PermissionRequest` hooks run",
+          "area": [
+            "permissions"
+          ]
         },
         {
           "kind": "changed",
           "impact": "user",
           "weight": 2,
           "ko": "`claude -p` 가 프롬프트 생성 실패 시 종료 코드 1 로 변경",
-          "en": "Changed `claude -p` with text or JSON output to exit with status 1, not 0, when a skill or custom command can't build its prompt, such as when its shell command fails"
+          "en": "Changed `claude -p` with text or JSON output to exit with status 1, not 0, when a skill or custom command can't build its prompt, such as when its shell command fails",
+          "area": [
+            "sessions"
+          ]
         },
         {
           "kind": "changed",
           "impact": "user",
           "weight": 1,
           "ko": "`claude mcp get` 이 `Authorization` 등 비밀 값을 `[REDACTED]` 로 가림",
-          "en": "Changed `claude mcp get` to hide secret header and environment values, such as `Authorization` tokens; scripts that read them now get `[REDACTED]`"
+          "en": "Changed `claude mcp get` to hide secret header and environment values, such as `Authorization` tokens; scripts that read them now get `[REDACTED]`",
+          "area": [
+            "mcp"
+          ]
         },
         {
           "kind": "changed",
           "impact": "user",
           "weight": 2,
           "ko": "백그라운드 MCP 도구 결과 5만 자 초과 시 파일 저장으로 변경",
-          "en": "Changed results of background MCP tools over 50,000 characters to be saved to a file, to use less context; a tool can raise this with `anthropic/maxResultSizeChars`"
+          "en": "Changed results of background MCP tools over 50,000 characters to be saved to a file, to use less context; a tool can raise this with `anthropic/maxResultSizeChars`",
+          "area": [
+            "mcp"
+          ]
         },
         {
           "kind": "changed",
           "impact": "user",
           "weight": 1,
           "ko": "macOS·Linux 샌드박스에서 Claude Code 자체 파일을 읽기 전용으로 변경",
-          "en": "Changed the sandbox on macOS and Linux to keep Claude Code's own program read-only; if your project installs Claude Code or the Agent SDK, run `npm ci` or update that package outside the sandbox"
+          "en": "Changed the sandbox on macOS and Linux to keep Claude Code's own program read-only; if your project installs Claude Code or the Agent SDK, run `npm ci` or update that package outside the sandbox",
+          "area": [
+            "sandbox"
+          ]
         },
         {
           "kind": "changed",
           "impact": "internal",
           "weight": 3,
           "ko": "`OTEL_LOG_TOOL_DETAILS` 가 트레이스 스팬에 도구 이름도 기록",
-          "en": "Changed `OTEL_LOG_TOOL_DETAILS` to also put the names of the tools offered to the model on OpenTelemetry trace spans"
+          "en": "Changed `OTEL_LOG_TOOL_DETAILS` to also put the names of the tools offered to the model on OpenTelemetry trace spans",
+          "area": [
+            "settings"
+          ]
         },
         {
           "kind": "changed",
           "impact": "user",
           "weight": 3,
           "ko": "`claude plugin validate` 가 `bin/` 파일을 경고 대신 참고로 보고",
-          "en": "Changed `claude plugin validate` to report files in a plugin's `bin/` folder as a note, not a warning, so `--strict` no longer fails on them"
+          "en": "Changed `claude plugin validate` to report files in a plugin's `bin/` folder as a note, not a warning, so `--strict` no longer fails on them",
+          "area": [
+            "plugins"
+          ]
         },
         {
           "kind": "changed",
           "impact": "internal",
           "weight": 3,
           "ko": "Bedrock GovCloud 에서 긴 파일 쓰기의 진행 중 표시 추가",
-          "en": "Changed Bedrock on AWS GovCloud, where `ANTHROPIC_BEDROCK_BASE_URL` names its host, to show long file writes as they're made; `CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING=0` turns it off"
+          "en": "Changed Bedrock on AWS GovCloud, where `ANTHROPIC_BEDROCK_BASE_URL` names its host, to show long file writes as they're made; `CLAUDE_CODE_ENABLE_FINE_GRAINED_TOOL_STREAMING=0` turns it off",
+          "area": [
+            "providers"
+          ]
         },
         {
           "kind": "changed",
           "impact": "user",
           "weight": 1,
           "ko": "Linux: 샌드박스가 `PATH` 보다 시스템 `bwrap`·`socat` 우선 사용 (호환성 변경)",
-          "en": "Linux: Changed (breaking) the sandbox to start your system's `bwrap` and `socat` even if others come first on `PATH`; managed `sandbox.bwrapPath` and `sandbox.socatPath` pick others"
+          "en": "Linux: Changed (breaking) the sandbox to start your system's `bwrap` and `socat` even if others come first on `PATH`; managed `sandbox.bwrapPath` and `sandbox.socatPath` pick others",
+          "area": [
+            "sandbox"
+          ]
         },
         {
           "kind": "other",
           "impact": "internal",
           "weight": 3,
           "ko": "자체 호스팅 러너: 환경 시크릿 만료 30일 전 경고 로그 추가",
-          "en": "Self-hosted runner: Added a daily log warning, from 30 days before the environment secret expires, and a metric with its expiry time"
+          "en": "Self-hosted runner: Added a daily log warning, from 30 days before the environment secret expires, and a metric with its expiry time",
+          "area": [
+            "cloud-sessions"
+          ]
         },
         {
           "kind": "other",
           "impact": "internal",
           "weight": 3,
           "ko": "자체 호스팅 러너: 세션 대기 시간 메트릭 추가",
-          "en": "Self-hosted runner: Added `claude_code_self_hosted_runner_session_queue_wait_seconds`, how long sessions waited for a runner, to each runner's `/metrics`"
+          "en": "Self-hosted runner: Added `claude_code_self_hosted_runner_session_queue_wait_seconds`, how long sessions waited for a runner, to each runner's `/metrics`",
+          "area": [
+            "cloud-sessions"
+          ]
         },
         {
           "kind": "other",
           "impact": "internal",
           "weight": 3,
           "ko": "자체 호스팅 러너: git 자격증명 없을 때 조치 안내 로그 추가",
-          "en": "Self-hosted runner: Added a log line that says what to do when a session can't start because git has no credentials"
+          "en": "Self-hosted runner: Added a log line that says what to do when a session can't start because git has no credentials",
+          "area": [
+            "cloud-sessions"
+          ]
         },
         {
           "kind": "other",
           "impact": "internal",
           "weight": 2,
           "ko": "자체 호스팅 러너: 재개 세션이 동료 작업을 되돌리던 문제 수정",
-          "en": "Self-hosted runner: Fixed most cases of a session resumed on a kept disk undoing a teammate's work: if a file its branch added differs or uses a git filter, it starts from its original branch again"
+          "en": "Self-hosted runner: Fixed most cases of a session resumed on a kept disk undoing a teammate's work: if a file its branch added differs or uses a git filter, it starts from its original branch again",
+          "area": [
+            "cloud-sessions"
+          ]
         },
         {
           "kind": "other",
           "impact": "internal",
           "weight": 3,
           "ko": "자체 호스팅 러너: setup·Stop 훅 중복 실행 수정",
-          "en": "Self-hosted runner: Fixed a setup or Stop hook running twice at once when user settings list it in the background and project settings in the foreground"
+          "en": "Self-hosted runner: Fixed a setup or Stop hook running twice at once when user settings list it in the background and project settings in the foreground",
+          "area": [
+            "settings"
+          ]
         },
         {
           "kind": "added",
           "impact": "internal",
           "weight": 3,
           "ko": "[VSCode] 링크 열기를 요구하는 MCP 서버 지원 추가",
-          "en": "[VSCode] Added support for MCP servers that ask you to open a link, such as a sign-in page, and for their forms in the panel's old look"
+          "en": "[VSCode] Added support for MCP servers that ask you to open a link, such as a sign-in page, and for their forms in the panel's old look",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 2,
           "ko": "[VSCode] 동시 편집 시 Claude 의 편집 내용 유실 수정",
-          "en": "[VSCode] Fixed Claude's edit missing from an open file, or lost at your next save, when you type in the file at the same time"
+          "en": "[VSCode] Fixed Claude's edit missing from an open file, or lost at your next save, when you type in the file at the same time",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "[VSCode] 확장 재시작 시 미전송 입력 유실 수정",
-          "en": "[VSCode] Fixed unsent text in a Claude tab being lost when VS Code restarts its extensions"
+          "en": "[VSCode] Fixed unsent text in a Claude tab being lost when VS Code restarts its extensions",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "[VSCode] 태그로 시작하는 프롬프트의 대화가 목록에서 누락되던 문제 수정",
-          "en": "[VSCode] Fixed chats missing from the session list, and blank after a reload, when their prompts begin with a tag such as `<task>` and no title was made"
+          "en": "[VSCode] Fixed chats missing from the session list, and blank after a reload, when their prompts begin with a tag such as `<task>` and no title was made",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 2,
           "ko": "[VSCode] 접힌 권한 프롬프트 화살표 더블클릭이 응답을 누르던 문제 수정",
-          "en": "[VSCode] Fixed a double-click on a collapsed permission prompt's arrow pressing one of its answers"
+          "en": "[VSCode] Fixed a double-click on a collapsed permission prompt's arrow pressing one of its answers",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "[VSCode] `/review`·`/new` 가 사용자 명령 대신 기본 명령을 실행하던 문제 수정",
-          "en": "[VSCode] Fixed typing `/review` or `/new` running a built-in command instead of your own command of that name"
+          "en": "[VSCode] Fixed typing `/review` or `/new` running a built-in command instead of your own command of that name",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 2,
           "ko": "[VSCode] Rewind 가 포크 세션에서 남의 편집 파일을 되돌리던 문제 수정",
-          "en": "[VSCode] Fixed Rewind code deleting or reverting files that only the original session edited, in a session forked at a message sent while Claude was working"
+          "en": "[VSCode] Fixed Rewind code deleting or reverting files that only the original session edited, in a session forked at a message sent while Claude was working",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "[VSCode] 두 창에서 그룹 변경 시 세션 그룹이 사라지던 문제 수정",
-          "en": "[VSCode] Fixed session groups disappearing when you change groups in two windows of the same repository"
+          "en": "[VSCode] Fixed session groups disappearing when you change groups in two windows of the same repository",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "[VSCode] Cursor 에서 서명 검증 시 확장이 차단되던 문제 수정",
-          "en": "[VSCode] Fixed the extension being blocked as modified in Cursor when signature verification is on"
+          "en": "[VSCode] Fixed the extension being blocked as modified in Cursor when signature verification is on",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "[VSCode] 파일을 닫은 뒤 선택 줄이 다음 메시지에 남던 문제 수정",
-          "en": "[VSCode] Fixed selected lines staying attached to your next message in Claude Code's terminal after you close their file (#58886)"
+          "en": "[VSCode] Fixed selected lines staying attached to your next message in Claude Code's terminal after you close their file (#58886)",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "[VSCode] 음성 입력이 꺼지던 문제와 일부 키보드 단축키 미작동 수정",
-          "en": "[VSCode] Fixed voice dictation being off while `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, and its shortcut not working on Hindi, Bengali, Tamil and similar keyboards"
+          "en": "[VSCode] Fixed voice dictation being off while `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, and its shortcut not working on Hindi, Bengali, Tamil and similar keyboards",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "[VSCode] 한중일 두 글자 단어가 세션 검색에 걸리지 않던 문제 수정",
-          "en": "[VSCode] Fixed session search not finding two-character Chinese, Japanese and Korean words in messages"
+          "en": "[VSCode] Fixed session search not finding two-character Chinese, Japanese and Korean words in messages",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
           "ko": "[VSCode] `__init__.py` 같은 파일 링크의 밑줄 유실 수정",
-          "en": "[VSCode] Fixed file links such as `__init__.py` in Claude's replies losing their underscores"
+          "en": "[VSCode] Fixed file links such as `__init__.py` in Claude's replies losing their underscores",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "improved",
           "impact": "user",
           "weight": 2,
           "ko": "git 시작이 느릴 때 대화 열리는 속도 개선",
-          "en": "[VSCode] Improved how quickly chats open when git is slow to start"
+          "en": "[VSCode] Improved how quickly chats open when git is slow to start",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "changed",
           "impact": "user",
           "weight": 1,
           "ko": "창 새로고침으로 끊긴 턴이 Manual 대신 보냈던 모드로 이어지도록 변경",
-          "en": "[VSCode] Changed a turn that a window reload interrupts to go on in the mode you sent it in, instead of in Manual"
+          "en": "[VSCode] Changed a turn that a window reload interrupts to go on in the mode you sent it in, instead of in Manual",
+          "area": [
+            "ide-desktop"
+          ]
         },
         {
           "kind": "changed",
           "impact": "user",
           "weight": 2,
           "ko": "사용량 표시줄 경고 시점을 claude.ai 와 같은 비율로 변경",
-          "en": "[VSCode] Changed the usage bars to warn at the same percentages as claude.ai"
+          "en": "[VSCode] Changed the usage bars to warn at the same percentages as claude.ai",
+          "area": [
+            "ide-desktop"
+          ]
         }
       ]
     },
