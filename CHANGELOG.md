@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/myalim/release-herald/compare/v0.2.2...v0.3.0) (2026-12-12)
+
+
+### Features
+
+* 요약의 공식 용어를 원문 표기로 통일 ([#27](https://github.com/myalim/release-herald/issues/27)) ([acbdf95](https://github.com/myalim/release-herald/commit/acbdf95064d17bdca915e8545daf9128f159b9d0))
+
 ## [0.2.2](https://github.com/myalim/release-herald/compare/v0.2.1...v0.2.2) (2026-12-04)
 
 
