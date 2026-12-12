@@ -1,0 +1,524 @@
+{
+  "answers": [
+    {
+      "version": "v2.1.346",
+      "en": "Changed auto mode to check Claude's edits to scripts that your `PreToolUse` and `PermissionRequest` hooks run",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.346",
+      "en": "Fixed `claude plugin eval` in a terminal using an `ANTHROPIC_API_KEY` that you declined, instead of your claude.ai login",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.346",
+      "en": "Changed `claude mcp get` to hide secret header and environment values, such as `Authorization` tokens; scripts that read them now get `[REDACTED]`",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.346",
+      "en": "[VSCode] Changed a turn that a window reload interrupts to go on in the mode you sent it in, instead of in Manual",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune",
+      "tentative": true
+    },
+    {
+      "version": "v2.1.346",
+      "en": "Changed `claude plugin validate` to report files in a plugin's `bin/` folder as a note, not a warning, so `--strict` no longer fails on them",
+      "weight": 3,
+      "lane": "none",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.346",
+      "en": "Changed `claude -p` with text or JSON output to exit with status 1, not 0, when a skill or custom command can't build its prompt, such as when its shell command fails",
+      "weight": 2,
+      "lane": "none",
+      "set": "tune",
+      "tentative": true
+    },
+    {
+      "version": "v2.1.345",
+      "en": "Changed plan mode: Claude now decides whether to use Explore and Plan agents, and suggests plan mode only when the right approach is unclear",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.345",
+      "en": "Changed auto memory: Claude can again act on a go-ahead that you asked it to remember, such as \"always push after you commit\", without asking each time",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.345",
+      "en": "Changed auto mode to ignore approvals from hooks of skills, commands and agents; hooks in your settings and plugins can still approve",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.345",
+      "en": "Changed what happens after Claude asks you a question: other actions that it had planned in the same reply no longer run, and Claude decides again with your answer",
+      "weight": 2,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.341",
+      "en": "Changed sandboxed commands to no longer read saved SSH, cloud and similar logins by default; allow one with `sandbox.filesystem.allowRead`, or all with `sandbox.credentials.preset` set to `\"none\"`",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.340",
+      "en": "Changed accept edits mode to ask before every `mv`; headless, background and scheduled runs in that mode now need an allow rule such as `Bash(mv *)`",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.340",
+      "en": "Windows: Changed how Bash commands treat backslashes, to match Git Bash; check skills and instructions for commands with two backslashes in a row",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune",
+      "tentative": true
+    },
+    {
+      "version": "v2.1.339",
+      "en": "Changed open sessions to load newly installed plugins on their own, instead of asking or waiting for `/reload-plugins`",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.339",
+      "en": "Changed permission prompts and questions to wait while you have an unsent message: send, clear or stash it (Ctrl+S) to answer",
+      "weight": 2,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.339",
+      "en": "Reverted the 2.1.337 fix for repeated refused requests in cloud sessions at a usage limit, because it could make Claude start again after you pressed Stop",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune",
+      "tentative": true
+    },
+    {
+      "version": "v2.1.336",
+      "en": "Updated computer use on macOS to newer safety rules, so more clicks are refused and some apps are view only",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune",
+      "tentative": true
+    },
+    {
+      "version": "v2.1.335",
+      "en": "Added click to view: in fullscreen outside VS Code, in a git repository and a window 110 columns or wider, click a file path in a reply or tool row to see the file beside the chat, at the line named",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.335",
+      "en": "Added an `Interrupt` hook event that fires when a turn is interrupted and says whether a person, another session or the system stopped it",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.335",
+      "en": "Added `/claude-api harness-audit` to find agent harness code written for older models (loop limits, sub-agents, context management, injected reminders, session-start code) and propose fixes as a diff",
+      "weight": 2,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.335",
+      "en": "Fixed Remove at the worktree exit question deleting files or commits made while it was open, when it had shown none",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.335",
+      "en": "Added `claude mcp add --web` to add a remote MCP server as a claude.ai connector from your terminal, on paid plans",
+      "weight": 2,
+      "lane": "none",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.335",
+      "en": "Added `source` and `via` to the `session.stop` mod event, saying who sent the Stop and how it arrived",
+      "weight": 2,
+      "lane": "none",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.334",
+      "en": "Changed auto-compact's per-model auto setting to near 400K on most current 1M models, `-p` and SDK runs too (rolling out; on now with third-party providers or telemetry off); see `/autocompact`",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.333",
+      "en": "Added REVIEW.md support to `/code-review`: local reviews now follow the root REVIEW.md on your repository's default branch",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.333",
+      "en": "Added a `session.load` event for `/resume`, `/clear`, `/branch` and `/rewind` that a mod can veto; hooks on `*` or `session.*` now hear it",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.332",
+      "en": "Added skills from MCP servers (beta). They show as `server:skill` in the `/` menu; other skills keep their names",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.332",
+      "en": "Added a `PreSkillShellCommand` hook event that can refuse a skill or command's inline shell commands as it loads; on 2.1.331 and older, a settings file naming it opens a dialog at start",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.330",
+      "en": "Added easel, a built-in mod that draws charts when asked and under MCP metrics results, on Pro, Max and, where available, Team and Enterprise on macOS and Linux; turn automatic charts off in `/config`",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.330",
+      "en": "Fixed `ExitWorktree` and the worktree exit dialog deleting a worktree that another running Claude Code session was working in",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.327",
+      "en": "Added `claude mcp add-json <name> -` to read the server's JSON from stdin, so tokens can stay off the command line; not available inside a Claude Code session",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.326",
+      "en": "Added support for turning on Code Mode while agent teams are enabled; if you already turned it on, sessions with teams on now start in Code Mode",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.325",
+      "en": "Changed sandboxed Bash commands to follow the normal permission flow by default; set `sandbox.autoAllowBashIfSandboxed: true` to keep running them without prompts",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.323",
+      "en": "Added Code Mode, an experimental opt-in in which Claude writes JavaScript to call its tools; see https://code.claude.com/docs/en/code-mode to turn it on, or to turn it off for an organization",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.323",
+      "en": "Fixed a case where the Bash sandbox could switch off during a session",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.323",
+      "en": "Changed `/stickers` to say that the sticker pack is all claimed for now, instead of opening a page in the browser",
+      "weight": 3,
+      "lane": "none",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.323",
+      "en": "Changed the number of messages a Claude Desktop Code tab session can send to your other sessions before it waits for you to type again from 20 to 100,000",
+      "weight": 2,
+      "lane": "none",
+      "set": "tune",
+      "tentative": true
+    },
+    {
+      "version": "v2.1.323",
+      "en": "Changed marketplace and plugin installs to fail when a git submodule isn't on the commit its repository records",
+      "weight": 2,
+      "lane": "none",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.321",
+      "en": "Added Claude Fable 5.2 (`claude-fable-5-2`), now the default Fable model — 1M context, $8/$40 per Mtok with $0.20/Mtok cache reads",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.321",
+      "en": "Fixed MCP OAuth requests sending secrets such as refresh tokens to another host when a server redirected them",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.319",
+      "en": "Added `/claude-api latency-optimize` to find where your Claude API code makes people wait and try faster settings against your eval",
+      "weight": 2,
+      "lane": "none",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.314",
+      "en": "Added `permissions.blockWritesOutsideWorkingDirectories`: Write, Edit and NotebookEdit refuse paths outside the working directories in every permission mode",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.307",
+      "en": "Added `/claude-api api-version` to move Claude API code to API version `2026-10-21`",
+      "weight": 2,
+      "lane": "none",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.304",
+      "en": "Added `/auto-mode-setup`: a guided setup that reads your project and recent sessions to teach auto mode about your environment, now also available on Bedrock, Vertex, Foundry, Claude apps gateway and telemetry-disabled sessions",
+      "weight": 2,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.302",
+      "en": "Changed fork subagents (`subagent_type: \"fork\"`) to be on by default in `claude -p`, the Agent SDK, the desktop app and VS Code, as they already are in the terminal; `CLAUDE_CODE_FORK_SUBAGENT=0` turns them off, and `claude mcp serve` never offers them",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune",
+      "tentative": true
+    },
+    {
+      "version": "v2.1.299",
+      "en": "Added idle compaction in the terminal: a 200K+ token conversation left idle for about 54 minutes is compacted before its one-hour prompt cache expires, so your next message doesn't reprocess it all",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.299",
+      "en": "Fixed `claude plugin eval` passing runs that the API refused: a run that ends on an API error now scores 0 without grading and makes the suite exit 1",
+      "weight": 3,
+      "lane": "none",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.293",
+      "en": "Added Claude Haiku 5.5 (`claude-haiku-5-5`), now the default Haiku model on the Anthropic API — 1M context, $0.10/$0.50 per Mtok ($0.50/$2.50 for prompts over 100K)",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.293",
+      "en": "Reverted the 2.1.290 fix for cloud sessions staying asleep after a container restart lost a pending `/loop` wakeup or scheduled task; Claude is no longer told, and the session stays asleep",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune",
+      "tentative": true
+    },
+    {
+      "version": "v2.1.289",
+      "en": "[VSCode] Reverted a 2.1.288 change to `claude auth status` that may have made sign-outs more frequent",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune",
+      "tentative": true
+    },
+    {
+      "version": "v2.1.287",
+      "en": "Added Claude Mods: plugins may now modify deeper behavior",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.287",
+      "en": "Added You should know, a built-in mod where a side agent watches your back and flags things you or Claude might miss. Turn it on with `/plugin enable cc-plugin-you-should-know@builtin` (for first-party sessions with telemetry on)",
+      "weight": 2,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.287",
+      "en": "Fixed a dangerous `rm` (such as one on `/` or the home directory) losing its always-ask safeguard when the same command also redirected output to a `~` or wildcard path",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.287",
+      "en": "Added an `n:<text>` filter to the agents view that matches session names and tasks; a filter now shows matches in collapsed sections and Enter opens the first match",
+      "weight": 2,
+      "lane": "none",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.285",
+      "en": "Changed background Bash and PowerShell commands to stop after a time limit (their `timeout` with `run_in_background`, default 30 min, max 2 h); Claude is notified when one is stopped",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.284",
+      "en": "Added Claude Sonnet 5.5 (`claude-sonnet-5-5`), now the default Sonnet model on the Anthropic API — 1M context, $2/$10 per Mtok with $0.20/Mtok cache reads",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.284",
+      "en": "Changed interactive terminal and VS Code sessions to start in auto mode when no permission mode is configured, on every plan and provider; `permissions.defaultMode` still overrides it",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.284",
+      "en": "Added `/mcp reconnect all` in the interactive terminal to retry every MCP server that failed to connect or needs authentication at once",
+      "weight": 2,
+      "lane": "none",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.283",
+      "en": "Added `/doctor prompt-audit` (also `/checkup prompt-audit`) to audit your CLAUDE.md files, skills, agents and commands for prompting patterns written for older models",
+      "weight": 2,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.281",
+      "en": "Changed send now (ctrl+enter or ctrl+x ctrl+s) to move running tools to the background instead of cancelling the turn",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.280",
+      "en": "Added Claude Opus 5.5 (`claude-opus-5-5`), now the default Opus model — 1M context, $4/$20 per Mtok with $0.20/Mtok cache reads",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.280",
+      "en": "Changed the default model on Pro and Team Standard plans from Sonnet to Opus, matching Max, Team Premium, and Enterprise",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.280",
+      "en": "Reverted `ctrl+l` / `cmd+k` in fullscreen mode clearing the transcript view (added in 2.1.260); they redraw the screen again",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.277",
+      "en": "Added AGENTS.md support: in a project with no CLAUDE.md, Claude Code reads AGENTS.md instead; change it under \"Project instructions\" in `/config` (not yet on Bedrock, Vertex or Foundry)",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.277",
+      "en": "Removed the deprecated TaskOutput tool; Claude reads a background task's output file with Read instead, and the `taskOutputMaxChars` setting and `TASK_MAX_OUTPUT_LENGTH` no longer have any effect",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.269",
+      "en": "Added `claude plugin eval`: run a plugin's eval suite against Claude Code and get scored, reproducible results (JSON + HTML report); see `claude plugin eval --help`",
+      "weight": 2,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.268",
+      "en": "Changed the task-tracking tools (TaskCreate/Get/Update/List, TodoWrite) to be offered only on Claude 3.x, Opus 4.0–4.7, Sonnet 4.0–4.6, Haiku 4.5; set `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` elsewhere",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.261",
+      "en": "Added `/skill-doctor` to show which loaded skills go unused and what they cost in context, so you can prune them",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.260",
+      "en": "Added a diff panel that opens beside the conversation in fullscreen mode and shows your uncommitted changes as Claude edits; toggle it with `/diff`",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.260",
+      "en": "Reverted the 2.1.259 change applying `Read()` deny rules to Bash arguments; it denied `npm run build` under a `Read(./**/build/**)` rule in every mode and made `cd … && grep` prompt even in auto mode",
+      "weight": 1,
+      "lane": "harness",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.257",
+      "en": "Added Claude Fable 5.1 (`claude-fable-5-1`), now the default Fable model — 1M context, $10/$50 per Mtok with $0.25/Mtok cache reads",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.257",
+      "en": "Fixed Bash `Read()`/`Edit()` deny rules not applying to `< file` redirects and reader commands like `tac` and `egrep`; a deny rule on any argument or redirect target now refuses the command",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune"
+    },
+    {
+      "version": "v2.1.251",
+      "en": "Added `PreModelSwitch` and `PostModelSwitch` hook events (block, confirm, or annotate a model switch); `SessionStart` resume hooks now receive session staleness and the estimated re-cache cost",
+      "weight": 1,
+      "lane": "headline",
+      "set": "tune"
+    }
+  ]
+}

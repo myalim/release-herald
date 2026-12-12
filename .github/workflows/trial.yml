@@ -1,0 +1,151 @@
+# 판정 시험 — 판정 기준이나 모델을 바꾼 브랜치가 나아졌는지를 요약 데이터를 바꾸지 않고 잰다.
+#
+# Actions 화면의 "Run workflow" 에서 브랜치를 고르면 그 브랜치의 기준(prompts/)과 모델(scripts/judge.sh)로
+# 판정한다. 결과는 실행 요약에, 판정 파일과 로그는 artifact 에 남는다.
+#   gh workflow run trial --ref <브랜치> -f versions='v2.1.346 v2.1.345' -f runs=3
+#
+# 실제 판정과 같은 구독 사용량을 쓴다. 호출 수는 plan job 이 판정 전에 로그로 낸다.
+name: trial
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: 시험할 버전 (공백·쉼표로 나눈다). answers 는 정답이 있는 버전 전부
+        type: string
+        required: true
+      runs:
+        description: 반복 횟수
+        type: number
+        default: 1
+      scope:
+        description: 정답이 든 조각만(answers) 또는 버전 전체(all)
+        type: choice
+        options: [answers, all]
+        default: answers
+
+# 저장소에 쓰지 않는다 — 시험이 데이터를 바꿀 길을 권한에서 막는다.
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versions: ${{ steps.prepare.outputs.versions }}
+      runs: ${{ steps.prepare.outputs.runs }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check answers
+        run: python3 scripts/trial.py check
+
+      # 아직 판정되지 않은 새 릴리스도 고를 수 있게 피드를 받는다.
+      - name: Extract source items
+        run: python3 scripts/build.py extract
+
+      - name: Prepare inputs
+        id: prepare
+        env:
+          VERSIONS: ${{ inputs.versions }}
+          RUNS: ${{ inputs.runs }}
+          SCOPE: ${{ inputs.scope }}
+        run: python3 scripts/trial.py prepare --versions "$VERSIONS" --runs "$RUNS" --scope "$SCOPE" --out-dir trial/pending
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pending
+          path: trial/pending
+          retention-days: 14
+
+  judge:
+    needs: plan
+    runs-on: ubuntu-latest
+    # 367항목(조각 10개)이 로컬에서 32분 걸렸다(실측).
+    timeout-minutes: 60
+    strategy:
+      # 한 버전이 실패해도 나머지 판정은 대조에 쓴다.
+      fail-fast: false
+      # 한꺼번에 부르면 구독 사용량 제한에 걸려 예약된 요약 생성까지 막힐 수 있다.
+      max-parallel: 4
+      matrix:
+        run: ${{ fromJSON(needs.plan.outputs.runs) }}
+        version: ${{ fromJSON(needs.plan.outputs.versions) }}
+    steps:
+      - uses: actions/checkout@v6
+
+      # 판정기가 파일을 읽을 수 있으므로 정답과 기존 판정을 치운다 — 보고 답하면 시험이 되지 않는다.
+      - name: Hide answers
+        run: rm data/answers.json data/summaries.json
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pending
+          path: trial/pending
+
+      - name: Install Claude Code
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash -s stable
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Classify
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          VERSION: ${{ matrix.version }}
+          RUN: ${{ matrix.run }}
+          JUDGE_LOG_DIR: ${{ github.workspace }}/trial/logs
+        run: scripts/classify-all.sh "$PWD/trial/pending/$VERSION" "$PWD/trial/out/judged/run-$RUN"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: judged-${{ matrix.run }}-${{ matrix.version }}
+          path: trial/out
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs-${{ matrix.run }}-${{ matrix.version }}
+          path: trial/logs
+          if-no-files-found: ignore
+          retention-days: 14
+
+  report:
+    needs: [plan, judge]
+    # 판정이 일부 실패해도 받은 것은 대조한다.
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pending
+          path: trial/pending
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: judged-*
+          path: trial/out
+          merge-multiple: true
+
+      - name: Compare
+        env:
+          RUNS: ${{ inputs.runs }}
+        run: |
+          rc=0
+          python3 scripts/trial.py report --pending-dir trial/pending --judged-dir trial/out/judged --runs "$RUNS" > trial/report.md || rc=$?
+          cat trial/report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report
+          path: trial/report.md
+          if-no-files-found: ignore
+          retention-days: 14

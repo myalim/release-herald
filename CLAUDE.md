@@ -7,11 +7,12 @@ Claude Code 새 릴리스의 한국어 요약을 세션 시작 시 표시하고 
 | 경로 | 역할 |
 | --- | --- |
 | `hooks/` | 사용자 환경 실행 스크립트 — 세션 시작 알림(`session-start.sh`), 캐시 갱신(`update-cache.sh`), 조회(`show.sh`), 플러그인 훅 등록(`hooks.json`) |
-| `scripts/` | CI 실행 스크립트 — 원문 추출·병합·검증(`build.py`), 판정(`classify-all.sh`, `area-all.sh`), 파이프라인 감시(`watch-pipeline.sh`) |
+| `scripts/` | CI 실행 스크립트 — 원문 추출·병합·검증(`build.py`), 판정(`classify-all.sh`, `area-all.sh`), 파이프라인 감시(`watch-pipeline.sh`), 판정 시험(`trial.py`) |
 | `prompts/` | 판정 기준 — 화면 표시 여부(`classify.md`), 영역 분류(`area.md`) |
 | `schema/` | 요약 데이터 형식(`summaries.schema.json`) |
 | `data/summaries.json` | 생성된 요약 데이터 (CI 봇 커밋 전용, 직접 수정 금지) |
-| `.github/workflows/` | 요약 갱신(3시간 주기), 릴리스 PR 생성 |
+| `data/answers.json` | 판정 시험의 정답 목록 (값의 뜻은 `scripts/trial.py`) |
+| `.github/workflows/` | 요약 갱신(3시간 주기), 판정 시험(수동 실행), 릴리스 PR 생성 |
 | `.claude-plugin/`, `skills/` | 플러그인·마켓플레이스 매니페스트, 조회 스킬 |
 
 ## 검증 명령
@@ -31,6 +32,7 @@ Claude Code 새 릴리스의 한국어 요약을 세션 시작 시 표시하고 
 | `./scripts/test-classify-all.sh` | 판정 |
 | `./scripts/test-area-all.sh` | 영역 분류 |
 | `./scripts/test-watch-pipeline.sh` | 파이프라인 감시 |
+| `./scripts/test-trial.sh` | 판정 시험 |
 
 ## 제약 사항
 

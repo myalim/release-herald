@@ -103,6 +103,20 @@ chk "턴 상한의 종료 코드가 살아남음" "$(grep -c 'v2.1.312-maxturns 
 chk "결과 이벤트가 없으면 짚음"   "$(grep -c '판정기: 결과 이벤트를 읽지 못했다' "$TMP/out")" "1"
 chk "호출마다 로그 파일"          "$(find "$LOGS" -name 'classify-v2.1.31[123]*.jsonl' | wc -l | tr -d ' ')" "3"
 
+echo "── 무인 실행 안내 ──"
+# 프롬프트를 그대로 출력하는 가짜 claude — 안내가 빠지면 CI 의 판정 세션이 승인을 기다리다 조용히 끝난다.
+cat > "$BIN/claude" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*"
+EOF
+noted() { # noted <GITHUB_ACTIONS 값>
+  seed v2.1.314
+  CMD='' PATH="$BIN:$PATH" GITHUB_ACTIONS="$1" CI_NOTE='' run >/dev/null
+  grep -c '이 실행은 무인 CI 다' "$TMP/out"
+}
+chk "Actions 에서는 붙음"     "$(noted true)" "1"
+chk "로컬에서는 붙지 않음"    "$(noted '')" "0"
+
 echo "── 조각 — 판정을 릴리스 하나로 잇는다 ──"
 # 조각 이름(`{버전}@{번호}`)은 build.py `_chunks` 가 낸다.
 JOIN="$TMP/join.sh"

@@ -20,6 +20,7 @@ data/pending/
 data/judged/
 data/area-pending/
 data/areas/
+trial/
 
 __pycache__/
 
