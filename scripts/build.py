@@ -127,27 +127,30 @@ def extract(url: str) -> dict:
 # 이미 판정된 버전을 다시 묻지 않는 것이 재현성과 사용량 양쪽에 걸린다.
 
 
+def judge_input(release: dict) -> dict:
+    """판정기에 넘길 릴리스 — 판정 시험(trial.py)도 같은 것을 넘겨야 실제 판정을 잰다.
+
+    항목은 kind·en 만 넘긴다 — 판정에 필요한 것이 그것뿐이고, 나머지를 함께 주면 LLM 이 고칠 여지가 생긴다.
+    """
+    return {
+        "version": release["version"],
+        "date": release["date"],
+        "url": release["url"],
+        "items": [{"kind": i["kind"], "en": i["en"]} for i in release["items"]],
+    }
+
+
 def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None) -> int:
     """summaries.json 에 없는 릴리스만 추려 낸다.
 
-    kind·en 만 넘긴다 — 판정에 필요한 것이 그것뿐이고, 나머지를 함께 주면 LLM 이 고칠 여지가
-    생긴다. 실제로 고쳐졌는지는 merge 가 대조한다.
+    무엇을 넘기는지는 `judge_input` 이 갖는다. 실제로 고쳐졌는지는 merge 가 대조한다.
     """
     ext = json.loads(extracted.read_text(encoding="utf-8"))
     known = set()
     if summaries.exists():
         known = {r.get("version") for r in json.loads(summaries.read_text(encoding="utf-8")).get("releases", [])}
 
-    fresh = [
-        {
-            "version": r["version"],
-            "date": r["date"],
-            "url": r["url"],
-            "items": [{"kind": i["kind"], "en": i["en"]} for i in r["items"]],
-        }
-        for r in ext["releases"]
-        if r["version"] not in known
-    ]
+    fresh = [judge_input(r) for r in ext["releases"] if r["version"] not in known]
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"releases": fresh}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -239,6 +242,14 @@ def _reject_reason(asked: dict, got: dict) -> str:
     return ""
 
 
+def refusal(asked: dict, got: dict) -> str:
+    """판정 하나를 받지 못하는 사유. 받을 수 있으면 빈 문자열. 병합과 판정 시험이 같은 기준으로 거른다."""
+    # 계약 위반도 릴리스 단위로 거른다 — 합친 전체를 한 번에 검증하면 한 릴리스의 80자를 넘은
+    # ko 하나로 그 실행의 나머지 릴리스까지 함께 막힌다. 원문 대조는 항목의 형태를 믿고 읽으므로 이 뒤다.
+    broken = _release_errors(got)
+    return f"계약 위반 — {_summarize(broken)}" if broken else _reject_reason(asked, got)
+
+
 def merge(pending_file: Path, judged_dir: Path, summaries: Path) -> tuple:
     """판정 결과를 병합한다. **통과분만 넣고 어긋난 것은 사유와 함께 돌려준다.**
 
@@ -271,15 +282,9 @@ def merge(pending_file: Path, judged_dir: Path, summaries: Path) -> tuple:
             errs.append(f"{v}: 판정 결과에 중복")
             continue
         handled.add(v)
-        reason = _reject_reason(asked[v], r)
+        reason = refusal(asked[v], r)
         if reason:
             errs.append(f"{v}: {reason}")
-            continue
-        # 계약 위반도 릴리스 단위로 거른다 — 합친 전체를 한 번에 검증하면 한 릴리스의 80자를 넘은
-        # ko 하나로 그 실행의 나머지 릴리스까지 함께 막힌다.
-        broken = _release_errors(r)
-        if broken:
-            errs.append(f"{v}: 계약 위반 — {_summarize(broken)}")
             continue
         accepted.append(r)
 
