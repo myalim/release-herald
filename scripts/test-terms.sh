@@ -31,6 +31,10 @@ chk "mode 는 그대로"               "$(norm '플랜 모드 개선' 'Improved 
 chk "mod 와 mode 가 함께 있을 때"  "$(norm 'accept-edits 모드에서 모드를 만들던 문제' 'creating a mod in accept-edits mode')" 'accept-edits 모드에서 mod 를 만들던 문제'
 # shellcheck disable=SC2016  # 백틱은 요약의 글자 그대로다
 chk "  어느 쪽인지 모르면 그대로"  "$(norm '`plan` 모드에서 읽기 전용 모드 mod 수정' 'a mod in plan and read-only mode')" '`plan` 모드에서 읽기 전용 모드 mod 수정'
+chk "  mod 를 이미 적었으면 그대로"  "$(norm 'mod 가 모드를 바꾸던 문제' 'a mod changing the permission mode')" 'mod 가 모드를 바꾸던 문제'
+chk "  원문이 mode 라고 안 적어도"   "$(norm 'mod 패널이 헤드리스 모드에서 멈춤' 'a mod pane hanging when headless')" 'mod 패널이 헤드리스 모드에서 멈춤'
+chk "파일·명령 이름은 그대로"      "$(norm 'hooks.json 과 /skills 와 .claude/skills/ 의 skills' 'hooks and skills')" 'hooks.json 과 /skills 와 .claude/skills/ 의 skill'
+chk "다른 뜻이 원문에 함께 있으면 그대로" "$(norm 'gzip 압축과 조건 분기, 포크' 'gzip after auto-compact; a branch in a fork')" 'gzip 압축과 조건 분기, fork'
 chk "compact 가 형용사면 그대로"   "$(norm '메뉴 압축' 'menus are more compact')" '메뉴 압축'
 
 echo "── 데이터 ──"

@@ -189,7 +189,7 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
     fi
   fi
   # 용어표가 없거나 깨져도 찾기는 된다 — 한글 표기만 잇지 못한다.
-  ALIASES="$(jq -c '[.terms[] | .term as $t | .ko[] | select(type == "string" or .search != false)
+  ALIASES="$(jq -c '[.terms[] | .term as $t | (.ko + (.find // []))[] | select(type == "string" or .search != false)
     | {term: $t, ko: (.text? // .)}]' "$TERMS" 2>/dev/null)"
   OUT="$(jq -r --argjson aliases "${ALIASES:-[]}" --arg from "$FROM" --arg to "$TO" --argjson all "$ALL" --argjson en "$EN" \
               --arg find "$FIND" --arg area "$AREA" "$JQ_DEFS"'
@@ -197,13 +197,13 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
     # 용어표의 표기가 공백을 품으면(`하위 에이전트`) 그 전체가 한 낱말이다 — 나누기 전에 공백을 묶어 둔다.
     def words:
       reduce ($aliases[].ko | select(contains(" "))) as $k
-        (ascii_downcase | gsub("\\s+"; " "); split($k) | join($k | gsub(" "; "\u0000")))
+        (ascii_downcase | gsub("[\\s·]+"; " "); split($k) | join($k | gsub(" "; "\u0000")))
       | split(" ") | map(select(length > 0) | gsub("\u0000"; " "));
-    # 표기의 일부만 쳐도(`에이전트`) 조사를 붙여 쳐도(`훅을`) 잇는다 — 요약이 한글이던 때 찾던 말이 그대로 찾아진다.
+    # 조사를 붙여 쳐도(`훅을`) 잇는다. 표기의 일부로는 잇지 않는다 — `대화` 가 transcript 를 모두 끌어온다.
     # 영어 표기는 낱말 단위로 본다 — mod 가 mode·model 에 걸리면 `모드` 로 찾을 때 결과가 무더기로 는다.
     def matcher:
       . as $w
-      | [$aliases[] | select(.ko as $k | ($k | contains($w)) or ($w | startswith($k))) | .term] | unique
+      | [$aliases[] | select(.ko as $k | $w | startswith($k) and (.[($k | length):] | test("^[가-힣]*$"))) | .term] | unique
       | {word: $w, terms: (if length > 0 then "(^|[^a-z])(" + join("|") + ")s?([^a-z]|$)" else null end)};
     ($find | words | map(matcher)) as $words
     | .releases | pick($from; $to)
