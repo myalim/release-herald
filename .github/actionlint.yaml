@@ -1,0 +1,6 @@
+# actionlint 설정 — lint-workflows.sh 가 부르는 actionlint 가 스스로 찾아 읽는다.
+paths:
+  .github/workflows/trial.yml:
+    ignore:
+      # GitHub 이 받는 키인데 actionlint 1.7.12 가 모른다. actionlint 가 알게 되면 지운다.
+      - 'unexpected key "queue" for "concurrency" section'
