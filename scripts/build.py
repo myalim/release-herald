@@ -234,9 +234,6 @@ def _reject_reason(asked: dict, got: dict) -> str:
         if got.get(field) != asked[field]:
             return f"{field} 가 바뀜"
     items, src = got.get("items", []), asked["items"]
-    # 형태 검증은 이 대조 뒤에 있다 — 여기서 죽으면 한 릴리스의 깨진 판정이 나머지까지 막는다.
-    if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
-        return "items 가 객체 배열이 아님"
     if len(items) != len(src):
         return f"항목 수가 다름 ({len(src)} → {len(items)})"
     for n, (a, b) in enumerate(zip(src, items)):
@@ -247,13 +244,10 @@ def _reject_reason(asked: dict, got: dict) -> str:
 
 def refusal(asked: dict, got: dict) -> str:
     """판정 하나를 받지 못하는 사유. 받을 수 있으면 빈 문자열. 병합과 판정 시험이 같은 기준으로 거른다."""
-    reason = _reject_reason(asked, got)
-    if reason:
-        return reason
     # 계약 위반도 릴리스 단위로 거른다 — 합친 전체를 한 번에 검증하면 한 릴리스의 80자를 넘은
-    # ko 하나로 그 실행의 나머지 릴리스까지 함께 막힌다.
+    # ko 하나로 그 실행의 나머지 릴리스까지 함께 막힌다. 원문 대조는 항목의 형태를 믿고 읽으므로 이 뒤다.
     broken = _release_errors(got)
-    return f"계약 위반 — {_summarize(broken)}" if broken else ""
+    return f"계약 위반 — {_summarize(broken)}" if broken else _reject_reason(asked, got)
 
 
 def merge(pending_file: Path, judged_dir: Path, summaries: Path) -> tuple:

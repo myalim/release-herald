@@ -60,11 +60,11 @@ echo "── 정답 목록 ──"
 chk "저장소의 정답 목록이 데이터와 맞음" "$(python3 "$TRIAL" check >/dev/null 2>&1; echo $?)" "0"
 chk "맞는 목록은 통과"                   "$(trial check)" "0"
 jq '.answers[0].en = "없는 원문" | .answers[1].lane = "x"' "$TMP/answers.json" > "$TMP/bad.json"
-chk "어긋난 목록은 거부"                 "$(python3 "$TRIAL" --answers "$TMP/bad.json" --summaries "$TMP/summaries.json" check >"$TMP/out" 2>&1; echo $?)" "1"
+chk "어긋난 목록은 거부"                 "$(trial --answers "$TMP/bad.json" check)" "1"
 chk "없는 원문과 모르는 갈래를 짚음"     "$(has '0개')$(has '모르는 lane')" "11"
 
 jq '.answers[0].set = "holdout"' "$TMP/answers.json" > "$TMP/bad.json"
-chk "한 버전에 두 묶음이 섞이면 거부"    "$(python3 "$TRIAL" --answers "$TMP/bad.json" --summaries "$TMP/summaries.json" check >"$TMP/out" 2>&1; echo $?)$(has '섞임')" "11"
+chk "한 버전에 두 묶음이 섞이면 거부"    "$(trial --answers "$TMP/bad.json" check)$(has '섞임')" "11"
 
 echo "── 판정 입력 ──"
 chk "정답이 든 조각만"                   "$(prepare --versions answers)$(files)" "0./v9.0.1/v9.0.1.json ./v9.0.2/v9.0.2@001.json ./v9.0.2/v9.0.2@003.json "
@@ -99,9 +99,8 @@ jq '.releases[0].items[0].en = "바뀐 원문"' "$TMP/judged/run-1/v9.0.1.json" 
 chk "원문을 바꾼 판정은 받지 않음"       "$(report 1)$(has '0번째 항목의 원문이 바뀜')" "11"
 rm -rf "$TMP/judged"; judge 1
 for broken in null '["a","b","c"]'; do
-  jq --argjson x "$broken" '.releases[0].items = $x' "$TMP/judged/run-1/v9.0.2.json" > "$TMP/judged/run-1/v9.0.1.json"
-  jq '.releases[0] += {version: "v9.0.1", date: "2026-01-01", url: "https://example.com/v9.0.1"}' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
-  chk "형태가 깨진 판정 $broken 이 나머지 대조를 막지 않음" "$(report 1)$(has 'items 가 객체 배열이 아님')$(has '1회 1/2 (50.0%)')" "111"
+  jq --argjson x "$broken" '.releases[0].items = $x' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
+  chk "형태가 깨진 판정 $broken 이 나머지 대조를 막지 않음" "$(report 1)$(has '계약 위반')$(has '1회 1/2 (50.0%)')" "111"
 done
 
 echo

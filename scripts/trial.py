@@ -155,8 +155,7 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
     targets = [a for a in answers if a["version"] in asked and any(i["en"] == a["en"] for i in asked[a["version"]]["items"])]
 
     def right(a, n):
-        item = got[a["version"], n].get(a["en"])
-        return item is not None and item["impact"] == "user" and item["weight"] == a["weight"]
+        return _judged(got[a["version"], n].get(a["en"])) == str(a["weight"])
 
     def section(title, group):
         score = " · ".join(
@@ -186,7 +185,7 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
         for en in dict.fromkeys(i["en"] for i in rel["items"]):
             compared += 1
             now = [got[v, n].get(en) for n in each]
-            if any(i is not None and (i["impact"], i["weight"]) != (old[en]["impact"], old[en]["weight"]) for i in now):
+            if any(i is not None and _judged(i) != _judged(old[en]) for i in now):
                 changed.append([v, _judged(old[en]), *(_judged(i) for i in now), _cell(en)])
     lines += ["## 기존 판정과의 차이", "", f"견준 {compared}항목 가운데 중요도나 표시 여부가 달라진 것 {len(changed)}", ""]
     if changed:

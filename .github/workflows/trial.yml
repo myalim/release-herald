@@ -28,6 +28,11 @@ on:
 permissions:
   contents: read
 
+# 동시 판정 수 제한(judge 의 max-parallel)은 실행 하나 안에서만 걸린다 — 시험을 겹쳐 실행해도 넘지 않게 줄을 세운다.
+concurrency:
+  group: trial
+  cancel-in-progress: false
+
 jobs:
   plan:
     runs-on: ubuntu-latest
