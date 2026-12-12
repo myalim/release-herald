@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 import build
+import terms
 
 ROOT = build.ROOT
 LANES = ("headline", "harness", "major", "none")
@@ -147,10 +148,10 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
                 failures.append([d.name, str(n), _cell(reason)])
     each = range(1, runs + 1)
     run_heads = [f"{n}회" for n in each]
-    lines = [f"# 판정 시험 — {len(asked)}개 버전 · {runs}회", ""]
 
+    detail = []
     if failures:
-        lines += ["## 받지 못한 판정", "", *_table(["버전", "회차", "사유"], failures)]
+        detail += ["## 받지 못한 판정", "", *_table(["버전", "회차", "사유"], failures)]
 
     targets = [a for a in answers if a["version"] in asked and any(i["en"] == a["en"] for i in asked[a["version"]]["items"])]
 
@@ -168,15 +169,26 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
         table = _table(["버전", "정답", *run_heads, "원문"], wrong) if wrong else ["틀린 항목 없음", ""]
         return [f"### {title}", "", score, "", *table]
 
-    lines += ["## 정답 대조 — 중요도", ""]
+    detail += ["## 정답 대조 — 중요도", ""]
     if not targets:
-        lines += ["고른 버전에 정답이 없다.", ""]
+        detail += ["고른 버전에 정답이 없다.", ""]
     for name, label in (("tune", "조정용"), ("holdout", "확인용"), ("tentative", "잠정 — 위 비율에 세지 않는다")):
         group = [a for a in targets if name == ("tentative" if a.get("tentative") else a["set"])]
         if group:
-            lines += section(label, group)
+            detail += section(label, group)
 
-    changed, compared, new = [], 0, []
+    # 요약 갱신은 판정 뒤에 용어를 맞추므로 여기 남은 것은 화면에 나오지 않는다 — 번역 기준이 듣는지를 본다.
+    korean, termed = [], 0
+    for (v, n), items in got.items():
+        for en, i in items.items():
+            termed += terms.mentions(en)
+            fixed = terms.normalize(i["ko"], en)
+            if fixed != i["ko"]:
+                korean.append([v, str(n), _cell(i["ko"]), _cell(fixed)])
+    if korean:
+        detail += ["## 원문 표기와 다른 공식 용어", "", *_table(["버전", "회차", "판정기가 쓴 요약", "맞춘 표기"], korean)]
+
+    changed, compared, wavering, new = [], 0, 0, []
     for v, rel in asked.items():
         if v not in summaries:
             new.append(v)
@@ -186,12 +198,37 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
             compared += 1
             now = [got[v, n].get(en) for n in each]
             if any(i is not None and _judged(i) != _judged(old[en]) for i in now):
-                changed.append([v, _judged(old[en]), *(_judged(i) for i in now), _cell(en)])
-    lines += ["## 기존 판정과의 차이", "", f"견준 {compared}항목 가운데 중요도나 표시 여부가 달라진 것 {len(changed)}", ""]
+                said = [_judged(i) for i in now]
+                # 회차마다 답이 다르면 판정기의 흔들림이고, 매번 똑같이 다르면 기준이 바꾼 것일 수 있다.
+                wavering += len(set(said)) > 1
+                changed.append([v, _judged(old[en]), *said, _cell(en)])
+    folded = [f"견준 {compared}항목 가운데 중요도나 표시 여부가 달라진 것 {len(changed)}", ""]
     if changed:
-        lines += _table(["버전", "기존", *run_heads, "원문"], changed)
+        folded += _table(["버전", "기존", *run_heads, "원문"], changed)
     if new:
-        lines += [f"기존 판정이 없는 버전: {', '.join(new)}", ""]
+        folded += [f"기존 판정이 없는 버전: {', '.join(new)}", ""]
+    split = f" (매번 똑같이 다름 {len(changed) - wavering} · 회차마다 다름 {wavering})" if changed and runs > 1 else ""
+    detail += ["<details>", f"<summary>참고: 기존 판정과 다른 항목 {len(changed)}{split}</summary>", "", *folded, "</details>", ""]
+
+    # 첫 줄들만 읽어도 결과를 알 수 있게 한다 — 나머지는 이유를 찾을 때 본다.
+    lines = [f"# 판정 시험 — {len(asked)}개 버전 · {runs}회", ""]
+    if failures:
+        lines.append(f"- ⚠️ 받지 못한 판정 {len(failures)}건 — 아래 수는 그만큼 낮게 나온다")
+    firm = [a for a in targets if not a.get("tentative")]
+    if firm:
+        hits = [sum(right(a, n) for n in each) for a in firm]
+        always, never = hits.count(runs), hits.count(0)
+        mixed = len(firm) - always - never
+        every = "매번 " if runs > 1 else ""
+        parts = [f"- 정답 {len(firm)}개 중 **{always}개**를 {every}맞음"]
+        if mixed:
+            parts.append(f"{mixed}개는 회차마다 답이 다름")
+        if never:
+            parts.append(f"{never}개는 {every}틀림")
+        lines.append(" · ".join(parts))
+    if termed:
+        lines.append(f"- 공식 용어가 나오는 요약 {termed}개 중 **{len(korean)}개**를 원문 표기와 다르게 적음")
+    lines += ["", *detail]
     return "\n".join(lines), len(failures)
 
 

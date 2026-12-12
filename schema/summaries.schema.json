@@ -116,7 +116,7 @@
               "kind": "added",
               "impact": "user",
               "weight": 2,
-              "ko": "모델 전환을 막거나 확인·주석할 수 있는 PreModelSwitch·PostModelSwitch 훅 이벤트 추가",
+              "ko": "모델 전환을 막거나 확인·주석할 수 있는 PreModelSwitch·PostModelSwitch hook 이벤트 추가",
               "en": "Added PreModelSwitch and PostModelSwitch hook events (block, confirm, or annotate a model switch)"
             },
             {

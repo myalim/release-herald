@@ -1,0 +1,20 @@
+{
+  "terms": [
+    { "term": "subagent", "en": "sub-?agents?", "ko": ["서브에이전트", "서브 에이전트", "하위 에이전트"] },
+    { "term": "plugin", "en": "plugins?", "ko": ["플러그인"] },
+    { "term": "hook", "en": "hook(s|ed|ing)?", "ko": ["훅"] },
+    { "term": "skill", "en": "skills?", "ko": ["스킬"] },
+    { "term": "mod", "en": "mods?", "ko": ["모드", { "text": "플러그인", "search": false }] },
+    { "term": "worktree", "en": "worktrees?", "ko": ["워크트리"] },
+    { "term": "marketplace", "en": "[a-z]*marketplaces?", "ko": ["마켓플레이스"] },
+    { "term": "sandbox", "en": "(un)?sandbox(es|ed|ing)?", "ko": ["샌드박스"] },
+    { "term": "transcript", "en": "transcripts?", "ko": ["트랜스크립트", "대화 기록", "전사"] },
+    { "term": "artifact", "en": "artifacts?", "ko": ["아티팩트"] },
+    { "term": "connector", "en": "connectors?", "ko": ["커넥터"] },
+    { "term": "workflow", "en": "workflows?", "ko": ["워크플로우", "워크플로"] },
+    { "term": "fork", "en": "fork(s|ed|ing)?", "ko": ["포크", { "text": "분기", "not_before": ["("] }] },
+    { "term": "rewind", "en": "re(wind(s|ing)?|wound)", "ko": ["되감기"] },
+    { "term": "checkpoint", "en": "checkpoint(s|ed|ing)?", "ko": ["체크포인트"] },
+    { "term": "compaction", "en": "auto-?compact[a-z]*|/compact|compact(s|ed|ing|ion|ions)", "ko": ["컴팩션", "오토컴팩트", "컴팩트", { "text": "압축", "not_before": ["된", "되", "하", "본"] }] }
+  ]
+}
