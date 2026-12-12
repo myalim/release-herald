@@ -195,21 +195,24 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
               --arg find "$FIND" --arg area "$AREA" "$JQ_DEFS"'
     # 낱말은 공백으로 나눠 전부 들어야 맞는다 — 순서와 붙어 있는지는 묻지 않는다.
     # 용어표의 표기가 공백을 품으면(`하위 에이전트`) 그 전체가 한 낱말이다 — 나누기 전에 공백을 묶어 둔다.
-    (reduce ($aliases[].ko | select(contains(" "))) as $k
-        ($find | ascii_downcase | gsub("\\s+"; " "); split($k) | join($k | gsub(" "; "\u0000")))
-      | split(" ") | map(select(length > 0) | gsub("\u0000"; " "))
-      # 표기의 일부만 쳐도(`에이전트`) 조사를 붙여 쳐도(`훅을`) 잇는다 — 요약이 한글이던 때 찾던 말이 그대로 찾아진다.
-      | map(. as $w | {w: $w, terms: ([$aliases[] | select(.ko as $k | ($k | contains($w))
-          or ($w | startswith($k) and (.[($k | length):] | test("^(이|가|을|를|은|는|의|에|에서|와|과|로|으로|도|만)$")))) | .term] | unique)})) as $words
+    def words:
+      reduce ($aliases[].ko | select(contains(" "))) as $k
+        (ascii_downcase | gsub("\\s+"; " "); split($k) | join($k | gsub(" "; "\u0000")))
+      | split(" ") | map(select(length > 0) | gsub("\u0000"; " "));
+    # 표기의 일부만 쳐도(`에이전트`) 조사를 붙여 쳐도(`훅을`) 잇는다 — 요약이 한글이던 때 찾던 말이 그대로 찾아진다.
+    # 영어 표기는 낱말 단위로 본다 — mod 가 mode·model 에 걸리면 `모드` 로 찾을 때 결과가 무더기로 는다.
+    def matcher:
+      . as $w
+      | [$aliases[] | select(.ko as $k | ($k | contains($w)) or ($w | startswith($k))) | .term] | unique
+      | {word: $w, terms: (if length > 0 then "(^|[^a-z])(" + join("|") + ")s?([^a-z]|$)" else null end)};
+    ($find | words | map(matcher)) as $words
     | .releases | pick($from; $to)
     | . as $rel
     | .items[]
     | select($all or .impact == "user")
     | select($area == "" or ((.area // []) | index($area)))
     | ((.ko + " " + .en) | ascii_downcase) as $text
-    # 영어 표기는 낱말 단위로 본다 — mod 가 mode·model 에 걸리면 `모드` 로 찾을 때 결과가 무더기로 는다.
-    | select(all($words[]; . as $q | ($text | contains($q.w))
-        or any($q.terms[]; . as $t | $text | test("(^|[^a-z])" + $t + "s?([^a-z]|$)"))))
+    | select(all($words[]; . as $q | $text | contains($q.word) or ($q.terms != null and test($q.terms))))
     | "  " + ($rel.version | pad)
       + "[" + ((.area // ["영역 없음"]) | join(","))
       + (if .impact == "internal" then " · 내부" else "" end) + "] "

@@ -30,15 +30,12 @@ def _has_batchim(word: str) -> bool:
     return (ord(word[-1]) - ord("가")) % 28 > 0
 
 
-def _ko_pattern(text: str, not_before: list) -> re.Pattern:
-    # 앞에 한글이 붙은 것은 다른 낱말이다(웹훅).
-    stop = "|".join(["[A-Za-z]", *map(re.escape, not_before)])
-    return _outside_backticks(rf"(?<![가-힣A-Za-z]){re.escape(text)}(?!{stop})([가-힣]*)")
+def _pattern(text: str, stop: str) -> re.Pattern:
+    """`text` 와 뒤에 붙은 조사. `stop` 이 이어지면 맞지 않는다.
 
-
-def _outside_backticks(pattern: str) -> re.Pattern:
-    """백틱 안은 사용자가 그대로 치는 문자열이라 통째로 먼저 걸러 낸다(그때 조사 묶음은 None 이다)."""
-    return re.compile(rf"`[^`]*`|{pattern}")
+    앞에 한글이 붙은 것은 다른 낱말이다(웹훅). 백틱 안은 사용자가 그대로 치는 문자열이라 통째로 먼저
+    걸러 낸다(그때 조사 묶음은 None 이다)."""
+    return re.compile(rf"`[^`]*`|(?<![가-힣A-Za-z]){text}(?!{stop})([가-힣]*)")
 
 
 @functools.lru_cache(maxsize=None)
@@ -49,12 +46,13 @@ def _terms() -> list:
         names = [k if isinstance(k, dict) else {"text": k} for k in r["ko"]]
         batchim = _has_batchim(names[0]["text"])
         # 복수형은 단수로 맞춘다. 뒤에 영어가 이어지면 화면 문구를 그대로 인용한 것이다("N hooks ran").
-        forms = [(_outside_backticks(rf"(?<![가-힣A-Za-z]){r['term']}s(?! ?[A-Za-z])([가-힣]*)"), {})]
+        forms = [(_pattern(f"{r['term']}s", " ?[A-Za-z]"), {})]
         for k in names:
             josa = {}
             if _has_batchim(k["text"]) != batchim:
-                josa = {a: b for a, b in JOSA} if not batchim else {b: a for a, b in JOSA}
-            forms.append((_ko_pattern(k["text"], k.get("not_before", [])), josa))
+                josa = {b: a for a, b in JOSA} if batchim else dict(JOSA)
+            stop = "|".join(["[A-Za-z]", *map(re.escape, k.get("not_before", []))])
+            forms.append((_pattern(re.escape(k["text"]), stop), josa))
         rows.append((r["term"], re.compile(rf"(?<![A-Za-z])(?:{r['en']})(?![A-Za-z])", re.I), forms))
     return rows
 

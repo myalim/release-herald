@@ -169,7 +169,7 @@ jq '.releases[0].items = [("hook 수정쀍", "mod 수정쀍", "model 수정쀍",
 alias_find() { CACHE="$ALIAS" run --find "$1 수정쀍" "$LATEST" | sed 's/.*\] //' | tr '\n' ' '; }
 chk "  한글로 찾아도 영어 표기가 나온다" "$(alias_find 훅)$(alias_find 서브에이전트)" "hook 수정쀍 subagents 수정쀍 "
 chk "  공백이 든 표기도 한 낱말로"     "$(alias_find '하위  에이전트')" "subagents 수정쀍 "
-chk "  조사를 붙이거나 일부만 쳐도"    "$(alias_find 훅을)$(alias_find 에이전트)" "hook 수정쀍 subagents 수정쀍 "
+chk "  조사를 붙이거나 일부만 쳐도"    "$(alias_find 훅부터)$(alias_find 에이전트)" "hook 수정쀍 subagents 수정쀍 "
 chk "  모드는 mod 만 잇고 model 은 아니다" "$(alias_find 모드)" "mod 수정쀍 "
 INTWORD="$(jq -r --arg v "$INT" '.releases[]|select(.version==$v)|.items[]|select(.impact=="internal")|.en' "$CACHE" | head -1)"
 chk "  internal 은 기본으로 안 찾는다" "$(code --find "$INTWORD" "$INT")" "1"
