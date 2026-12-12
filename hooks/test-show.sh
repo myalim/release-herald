@@ -163,6 +163,16 @@ chk "  못 찾으면 왜인지 말한다"      "$(err --find 쀍 | grep -c '맞�
 VERS="$(run --find 훅 | awk '{print $1}' | uniq)"
 chk "  최신부터"                     "$VERS" "$(sort -t. -k3,3nr <<<"$VERS")"
 chk "  범위를 주면 그 안에서만"      "$(run --find 훅 270..275 | awk '{print $1}' | grep -cvE '^v2\.1\.27[0-5]$')" "0"
+# 요약은 hook 으로 적는다 — 한글로 찾는 사람도 같은 항목을 봐야 한다. mod 가 model 에 걸리면 결과가 무더기로 는다.
+ALIAS="$TMP/alias.json"
+jq '.releases[0].items = [("hook 수정쀍", "mod 수정쀍", "model 수정쀍", "subagents 수정쀍") | {kind: "fixed", impact: "user", weight: 1, ko: ., en: "x"}]' "$CACHE" > "$ALIAS"
+alias_find() { CACHE="$ALIAS" run --find "$1 수정쀍" "$LATEST" | sed 's/.*\] //' | tr '\n' ' '; }
+chk "  한글로 찾아도 영어 표기가 나온다" "$(alias_find 훅)$(alias_find 서브에이전트)" "hook 수정쀍 subagents 수정쀍 "
+chk "  공백이 든 표기도 한 낱말로"     "$(alias_find '하위  에이전트')" "subagents 수정쀍 "
+chk "  조사를 붙여도, 에이전트로도"     "$(alias_find 훅부터)$(alias_find 에이전트)" "hook 수정쀍 subagents 수정쀍 "
+chk "  가운뎃점으로 이은 낱말은 둘 다"  "$(alias_find '훅·스킬')$(alias_find '훅·수정쀍')" "hook 수정쀍 "
+chk "  흔한 낱말은 표기의 일부여도 안 잇는다" "$(jq '.releases[0].items[0].ko = "transcript 수정쀍"' "$ALIAS" > "$TMP/alias2.json"; ALIAS="$TMP/alias2.json" alias_find 대화)" ""
+chk "  모드는 mod 만 잇고 model 은 아니다" "$(alias_find 모드)" "mod 수정쀍 "
 INTWORD="$(jq -r --arg v "$INT" '.releases[]|select(.version==$v)|.items[]|select(.impact=="internal")|.en' "$CACHE" | head -1)"
 chk "  internal 은 기본으로 안 찾는다" "$(code --find "$INTWORD" "$INT")" "1"
 chk "  --all 이면 찾는다"            "$(run --all --find "$INTWORD" "$INT" | grep -c ' · 내부\]')" "1"
@@ -177,7 +187,7 @@ chk "없는 영역은 실패"               "$(code --area hook)" "2"
 chk "  있는 영역을 보여 준다"        "$(err --area hook | grep -c '있는 영역: .*hooks')" "1"
 # 영역이 붙기 전 캐시도 읽힌다 — 걸리지 않을 뿐 찾기는 된다.
 jq 'del(.releases[].items[].area)' "$SRC" > "$TMP/noarea.json"
-chk "영역 없는 항목은 그렇게 표시"   "$(RELEASE_HERALD_CACHE="$TMP/noarea.json" RELEASE_HERALD_STATE="$STATE" "$TMP/lonely/show.sh" --find 'Remote Control 세션 이름' 2>/dev/null | grep -c '영역 없음')" "1"
+chk "영역 없는 항목은 그렇게 표시"   "$(RELEASE_HERALD_CACHE="$TMP/noarea.json" RELEASE_HERALD_STATE="$STATE" "$TMP/lonely/show.sh" --find 'Remote Control 세션 이름' 2>/dev/null | grep -c "^  $RC .*영역 없음")" "1"
 
 echo "── 옵션 ──"
 chk "--en 이 원문을 붙인다" "$(run --en "$W0" | grep -c '^       [A-Z]')" "2"

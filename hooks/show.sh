@@ -14,6 +14,8 @@ set -u
 CACHE="${RELEASE_HERALD_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/release-herald/summaries.json}"
 STATE="${RELEASE_HERALD_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/release-herald/notified}"
 FALLBACK="${0%/*}/../data/summaries.json"
+# 공식 용어의 한글 표기 — 요약은 `hook` 으로 적으므로 `훅` 으로 찾는 사람을 여기서 잇는다.
+TERMS="${0%/*}/../data/terms.json"
 # 목록 모드가 보이는 릴리스 수 — --help 문구와 test-show.sh 가 같은 값을 적는다.
 LIST_MAX=10
 
@@ -186,17 +188,31 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
       exit 2
     fi
   fi
-  OUT="$(jq -r --arg from "$FROM" --arg to "$TO" --argjson all "$ALL" --argjson en "$EN" \
+  # 용어표가 없거나 깨져도 찾기는 된다 — 한글 표기만 잇지 못한다.
+  ALIASES="$(jq -c '[.terms[] | .term as $t | (.ko + (.find // []))[] | select(type == "string" or .search != false)
+    | {term: $t, ko: (.text? // .)}]' "$TERMS" 2>/dev/null)"
+  OUT="$(jq -r --argjson aliases "${ALIASES:-[]}" --arg from "$FROM" --arg to "$TO" --argjson all "$ALL" --argjson en "$EN" \
               --arg find "$FIND" --arg area "$AREA" "$JQ_DEFS"'
     # 낱말은 공백으로 나눠 전부 들어야 맞는다 — 순서와 붙어 있는지는 묻지 않는다.
-    ($find | ascii_downcase | [splits("\\s+")] | map(select(length > 0))) as $words
+    # 용어표의 표기가 공백을 품으면(`하위 에이전트`) 그 전체가 한 낱말이다 — 나누기 전에 공백을 묶어 둔다.
+    def words:
+      reduce ($aliases[].ko | select(contains(" "))) as $k
+        (ascii_downcase | gsub("[\\s·]+"; " "); split($k) | join($k | gsub(" "; "\u0000")))
+      | split(" ") | map(select(length > 0) | gsub("\u0000"; " "));
+    # 조사를 붙여 쳐도(`훅을`) 잇는다. 표기의 일부로는 잇지 않는다 — `대화` 가 transcript 를 모두 끌어온다.
+    # 영어 표기는 낱말 단위로 본다 — mod 가 mode·model 에 걸리면 `모드` 로 찾을 때 결과가 무더기로 는다.
+    def matcher:
+      . as $w
+      | [$aliases[] | select(.ko as $k | $w | startswith($k) and (.[($k | length):] | test("^[가-힣]*$"))) | .term] | unique
+      | {word: $w, terms: (if length > 0 then "(^|[^a-z])(" + join("|") + ")s?([^a-z]|$)" else null end)};
+    ($find | words | map(matcher)) as $words
     | .releases | pick($from; $to)
     | . as $rel
     | .items[]
     | select($all or .impact == "user")
     | select($area == "" or ((.area // []) | index($area)))
     | ((.ko + " " + .en) | ascii_downcase) as $text
-    | select(all($words[]; . as $w | $text | contains($w)))
+    | select(all($words[]; . as $q | $text | contains($q.word) or ($q.terms != null and test($q.terms))))
     | "  " + ($rel.version | pad)
       + "[" + ((.area // ["영역 없음"]) | join(","))
       + (if .impact == "internal" then " · 내부" else "" end) + "] "

@@ -10,6 +10,7 @@ schema/summaries.schema.json 이라 주체가 바뀌어도 이 스크립트는 �
   extract   atom → 중간 JSON (version·date·url·items[kind,en])
   pending   아직 판정되지 않은 릴리스만 추린다 (LLM 입력) · --split-dir 로 릴리스별 분할
   merge     판정 결과를 summaries.json 에 병합한다 (LLM 출력 검사 포함)
+  terms     요약의 공식 용어를 원문 표기로 맞춘다 (모든 릴리스 · 모델을 부르지 않는다)
   validate  summaries.json 이 스키마를 만족하나
 """
 
@@ -24,6 +25,8 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
+
+import terms
 
 ATOM_URL = "https://github.com/anthropics/claude-code/releases.atom"
 NS = {"a": "http://www.w3.org/2005/Atom"}
@@ -431,6 +434,33 @@ def _attach_area(release: dict, area_file: Path) -> str:
     return ""
 
 
+def normalize_terms(summaries: Path) -> tuple:
+    """모든 릴리스의 `ko` 에서 공식 용어를 원문 표기로 맞춘다. (바꾼 항목 수, 80자를 넘어 그대로 둔 항목).
+
+    **새 릴리스만 보지 않고 매번 전부 본다** — 용어표에 용어를 더하면 예전 요약도 다음 실행에서 함께 맞춰진다.
+    `ko` 말고는 건드리지 않는다. 바뀐 것이 없으면 파일도 쓰지 않는다.
+    """
+    data = json.loads(summaries.read_text(encoding="utf-8"))
+    limit = _schema()["$defs"]["item"]["properties"]["ko"]["maxLength"]
+    changed, too_long = 0, []
+    for r in data["releases"]:
+        for it in r["items"]:
+            ko = terms.normalize(it["ko"], it["en"])
+            if ko == it["ko"]:
+                continue
+            if len(ko) > limit:
+                too_long.append(f"{r['version']}: {it['ko']}")
+                continue
+            it["ko"] = ko
+            changed += 1
+    if changed:
+        broken = validate_data(data)
+        if broken:
+            raise ValueError(f"용어를 맞춘 결과가 계약 위반 — {_summarize(broken)}")
+        _write_json_atomic(summaries, data)
+    return changed, too_long
+
+
 # ── 검증 ──────────────────────────────────────────────────────────────────
 # jsonschema 를 쓰지 않는다 — 의존성을 표준 라이브러리로 묶었다. 계약이 얕아 필요한 제약이
 # required·enum·pattern·범위·배열 원소(개수·목록)뿐이고, 그것만 직접 본다.
@@ -595,6 +625,9 @@ def main() -> int:
     at.add_argument("--areas-dir", type=Path, default=ROOT / "data/areas")
     at.add_argument("--summaries", type=Path, default=ROOT / "data/summaries.json")
 
+    tm = sub.add_parser("terms", help="요약의 공식 용어를 원문 표기로 맞춘다")
+    tm.add_argument("--summaries", type=Path, default=ROOT / "data/summaries.json")
+
     v = sub.add_parser("validate", help="summaries.json 을 계약과 대조한다")
     v.add_argument("file", type=Path)
 
@@ -663,6 +696,17 @@ def main() -> int:
             with open(gh, "a", encoding="utf-8") as f:
                 f.write(f"missing={len(missing)}\n")
                 f.write(f"tagged={', '.join(tagged)}\n")
+        return 0
+
+    if args.cmd == "terms":
+        changed, too_long = normalize_terms(args.summaries)
+        print(f"✓ {args.summaries.name} — 용어를 맞춘 항목 {changed}")
+        for m in too_long:
+            print(f"  80자를 넘어 그대로 둠: {m}", file=sys.stderr)
+        gh = os.environ.get("GITHUB_OUTPUT")
+        if gh:
+            with open(gh, "a", encoding="utf-8") as f:
+                f.write(f"changed={changed}\n")
         return 0
 
     errs = validate(args.file)

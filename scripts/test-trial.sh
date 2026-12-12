@@ -40,12 +40,12 @@ FAKE="$TMP/fake.sh"
 cat > "$FAKE" <<'SH'
 #!/bin/sh
 case "$(basename "$1")" in "${SILENT:-none}"*) exit 0 ;; esac
-jq --arg flip "${FLIP:-}" '.releases[0].items |= map(. + {impact: "user", weight: 2, ko: "수정"}
+jq --arg flip "${FLIP:-}" --arg ko "${KO:-수정}" '.releases[0].items |= map(. + {impact: "user", weight: 2, ko: $ko}
   | if .en == $flip then .impact = "internal" | .weight = 1 else . end)' "$1" > "$2"
 SH
 chmod +x "$FAKE"
 
-trial() { python3 "$TRIAL" --answers "$TMP/answers.json" --summaries "$TMP/summaries.json" "$@" > "$TMP/out" 2>&1; echo $?; }
+trial() { python3 "$TRIAL" --answers "$TMP/answers.json" --summaries "${SUMMARIES:-$TMP/summaries.json}" "$@" > "$TMP/out" 2>&1; echo $?; }
 prepare() { rm -rf "$TMP/pending"; trial prepare --extracted "$TMP/extracted.json" --out-dir "$TMP/pending" "$@"; }
 judge() { # judge <회차>
   for d in "$TMP/pending"/*/; do
@@ -82,6 +82,8 @@ echo "── 대조 ──"
 judge 1
 FLIP="Fixed v9.0.2 item 1 | \`x\`" judge 2
 chk "오답이 있어도 실패가 아님"          "$(report 2)" "0"
+chk "맨 위에 맞은 개수"                  "$(sed -n 3p "$TMP/out")" "- 정답 3개 중 **1개**를 매번 맞음 · 1개는 회차마다 답이 다름 · 1개는 매번 틀림"
+chk "기존 판정과의 차이는 접고 흔들림을 나눔" "$(has '<summary>참고: 기존 판정과 다른 항목 1 (매번 똑같이 다름 0 · 회차마다 다름 1)</summary>')" "1"
 chk "회차별 맞은 비율"                   "$(has '1회 1/2 (50.0%) · 2회 0/2 (0.0%)')" "1"
 chk "확인용은 따로"                      "$(has '1회 1/1 (100.0%) · 2회 1/1 (100.0%)')" "1"
 chk "한 회차만 틀려도 나오고 internal 을 보임" "$(has '| v9.0.2 | 2 | 2 | 1 (internal) | Fixed v9.0.2 item 1 \|')" "2"
@@ -102,6 +104,17 @@ for broken in null '["a","b","c"]'; do
   jq --argjson x "$broken" '.releases[0].items = $x' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
   chk "형태가 깨진 판정 $broken 이 나머지 대조를 막지 않음" "$(report 1)$(has '계약 위반')$(has '1회 1/2 (50.0%)')" "111"
 done
+
+echo "── 용어 표기 ──"
+# 원문에 용어가 없으면 세지 않으므로 원문을 hook 으로 바꾼 버전으로 본다.
+export SUMMARIES="$TMP/terms.json"
+jq '.releases[1].items[].en |= sub("item"; "hook")' "$TMP/summaries.json" > "$SUMMARIES"
+prepare --versions v9.0.1 --scope all >/dev/null
+rm -rf "$TMP/judged"; KO='훅 수정' judge 1
+jq '.releases[0].items[0].ko = "hook 수정"' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
+report 1 >/dev/null
+chk "원문 표기와 다른 수를 맨 위에"      "$(has '공식 용어가 나오는 요약 3개 중 **2개**를 원문 표기와 다르게 적음')" "1"
+chk "한글로 적은 요약과 맞춘 표기"       "$(has '| v9.0.1 | 1 | 훅 수정 | hook 수정 |')" "2"
 
 echo
 echo "통과 $PASS · 실패 $FAIL"
