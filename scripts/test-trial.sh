@@ -40,8 +40,8 @@ FAKE="$TMP/fake.sh"
 cat > "$FAKE" <<'SH'
 #!/bin/sh
 case "$(basename "$1")" in "${SILENT:-none}"*) exit 0 ;; esac
-jq --arg flip "${FLIP:-}" --arg ko "${KO:-수정}" '.releases[0].items |= map(. + {impact: "user", weight: 2, ko: $ko}
-  | if .en == $flip then .impact = "internal" | .weight = 1 else . end)' "$1" > "$2"
+jq --arg flip "${FLIP:-}" --arg ko "${KO:-수정}" '{version, items: (.items | map({n, impact: "user", weight: 2, ko: $ko}
+  + if .en == $flip then {impact: "internal", weight: 1} else {} end))}' "$1" > "$2"
 SH
 chmod +x "$FAKE"
 
@@ -70,7 +70,7 @@ echo "── 판정 입력 ──"
 chk "정답이 든 조각만"                   "$(prepare --versions answers)$(files)" "0./v9.0.1/v9.0.1.json ./v9.0.2/v9.0.2@001.json ./v9.0.2/v9.0.2@003.json "
 chk "버전 전체"                          "$(prepare --versions 'v9.0.2' --scope all)$(files)" "0./v9.0.2/v9.0.2@001.json ./v9.0.2/v9.0.2@002.json ./v9.0.2/v9.0.2@003.json "
 chk "정답 없는 새 버전은 전체 · v 생략 · 쉼표" "$(prepare --versions '9.0.3,9.0.1')$(files)" "0./v9.0.1/v9.0.1.json ./v9.0.3/v9.0.3.json "
-chk "입력에 기존 판정이 없음"            "$(jq -c '[.releases[0].items[] | keys[]] | unique' "$TMP/pending/v9.0.1/v9.0.1.json")" '["en","kind"]'
+chk "입력에 기존 판정이 없음"            "$(jq -c '[.items[] | keys[]] | unique' "$TMP/pending/v9.0.1/v9.0.1.json")" '["en","kind","n"]'
 chk "없는 버전은 거부"                   "$(prepare --versions v1.2.3)$(has '없는 버전')" "21"
 chk "경로가 되는 버전은 거부"            "$(prepare --versions 'v/../x')$(has '버전 형식이 아님')" "21"
 chk "빈 목록은 거부"                     "$(prepare --versions ' ')" "2"
@@ -93,16 +93,16 @@ chk "기존 판정과의 차이는 물은 항목만"   "$(has '견준 53항목 �
 echo "── 받지 못한 판정 ──"
 rm -rf "$TMP/judged"; SILENT=v9.0.2@003 judge 1
 chk "종료코드 1"                         "$(report 1)" "1"
-chk "사유를 보임"                        "$(has '| v9.0.2 | 1 | v9.0.2.json 이 없다')" "1"
+chk "사유를 보임"                        "$(has '| v9.0.2 | 1 | 판정이 없음 (v9.0.2.json)')" "1"
 chk "정답은 오답으로 셈"                 "$(has '1회 0/2 (0.0%)')" "1"
 chk "다른 버전은 그대로 대조"            "$(has '1회 1/1 (100.0%)')" "1"
 rm -rf "$TMP/judged"; judge 1
-jq '.releases[0].items[0].en = "바뀐 원문"' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
-chk "원문을 바꾼 판정은 받지 않음"       "$(report 1)$(has '0번째 항목의 원문이 바뀜')" "11"
+jq 'del(.items[0])' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
+chk "번호가 빠진 판정은 받지 않음"       "$(report 1)$(has '번호가 다름 (빠짐 1 ')" "11"
 rm -rf "$TMP/judged"; judge 1
 for broken in null '["a","b","c"]'; do
-  jq --argjson x "$broken" '.releases[0].items = $x' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
-  chk "형태가 깨진 판정 $broken 이 나머지 대조를 막지 않음" "$(report 1)$(has '계약 위반')$(has '1회 1/2 (50.0%)')" "111"
+  jq --argjson x "$broken" '.items = $x' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
+  chk "형태가 깨진 판정 $broken 이 나머지 대조를 막지 않음" "$(report 1)$(has '번호 붙은 객체 배열이 아님')$(has '1회 1/2 (50.0%)')" "111"
 done
 
 echo "── 용어 표기 ──"
@@ -111,7 +111,7 @@ export SUMMARIES="$TMP/terms.json"
 jq '.releases[1].items[].en |= sub("item"; "hook")' "$TMP/summaries.json" > "$SUMMARIES"
 prepare --versions v9.0.1 --scope all >/dev/null
 rm -rf "$TMP/judged"; KO='훅 수정' judge 1
-jq '.releases[0].items[0].ko = "hook 수정"' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
+jq '.items[0].ko = "hook 수정"' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
 report 1 >/dev/null
 chk "원문 표기와 다른 수를 맨 위에"      "$(has '공식 용어가 나오는 요약 3개 중 **2개**를 원문 표기와 다르게 적음')" "1"
 chk "한글로 적은 요약과 맞춘 표기"       "$(has '| v9.0.1 | 1 | 훅 수정 | hook 수정 |')" "2"

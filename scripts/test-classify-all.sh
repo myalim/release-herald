@@ -123,7 +123,9 @@ JOIN="$TMP/join.sh"
 cat > "$JOIN" <<'EOF'
 #!/bin/sh
 [ "$(basename "$1" .json)" = "${FAIL_PART:-}" ] && exit 1
-jq '.releases[0].items |= map(. + {impact: "user", weight: 3, ko: "수정"})' "$1" > "$2"
+jq '{version, items: (.items | map({n, impact: "user", weight: 3, ko: "수정"}))}' "$1" > "$2"
+[ "$(basename "$1" .json)" = "${WRONG_PART:-}" ] && { jq '.version = "v0.0.0"' "$2" > "$2.tmp" && mv "$2.tmp" "$2"; }
+exit 0
 EOF
 chmod +x "$JOIN"
 seed_chunks() { # 90항목 릴리스를 조각 셋(40·40·10)으로, 5항목 릴리스는 통짜로 둔다
@@ -132,8 +134,8 @@ seed_chunks() { # 90항목 릴리스를 조각 셋(40·40·10)으로, 5항목 �
 import json, sys
 d = sys.argv[1]
 def rel(v, lo, hi):
-    return {"releases": [{"version": v, "date": "2026-11-16", "url": "u",
-                          "items": [{"kind": "fixed", "en": f"item {i}"} for i in range(lo, hi)]}]}
+    return {"version": v, "date": "2026-11-16", "url": "u",
+            "items": [{"n": i + 1, "kind": "fixed", "en": f"item {i}"} for i in range(lo, hi)]}
 for n, (lo, hi) in enumerate([(0, 40), (40, 80), (80, 90)], 1):
     json.dump(rel("v9.0.90", lo, hi), open(f"{d}/v9.0.90@{n:03d}.json", "w"))
 json.dump(rel("v9.0.5", 0, 5), open(f"{d}/v9.0.5.json", "w"))
@@ -144,9 +146,9 @@ top() { find "$JUDGED" -maxdepth 1 -name '*.json' | wc -l | tr -d ' '; }
 seed_chunks
 chk "종료코드 0"                      "$(CMD="$JOIN" run)" "0"
 chk "판정 파일은 릴리스마다 하나"     "$(top)" "2"
-chk "이은 항목 수가 원래대로"         "$(jq '.releases[0].items | length' "$JUDGED/v9.0.90.json")" "90"
-chk "이은 순서가 원래대로"            "$(jq -r '[.releases[0].items[].en] | (.[0] + "," + .[89])' "$JUDGED/v9.0.90.json")" "item 0,item 89"
-chk "릴리스 필드는 하나만"            "$(jq '.releases | length' "$JUDGED/v9.0.90.json")" "1"
+chk "이은 항목 수가 원래대로"         "$(jq '.items | length' "$JUDGED/v9.0.90.json")" "90"
+chk "이은 순서가 원래대로"            "$(jq -c '[.items[].n] == [range(1; 91)]' "$JUDGED/v9.0.90.json")" "true"
+chk "이은 판정에 버전이 남음"         "$(jq -r .version "$JUDGED/v9.0.90.json")" "v9.0.90"
 
 seed_chunks
 chk "조각 하나가 실패하면 종료코드 1" "$(CMD="$JOIN" FAIL_PART='v9.0.90@002' run)" "1"
@@ -154,6 +156,10 @@ chk "그 릴리스는 판정 파일이 없음"    "$([ -e "$JUDGED/v9.0.90.json"
 chk "다른 릴리스는 그대로"            "$(top)" "1"
 chk "실패한 조각을 이름으로 짚음"     "$(grep -c '판정 실패: v9.0.90@002$' "$TMP/out")" "1"
 chk "잇지 않았다고 알린다"            "$(grep -c 'v9.0.90 — 실패한 조각이 있어 잇지 않는다' "$TMP/out")" "1"
+
+seed_chunks
+chk "조각의 버전이 다르면 종료코드 1" "$(CMD="$JOIN" WRONG_PART='v9.0.90@002' run)" "1"
+chk "다른 버전이 섞인 릴리스는 잇지 않음" "$([ -e "$JUDGED/v9.0.90.json" ] && echo y || echo n)" "n"
 
 # 뒤 릴리스를 판정하던 중 단계 시간 제한으로 루프가 끊겨도, 앞서 조각을 다 마친 릴리스는 이어져 있어야 한다.
 seed_chunks
@@ -165,7 +171,7 @@ case "$1" in *v9.1.0*) kill -TERM "$PPID"; sleep 1 ;; *) exec "$JOIN" "$@" ;; es
 EOF
 chmod +x "$KILL"
 ( CMD="$KILL" JOIN="$JOIN" run ) >/dev/null 2>&1
-chk "끊기기 전에 마친 릴리스는 이어져 있음" "$(jq '.releases[0].items | length' "$JUDGED/v9.0.90.json" 2>/dev/null)" "90"
+chk "끊기기 전에 마친 릴리스는 이어져 있음" "$(jq '.items | length' "$JUDGED/v9.0.90.json" 2>/dev/null)" "90"
 
 echo "── 대기 디렉터리가 없다 ──"
 PEND="$TMP/없는디렉터리"; JUDGED="$TMP/judged2"
