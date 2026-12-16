@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/myalim/release-herald/compare/v0.3.0...v0.3.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* 요약 판정을 번호로 대응시켜 원문 변형 거부 해소 ([#30](https://github.com/myalim/release-herald/issues/30)) ([0bd058a](https://github.com/myalim/release-herald/commit/0bd058a0665c4da0f3bcf24395cf7b6c20dbd7c2))
+
 ## [0.3.0](https://github.com/myalim/release-herald/compare/v0.2.2...v0.3.0) (2026-12-12)
 
 
