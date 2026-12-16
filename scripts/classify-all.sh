@@ -46,8 +46,7 @@ classify_one() {
   judge_call "$ROOT/prompts/classify.md" "$in" "$out"
 }
 
-# 조각(`{버전}@{번호}`, build.py `_chunks`) 판정을 받는 자리 — 하위 디렉터리라 merge 가 읽는 `*.json` 에
-# 섞이지 않는다.
+# 조각(`{버전}@{번호}`, build.py `_chunks`) 판정을 받는 자리 — 이은 판정만 `$JUDGED_DIR` 에 둔다.
 PARTS="$JUDGED_DIR/parts"
 mkdir -p "$PARTS"
 

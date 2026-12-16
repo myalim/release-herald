@@ -7,7 +7,7 @@ LLM 이 번호별 값으로 답한다. 원문은 LLM 을 거치지 않고 이 �
 의존성은 표준 라이브러리뿐이다.
 
   extract   atom → 중간 JSON (version·date·url·items[kind,en])
-  pending   아직 판정되지 않은 릴리스만 추린다 · --split-dir 에 번호를 붙인 LLM 입력을 나눠 쓴다
+  pending   아직 판정되지 않은 릴리스만 추린다 · --split-dir 에 LLM 입력을 나눠 쓴다
   merge     판정 결과를 summaries.json 에 병합한다 (LLM 출력 검사 포함)
   terms     요약의 공식 용어를 원문 표기로 맞춘다 (모든 릴리스 · 모델을 부르지 않는다)
   validate  summaries.json 이 스키마를 만족하나
@@ -135,13 +135,14 @@ def extract(url: str) -> dict:
 def judge_input(release: dict) -> dict:
     """판정할 릴리스 — 판정 시험(trial.py)도 같은 것을 넘겨야 실제 판정을 잰다.
 
-    항목은 판정에 필요한 kind·en 만 남긴다. 판정기에 줄 때 붙는 번호는 `_numbered` 가 갖는다.
+    `n` 은 릴리스 안 자리(1부터)다. 판정기는 원문을 되돌려 쓰지 않고 이 번호로만 답하므로, 나누거나 대조하는 쪽에서
+    다시 매기지 않는다.
     """
     return {
         "version": release["version"],
         "date": release["date"],
         "url": release["url"],
-        "items": [{"kind": i["kind"], "en": i["en"]} for i in release["items"]],
+        "items": [{"n": n, "kind": i["kind"], "en": i["en"]} for n, i in enumerate(release["items"], 1)],
     }
 
 
@@ -174,16 +175,9 @@ def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None)
     return len(fresh)
 
 
-def _numbered(release: dict) -> dict:
-    """항목마다 릴리스 안 자리(1부터)를 `n` 으로 붙인다 — 판정기는 원문을 되돌려 쓰지 않고 이 번호로만 답한다."""
-    return dict(release, items=[{"n": n, **i} for n, i in enumerate(release["items"], 1)])
-
-
 def _chunks(release: dict) -> list:
     # 조각 번호를 0 으로 채운다 — 판정 루프가 파일 이름 정렬로 마지막 조각을 찾는다. 조각 판정을 릴리스 하나로
     # 잇는 것은 판정 루프(`classify-all.sh`)이고, merge 는 릴리스마다 판정 파일 하나를 받는다.
-    # 항목 번호는 나누기 전에 붙인다 — 조각마다 1부터 매기면 이은 뒤 번호가 겹친다.
-    release = _numbered(release)
     items = release["items"]
     if len(items) <= CHUNK_SIZE:
         return [(release["version"], release)]
@@ -217,9 +211,9 @@ def _read_answer(answer_file: Path, version: str) -> tuple:
     return got, ""
 
 
-def _number_gap(asked, answered) -> str:
+def _number_gap(asked: list, answered: list) -> str:
     """물은 번호와 답한 번호가 하나씩 맞지 않는 사유. 맞으면 빈 문자열 — 어긋나면 다른 항목의 답이 섞였을 수 있다."""
-    count = Counter(list(answered))  # 사전을 그대로 주면 값을 개수로 읽는다
+    count = Counter(answered)
     gaps = {
         "빠짐": [n for n in asked if n not in count],
         "묻지 않음": [n for n in count if n not in asked],
@@ -234,8 +228,7 @@ def _number_gap(asked, answered) -> str:
 def read_judged(asked: dict, judged_file: Path) -> tuple:
     """판정 파일을 읽어 물은 원문에 붙인다. (완성된 릴리스, 못 받는 사유) — 둘 중 하나만 있다.
 
-    **판정기에서는 번호별 `impact`·`weight`·`ko` 만 받고 나머지는 `asked`(`_numbered` 를 거친 릴리스)에서
-    가져온다** — 판정기가 원문을 옮겨 적게 했더니 문구 하나를 빠뜨려 릴리스가 통째로 거부됐다(v2.1.347).
+    **판정기에서는 번호별 `impact`·`weight`·`ko` 만 받고 나머지는 `asked`(`judge_input`)에서 가져온다** — 판정기가 원문을 옮겨 적게 했더니 문구 하나를 빠뜨려 릴리스가 통째로 거부됐다(v2.1.347).
     병합과 판정 시험이 같은 기준으로 거르도록 둘 다 이 함수를 부른다.
     """
     got, reason = _read_answer(judged_file, asked["version"])
@@ -295,7 +288,7 @@ def merge(pending_file: Path, judged_dir: Path, summaries: Path) -> tuple:
     # 판정 파일은 릴리스마다 하나이고 이름이 버전이다(classify-all.sh). 하나를 못 받아도 나머지는 이어서 본다.
     errs, accepted = [], []
     for asked in json.loads(pending_file.read_text(encoding="utf-8"))["releases"]:
-        release, reason = read_judged(_numbered(asked), judged_dir / f"{asked['version']}.json")
+        release, reason = read_judged(asked, judged_dir / f"{asked['version']}.json")
         if reason:
             errs.append(f"{asked['version']}: {reason}")
         else:
@@ -413,7 +406,7 @@ def _attach_area(release: dict, area_file: Path) -> str:
     areas = got.get("areas")
     if not isinstance(areas, dict):
         return "영역이 번호별 객체가 아님"
-    gap = _number_gap(_to_ask(release), areas)
+    gap = _number_gap(list(_to_ask(release)), list(areas))
     if gap:
         return gap
     candidate = dict(release, items=[

@@ -148,7 +148,7 @@ chk "종료코드 0"                      "$(CMD="$JOIN" run)" "0"
 chk "판정 파일은 릴리스마다 하나"     "$(top)" "2"
 chk "이은 항목 수가 원래대로"         "$(jq '.items | length' "$JUDGED/v9.0.90.json")" "90"
 chk "이은 순서가 원래대로"            "$(jq -c '[.items[].n] == [range(1; 91)]' "$JUDGED/v9.0.90.json")" "true"
-chk "버전은 하나만"                   "$(jq -r .version "$JUDGED/v9.0.90.json")" "v9.0.90"
+chk "이은 판정에 버전이 남음"         "$(jq -r .version "$JUDGED/v9.0.90.json")" "v9.0.90"
 
 seed_chunks
 chk "조각 하나가 실패하면 종료코드 1" "$(CMD="$JOIN" FAIL_PART='v9.0.90@002' run)" "1"
