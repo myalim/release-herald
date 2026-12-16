@@ -2,13 +2,12 @@
 """releases.atom 에서 요약 재료를 뽑고, 완성된 summaries.json 을 계약과 대조한다.
 
 이 스크립트는 파이프라인의 **양끝**만 맡는다 — 가운데(한국어 요약·impact·weight 판정)는
-LLM 이 채운다. 처음에는 그 단계를 손으로 했고 지금은 CI 가 판정기를 부르는데, 경계가
-schema/summaries.schema.json 이라 주체가 바뀌어도 이 스크립트는 그대로다.
+LLM 이 번호별 값으로 답한다. 원문은 LLM 을 거치지 않고 이 스크립트가 번호로 붙인다.
 
 의존성은 표준 라이브러리뿐이다.
 
   extract   atom → 중간 JSON (version·date·url·items[kind,en])
-  pending   아직 판정되지 않은 릴리스만 추린다 (LLM 입력) · --split-dir 로 릴리스별 분할
+  pending   아직 판정되지 않은 릴리스만 추린다 · --split-dir 에 번호를 붙인 LLM 입력을 나눠 쓴다
   merge     판정 결과를 summaries.json 에 병합한다 (LLM 출력 검사 포함)
   terms     요약의 공식 용어를 원문 표기로 맞춘다 (모든 릴리스 · 모델을 부르지 않는다)
   validate  summaries.json 이 스키마를 만족하나
@@ -260,7 +259,9 @@ def read_judged(asked: dict, judged_file: Path) -> tuple:
     if broken:
         return None, f"계약 위반 — {_summarize(broken)}"
     moved = [str(a["n"]) for a, i in zip(asked["items"], release["items"]) if _from_another(i, release["items"])]
-    if moved:
+    # 하나만 걸린 것은 받는다 — 원문의 compaction 을 `/compact` 로 풀어 적은 정상 요약이 걸려 v2.1.348 이 통째로
+    # 빠질 뻔했다(판정 시험). 요약이 밀리거나 서로 바뀌면 둘 이상이 함께 어긋난다.
+    if len(moved) > 1:
         return None, f"다른 항목의 요약이 붙은 것으로 보임 ({', '.join(moved)}번)"
     return release, ""
 
@@ -268,11 +269,9 @@ def read_judged(asked: dict, judged_file: Path) -> tuple:
 def _from_another(item: dict, items: list) -> bool:
     """`ko` 의 백틱 식별자가 자기 원문에는 없고 다른 항목의 원문에 같은 백틱 식별자로 있나.
 
-    번호만 받으면 번호는 맞고 내용이 옆 항목 것인 판정을 번호 대조로 알 수 없다. 자기 원문에 없다는 것만으로는
-    거부하지 않는다 — 판정기가 `/fast on|off` 처럼 줄여 적은 것이 걸린다. 대소문자만 다르거나 다른 원문의 문장
-    속에 우연히 든 글자도 세지 않는다 — 잘못 걸리면 릴리스가 통째로 빠진다. 두 조건을 함께 보면 기존 7,296항목에서
-    잘못 걸리는 것이 없다(2026-12-16 실측).
-    LIMIT: 식별자가 없는 요약끼리 바뀐 것은 검사하지 않는다
+    번호만 받으면 번호는 맞고 내용이 옆 항목 것인 판정을 번호 대조로 알 수 없다. 판정기가 `/fast on|off` 처럼 줄여
+    적거나 대소문자를 바꾼 것, 다른 원문의 문장 속에 우연히 든 글자는 세지 않는다.
+    LIMIT: 요약이 밀리거나 바뀐 것을 다 잡지는 못한다 — 식별자가 없는 요약은 검사되지 않는다
     이유 = 한국어 요약과 영어 원문의 뜻을 맞춰 보려면 모델을 한 번 더 불러야 한다
     해제 = 그런 뒤바뀜이 실제 데이터에서 발견될 때
     """

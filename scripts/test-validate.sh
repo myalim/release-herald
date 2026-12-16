@@ -114,7 +114,11 @@ refused "문자열 번호는 거부"            '.items[0].n = "1"'             
 refused "배열이 아니면 거부"            '.items = null'                        '판정이 번호 붙은 객체 배열이 아님'
 refused "빠진 값은 거부"                'del(.items[0].weight)'                '계약 위반'
 refused "다른 버전의 판정은 거부"       '.version = "v9.0.2"'                  '버전이 다름'
-refused "옆 항목의 요약이 붙으면 거부"  '.items[0].ko = .items[1].ko'          '다른 항목의 요약이'
+# shellcheck disable=SC2016  # jq 변수와 백틱이다
+SWAP='.items[0].ko as $a | .items[0].ko = .items[1].ko | .items[1].ko = $a'
+refused "서로 바뀐 요약은 거부"         "$SWAP"                                '다른 항목의 요약이 붙은 것으로 보임 (1, 2번)'
+num '.items[0].ko = .items[1].ko' >/dev/null
+chk "하나만 걸리면 받음"                "$(jq '.releases | length' "$N/summaries.json")" "1"
 rm -f "$N/judged/v9.0.1.json"
 chk "판정 파일이 없으면 사유를 냄"      "$(python3 "$HERE/build.py" merge --pending "$N/pending.json" --judged-dir "$N/judged" --summaries "$N/summaries.json" 2>&1 | grep -c '거부: v9.0.1: 판정이 없음')" "1"
 
