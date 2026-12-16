@@ -76,8 +76,8 @@ N="$TMP/num"; mkdir -p "$N/judged"
 cat > "$N/pending.json" <<'JSON'
 {"releases": [{"version": "v9.0.1", "date": "2026-12-16", "url": "https://example.com/v9.0.1", "items": [
   {"kind": "fixed", "en": "Fixed `--alpha` after you sent a message"},
-  {"kind": "added", "en": "Added `--beta`"},
-  {"kind": "other", "en": "Plain item"}]}]}
+  {"kind": "added", "en": "Added `--beta` to `/compact`"},
+  {"kind": "other", "en": "Plain item after a compaction"}]}]}
 JSON
 # shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
 OK='{version: "v9.0.1", items: [{n: 1, impact: "user", weight: 1, ko: "`--alpha` 수정"}, {n: 2, impact: "user", weight: 2, ko: "`--beta` 추가"}, {n: 3, impact: "internal", weight: 3, ko: "나머지"}]}'
@@ -117,8 +117,11 @@ refused "다른 버전의 판정은 거부"       '.version = "v9.0.2"'         
 # shellcheck disable=SC2016  # jq 변수와 백틱이다
 SWAP='.items[0].ko as $a | .items[0].ko = .items[1].ko | .items[1].ko = $a'
 refused "서로 바뀐 요약은 거부"         "$SWAP"                                '다른 항목의 요약이 붙은 것으로 보임 (1, 2번)'
-num '.items[0].ko = .items[1].ko' >/dev/null
-chk "하나만 걸리면 받음"                "$(jq '.releases | length' "$N/summaries.json")" "1"
+refused "한쪽에만 식별자가 있어도 거부" '.items[2].ko = .items[1].ko'          '다른 항목의 요약이 붙은 것으로 보임 (3번)'
+# 2번 원문의 `/compact` 와 같은 글자지만 3번 원문의 compaction 을 풀어 적은 것이다(v2.1.348).
+# shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
+num '.items[2].ko = "`/compact` 뒤 나머지"' >/dev/null
+chk "원문의 낱말을 명령으로 풀어 적어도 받음" "$(jq '.releases | length' "$N/summaries.json")" "1"
 rm -f "$N/judged/v9.0.1.json"
 chk "판정 파일이 없으면 사유를 냄"      "$(python3 "$HERE/build.py" merge --pending "$N/pending.json" --judged-dir "$N/judged" --summaries "$N/summaries.json" 2>&1 | grep -c '거부: v9.0.1: 판정이 없음')" "1"
 

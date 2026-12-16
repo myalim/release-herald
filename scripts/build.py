@@ -62,6 +62,7 @@ def strip_html(fragment: str) -> str:
 # 그대로 읽으면 전부 other 로 빠졌다(11개 중 4개).
 PREFIX_RE = re.compile(r"^(\[[^\]]+\]|[A-Za-z][A-Za-z/ ]{0,20}:)\s*")
 CODE_RE = re.compile(r"`([^`]+)`")
+EDGE_RE = re.compile(r"^\W+|\W+$")
 # 버전이 판정 입출력의 **파일명**이 되므로, 경로 구분자·상대경로가 섞이지 않는지 본다.
 VERSION_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 
@@ -259,9 +260,7 @@ def read_judged(asked: dict, judged_file: Path) -> tuple:
     if broken:
         return None, f"계약 위반 — {_summarize(broken)}"
     moved = [str(a["n"]) for a, i in zip(asked["items"], release["items"]) if _from_another(i, release["items"])]
-    # 하나만 걸린 것은 받는다 — 원문의 compaction 을 `/compact` 로 풀어 적은 정상 요약이 걸려 v2.1.348 이 통째로
-    # 빠질 뻔했다(판정 시험). 요약이 밀리거나 서로 바뀌면 둘 이상이 함께 어긋난다.
-    if len(moved) > 1:
+    if moved:
         return None, f"다른 항목의 요약이 붙은 것으로 보임 ({', '.join(moved)}번)"
     return release, ""
 
@@ -270,12 +269,13 @@ def _from_another(item: dict, items: list) -> bool:
     """`ko` 의 백틱 식별자가 자기 원문에는 없고 다른 항목의 원문에 같은 백틱 식별자로 있나.
 
     번호만 받으면 번호는 맞고 내용이 옆 항목 것인 판정을 번호 대조로 알 수 없다. 판정기가 `/fast on|off` 처럼 줄여
-    적거나 대소문자를 바꾼 것, 다른 원문의 문장 속에 우연히 든 글자는 세지 않는다.
+    적거나 대소문자를 바꾼 것, 다른 원문의 문장 속에 우연히 든 글자는 세지 않는다. 앞뒤 기호를 떼고 자기 원문과
+    견준다 — 원문의 compaction 을 `/compact` 로 풀어 적은 정상 요약이 걸려 v2.1.348 이 통째로 거부됐다(판정 시험).
     LIMIT: 요약이 밀리거나 바뀐 것을 다 잡지는 못한다 — 식별자가 없는 요약은 검사되지 않는다
     이유 = 한국어 요약과 영어 원문의 뜻을 맞춰 보려면 모델을 한 번 더 불러야 한다
     해제 = 그런 뒤바뀜이 실제 데이터에서 발견될 때
     """
-    strange = {x for x in CODE_RE.findall(item["ko"]) if x.lower() not in item["en"].lower()}
+    strange = {x for x in CODE_RE.findall(item["ko"]) if EDGE_RE.sub("", x).lower() not in item["en"].lower()}
     return any(strange & set(CODE_RE.findall(other["en"])) for other in items if other is not item)
 
 
