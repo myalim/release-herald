@@ -258,17 +258,27 @@ def read_judged(asked: dict, judged_file: Path) -> tuple:
     return release, ""
 
 
+def _mentions(en: str, code: str) -> bool:
+    """식별자를 이루는 낱말이 하나라도 원문에 있나 — 하나라도 있으면 그 원문을 풀어 적은 것으로 본다.
+
+    통째로 견주면 원문의 `-p` 를 `claude -p` 로, compaction 을 `/compact` 로 적은 정상 요약 하나로 릴리스가
+    거부된다(v2.1.348 판정 시험). 그래서 낱말마다 앞뒤 기호를 떼고 찾되, 떼면 두 글자 이하인 `-p`·`?` 는 어느 문장에나
+    있으므로 떼지 않는다.
+    """
+    words = [(EDGE_RE.sub("", w), w) for w in code.lower().split()]
+    return any((core if len(core) > 2 else w) in en.lower() for core, w in words)
+
+
 def _from_another(item: dict, items: list) -> bool:
     """`ko` 의 백틱 식별자가 자기 원문에는 없고 다른 항목의 원문에 같은 백틱 식별자로 있나.
 
     번호만 받으면 번호는 맞고 내용이 옆 항목 것인 판정을 번호 대조로 알 수 없다. 판정기가 `/fast on|off` 처럼 줄여
-    적거나 대소문자를 바꾼 것, 다른 원문의 문장 속에 우연히 든 글자는 세지 않는다. 앞뒤 기호를 떼고 자기 원문과
-    견준다 — 원문의 compaction 을 `/compact` 로 풀어 적은 정상 요약이 걸려 v2.1.348 이 통째로 거부됐다(판정 시험).
-    LIMIT: 요약이 밀리거나 바뀐 것을 다 잡지는 못한다 — 식별자가 없는 요약은 검사되지 않는다
+    적거나 대소문자를 바꾼 것, 다른 원문의 문장 속에 우연히 든 글자는 세지 않는다. 자기 원문에 있나는 `_mentions` 가 본다.
+    LIMIT: 요약이 밀리거나 바뀐 것을 다 잡지는 못한다 — 식별자가 없거나 그 낱말이 자기 원문에도 있는 요약은 걸리지 않는다
     이유 = 한국어 요약과 영어 원문의 뜻을 맞춰 보려면 모델을 한 번 더 불러야 한다
     해제 = 그런 뒤바뀜이 실제 데이터에서 발견될 때
     """
-    strange = {x for x in CODE_RE.findall(item["ko"]) if EDGE_RE.sub("", x).lower() not in item["en"].lower()}
+    strange = {x for x in CODE_RE.findall(item["ko"]) if not _mentions(item["en"], x)}
     return any(strange & set(CODE_RE.findall(other["en"])) for other in items if other is not item)
 
 

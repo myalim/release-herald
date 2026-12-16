@@ -75,8 +75,8 @@ echo "── 병합 — 번호로 원문에 붙인다 ──"
 N="$TMP/num"; mkdir -p "$N/judged"
 cat > "$N/pending.json" <<'JSON'
 {"releases": [{"version": "v9.0.1", "date": "2026-12-16", "url": "https://example.com/v9.0.1", "items": [
-  {"n": 1, "kind": "fixed", "en": "Fixed `--alpha` after you sent a message"},
-  {"n": 2, "kind": "added", "en": "Added `--beta` to `/compact`"},
+  {"n": 1, "kind": "fixed", "en": "Fixed `--alpha` and `--gamma` after you sent a message"},
+  {"n": 2, "kind": "added", "en": "Added `--beta` to `/compact` and `tool --gamma`, `-p`"},
   {"n": 3, "kind": "other", "en": "Plain item after a compaction"}]}]}
 JSON
 # shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
@@ -124,6 +124,10 @@ refused "한쪽에만 식별자가 있어도 거부" '.items[2].ko = .items[1].k
 # 2번 원문의 `/compact` 와 같은 글자지만 3번 원문의 compaction 을 풀어 적은 것이다(v2.1.348).
 # shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
 accepted "원문의 낱말을 명령으로 풀어 적어도 받음" '.items[2].ko = "`/compact` 뒤 나머지"'
+# shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
+accepted "원문의 옵션에 명령 이름을 붙여 적어도 받음" '.items[0].ko = "`tool --gamma` 수정"'
+# shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
+refused "짧은 옵션이 낱말 속 글자와 겹쳐도 거부" '.items[2].ko = "`-p` 수정"'  '다른 항목의 요약이 붙은 것으로 보임 (3번)'
 rm -f "$N/judged/v9.0.1.json"
 chk "판정 파일이 없으면 사유를 냄"      "$(merge_n | grep -c '거부: v9.0.1: 판정이 없음')" "1"
 
