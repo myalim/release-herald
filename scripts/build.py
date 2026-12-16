@@ -263,10 +263,11 @@ def _mentions(en: str, code: str) -> bool:
 
     통째로 견주면 원문의 `-p` 를 `claude -p` 로, compaction 을 `/compact` 로 적은 정상 요약 하나로 릴리스가
     거부된다(v2.1.348 판정 시험). 그래서 낱말마다 앞뒤 기호를 떼고 찾되, 떼면 두 글자 이하인 `-p`·`?` 는 어느 문장에나
-    있으므로 떼지 않는다.
+    있으므로 그대로 찾거나 홀로 선 낱말(`/cd` 의 cd)일 때만 센다.
     """
+    en = en.lower()
     words = [(EDGE_RE.sub("", w), w) for w in code.lower().split()]
-    return any((core if len(core) > 2 else w) in en.lower() for core, w in words)
+    return any(core in en if len(core) > 2 else w in en or core in en.split() for core, w in words)
 
 
 def _from_another(item: dict, items: list) -> bool:
@@ -274,7 +275,8 @@ def _from_another(item: dict, items: list) -> bool:
 
     번호만 받으면 번호는 맞고 내용이 옆 항목 것인 판정을 번호 대조로 알 수 없다. 판정기가 `/fast on|off` 처럼 줄여
     적거나 대소문자를 바꾼 것, 다른 원문의 문장 속에 우연히 든 글자는 세지 않는다. 자기 원문에 있나는 `_mentions` 가 본다.
-    LIMIT: 요약이 밀리거나 바뀐 것을 다 잡지는 못한다 — 식별자가 없거나 그 낱말이 자기 원문에도 있는 요약은 걸리지 않는다
+    LIMIT: 요약이 밀리거나 바뀐 것을 다 잡지는 못한다 — 식별자가 없거나 그 낱말이 자기 원문에 (다른 낱말의
+    일부로라도) 있는 요약은 걸리지 않는다
     이유 = 한국어 요약과 영어 원문의 뜻을 맞춰 보려면 모델을 한 번 더 불러야 한다
     해제 = 그런 뒤바뀜이 실제 데이터에서 발견될 때
     """

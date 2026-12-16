@@ -76,8 +76,8 @@ N="$TMP/num"; mkdir -p "$N/judged"
 cat > "$N/pending.json" <<'JSON'
 {"releases": [{"version": "v9.0.1", "date": "2026-12-16", "url": "https://example.com/v9.0.1", "items": [
   {"n": 1, "kind": "fixed", "en": "Fixed `--alpha` and `--gamma` after you sent a message"},
-  {"n": 2, "kind": "added", "en": "Added `--beta` to `/compact` and `tool --gamma`, `-p`"},
-  {"n": 3, "kind": "other", "en": "Plain item after a compaction"}]}]}
+  {"n": 2, "kind": "added", "en": "Added `--beta` to `/compact` and `tool --gamma`, `-p`, `/cd`"},
+  {"n": 3, "kind": "other", "en": "Plain item after a compaction or cd"}]}]}
 JSON
 # shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
 OK='{version: "v9.0.1", items: [{n: 1, impact: "user", weight: 1, ko: "`--alpha` 수정"}, {n: 2, impact: "user", weight: 2, ko: "`--beta` 추가"}, {n: 3, impact: "internal", weight: 3, ko: "나머지"}]}'
@@ -126,6 +126,8 @@ refused "한쪽에만 식별자가 있어도 거부" '.items[2].ko = .items[1].k
 accepted "원문의 낱말을 명령으로 풀어 적어도 받음" '.items[2].ko = "`/compact` 뒤 나머지"'
 # shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
 accepted "원문의 옵션에 명령 이름을 붙여 적어도 받음" '.items[0].ko = "`tool --gamma` 수정"'
+# shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
+accepted "원문의 짧은 낱말을 명령으로 적어도 받음" '.items[2].ko = "`/cd` 뒤 나머지"'
 # shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
 refused "짧은 옵션이 낱말 속 글자와 겹쳐도 거부" '.items[2].ko = "`-p` 수정"'  '다른 항목의 요약이 붙은 것으로 보임 (3번)'
 rm -f "$N/judged/v9.0.1.json"
