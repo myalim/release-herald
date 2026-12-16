@@ -23,6 +23,7 @@ import re
 import sys
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -61,6 +62,7 @@ def strip_html(fragment: str) -> str:
 # 플랫폼·영역 접두어. 실측에서 `[VSCode] Fixed …`·`Windows: Fixed …` 처럼 동사 앞에 붙어
 # 그대로 읽으면 전부 other 로 빠졌다(11개 중 4개).
 PREFIX_RE = re.compile(r"^(\[[^\]]+\]|[A-Za-z][A-Za-z/ ]{0,20}:)\s*")
+CODE_RE = re.compile(r"`([^`]+)`")
 # 버전이 판정 입출력의 **파일명**이 되므로, 경로 구분자·상대경로가 섞이지 않는지 본다.
 VERSION_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 
@@ -131,9 +133,9 @@ def extract(url: str) -> dict:
 
 
 def judge_input(release: dict) -> dict:
-    """판정기에 넘길 릴리스 — 판정 시험(trial.py)도 같은 것을 넘겨야 실제 판정을 잰다.
+    """판정할 릴리스 — 판정 시험(trial.py)도 같은 것을 넘겨야 실제 판정을 잰다.
 
-    항목은 kind·en 만 넘긴다 — 판정에 필요한 것이 그것뿐이고, 나머지를 함께 주면 LLM 이 고칠 여지가 생긴다.
+    항목은 판정에 필요한 kind·en 만 남긴다. 판정기에 줄 때 붙는 번호는 `_numbered` 가 갖는다.
     """
     return {
         "version": release["version"],
@@ -146,7 +148,7 @@ def judge_input(release: dict) -> dict:
 def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None) -> int:
     """summaries.json 에 없는 릴리스만 추려 낸다.
 
-    무엇을 넘기는지는 `judge_input` 이 갖는다. 실제로 고쳐졌는지는 merge 가 대조한다.
+    무엇을 넘기는지는 `judge_input` 이 갖는다. `out` 은 merge 가 원문을 가져오는 자리이고 판정기는 읽지 않는다.
     """
     ext = json.loads(extracted.read_text(encoding="utf-8"))
     known = set()
@@ -158,8 +160,6 @@ def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None)
     out.write_text(json.dumps({"releases": fresh}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     # split_dir 이 주어지면 **판정 입력 파일**을 더 쓴다(나누는 단위는 `_chunks`) — 판정을 나눠 부르기 위한 입력이다.
-    # 파일 하나의 형태는 통짜 pending.json 과 같게 둔다 — 프롬프트와 merge 의 계약이 릴리스 수와
-    # 무관해진다.
     if split_dir is not None:
         # 앞선 실행분이 남으면 이미 판정된 릴리스를 다시 묻게 된다.
         if split_dir.exists():
@@ -170,13 +170,20 @@ def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None)
             if not VERSION_RE.fullmatch(r["version"]):
                 raise ValueError(f"파일명으로 쓸 수 없는 버전: {r['version']!r}")
             for name, part in _chunks(r):
-                _write_json_atomic(split_dir / f"{name}.json", {"releases": [part]})
+                _write_json_atomic(split_dir / f"{name}.json", part)
     return len(fresh)
 
 
+def _numbered(release: dict) -> dict:
+    """항목마다 릴리스 안 자리(1부터)를 `n` 으로 붙인다 — 판정기는 원문을 되돌려 쓰지 않고 이 번호로만 답한다."""
+    return dict(release, items=[{"n": n, **i} for n, i in enumerate(release["items"], 1)])
+
+
 def _chunks(release: dict) -> list:
-    # 번호를 0 으로 채운다 — 판정 루프가 파일 이름 정렬로 항목 순서를 되찾는다. 조각 판정을 릴리스 하나로
+    # 조각 번호를 0 으로 채운다 — 판정 루프가 파일 이름 정렬로 마지막 조각을 찾는다. 조각 판정을 릴리스 하나로
     # 잇는 것은 판정 루프(`classify-all.sh`)이고, merge 는 릴리스마다 판정 파일 하나를 받는다.
+    # 항목 번호는 나누기 전에 붙인다 — 조각마다 1부터 매기면 이은 뒤 번호가 겹친다.
+    release = _numbered(release)
     items = release["items"]
     if len(items) <= CHUNK_SIZE:
         return [(release["version"], release)]
@@ -186,71 +193,91 @@ def _chunks(release: dict) -> list:
     ]
 
 
-def _judged_releases(judged_file: Path) -> tuple:
-    """판정 결과를 읽는다. 없거나 깨졌으면 traceback 대신 사유를 돌려준다.
+def _unique_keys(pairs: list) -> dict:
+    """같은 키가 두 번 나오면 거부한다 — json 은 앞의 값을 조용히 버려 다른 항목의 답이 남을 수 있다."""
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("같은 키가 두 번 나옴")
+    return obj
 
-    액션이 성공으로 끝나고도 파일을 안 쓸 수 있다(턴 예산 소진 등). 그때 계약 위반을
-    알리는 도구가 스스로 죽으면 무엇이 잘못됐는지가 로그에서 사라진다.
+
+def _read_answer(answer_file: Path, version: str) -> tuple:
+    """판정기가 쓴 파일을 읽는다 — (내용, 못 쓰는 사유). 요약 판정과 영역 판정이 함께 쓴다.
+
+    판정기가 성공으로 끝나고도 파일을 안 쓸 수 있다(턴 예산 소진 등) — traceback 대신 사유를 돌려준다.
     """
     try:
-        data = json.loads(judged_file.read_text(encoding="utf-8"))
+        got = json.loads(answer_file.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
     except FileNotFoundError:
-        return None, [f"{judged_file.name} 이 없다 — 판정 단계가 아무것도 쓰지 않았다"]
-    except json.JSONDecodeError as e:
-        return None, [f"{judged_file.name} 이 JSON 이 아니다: {e}"]
-    rel = data.get("releases") if isinstance(data, dict) else None
-    if not isinstance(rel, list) or not all(isinstance(r, dict) for r in rel):
-        return None, [f"{judged_file.name}: releases 가 객체 배열이 아니다"]
-    return rel, []
+        return None, f"판정이 없음 ({answer_file.name})"
+    except (OSError, ValueError) as e:
+        return None, f"판정을 읽지 못함 ({e})"
+    if not isinstance(got, dict) or got.get("version") != version:
+        return None, f"버전이 다름 ({version} → {got.get('version') if isinstance(got, dict) else '형태 다름'})"
+    return got, ""
 
 
-def _judged_from_dir(judged_dir: Path) -> tuple:
-    """릴리스별 판정 파일을 모아 하나의 목록으로 만든다 — 판정을 릴리스마다 나눠 부르므로 결과도 나뉜다.
+def _number_gap(asked, answered) -> str:
+    """물은 번호와 답한 번호가 하나씩 맞지 않는 사유. 맞으면 빈 문자열 — 어긋나면 다른 항목의 답이 섞였을 수 있다."""
+    count = Counter(list(answered))  # 사전을 그대로 주면 값을 개수로 읽는다
+    gaps = {
+        "빠짐": [n for n in asked if n not in count],
+        "묻지 않음": [n for n in count if n not in asked],
+        "두 번": [n for n, c in count.items() if c > 1],
+    }
+    if not any(gaps.values()):
+        return ""
+    said = [f"{k} {', '.join(map(str, ns)) or '없음'}" for k, ns in gaps.items()]
+    return f"번호가 다름 ({' · '.join(said)})"
 
-    **못 읽은 파일에서 멈추지 않는다** — 분할의 목적이 실패 격리다. 사유만 모아 merge 로 넘긴다.
+
+def read_judged(asked: dict, judged_file: Path) -> tuple:
+    """판정 파일을 읽어 물은 원문에 붙인다. (완성된 릴리스, 못 받는 사유) — 둘 중 하나만 있다.
+
+    **판정기에서는 번호별 `impact`·`weight`·`ko` 만 받고 나머지는 `asked`(`_numbered` 를 거친 릴리스)에서
+    가져온다** — 판정기가 원문을 옮겨 적게 했더니 문구 하나를 빠뜨려 릴리스가 통째로 거부됐다(v2.1.347).
+    병합과 판정 시험이 같은 기준으로 거르도록 둘 다 이 함수를 부른다.
     """
-    if not judged_dir.is_dir():
-        return None, [f"{judged_dir.name}/ 이 없다 — 판정 단계가 아무것도 쓰지 않았다"]
-    files = sorted(judged_dir.glob("*.json"))
-    if not files:
-        return None, [f"{judged_dir.name}/ 이 비어 있다 — 판정 단계가 아무것도 쓰지 않았다"]
+    got, reason = _read_answer(judged_file, asked["version"])
+    if reason:
+        return None, reason
+    items = got.get("items")
+    if not isinstance(items, list) or not all(isinstance(i, dict) and type(i.get("n")) is int for i in items):
+        return None, "판정이 번호 붙은 객체 배열이 아님"
+    gap = _number_gap([i["n"] for i in asked["items"]], [i["n"] for i in items])
+    if gap:
+        return None, gap
 
-    releases, errs = [], []
-    for f in files:
-        got, e = _judged_releases(f)
-        if got is None:
-            errs.extend(e)
-            continue
-        releases.extend(got)
-    return releases, errs
-
-
-def _reject_reason(asked: dict, got: dict) -> str:
-    """물은 것과 받은 것을 대조한다. 어긋나면 사유, 멀쩡하면 빈 문자열.
-
-    **`kind`·`en` 만 보면 부족하다** — `date` 가 바뀌면 정렬이 뒤집히고, 그 뒤집힘은 병합이
-    스스로 정렬한 결과를 검증이 같은 키로 다시 보는 구조라 잡히지 않는다(동어반복). 훅은
-    마지막 통지 버전의 인덱스 앞을 취하므로, 아래로 밀린 릴리스는 영영 통지되지 않는다.
-    `url` 은 사용자가 원문으로 가는 유일한 길이라 함께 본다.
-    """
-    for field in ("date", "url"):
-        if got.get(field) != asked[field]:
-            return f"{field} 가 바뀜"
-    items, src = got.get("items", []), asked["items"]
-    if len(items) != len(src):
-        return f"항목 수가 다름 ({len(src)} → {len(items)})"
-    for n, (a, b) in enumerate(zip(src, items)):
-        if b.get("kind") != a["kind"] or b.get("en") != a["en"]:
-            return f"{n}번째 항목의 원문이 바뀜"
-    return ""
-
-
-def refusal(asked: dict, got: dict) -> str:
-    """판정 하나를 받지 못하는 사유. 받을 수 있으면 빈 문자열. 병합과 판정 시험이 같은 기준으로 거른다."""
+    judged = {i["n"]: i for i in items}
+    # 빠진 값은 채우지 않는다 — 아래 계약 검증이 필수 필드 누락으로 짚는다.
+    release = dict(asked, items=[
+        {"kind": a["kind"], **{k: judged[a["n"]][k] for k in ("impact", "weight", "ko") if k in judged[a["n"]]}, "en": a["en"]}
+        for a in asked["items"]
+    ])
     # 계약 위반도 릴리스 단위로 거른다 — 합친 전체를 한 번에 검증하면 한 릴리스의 80자를 넘은
-    # ko 하나로 그 실행의 나머지 릴리스까지 함께 막힌다. 원문 대조는 항목의 형태를 믿고 읽으므로 이 뒤다.
-    broken = _release_errors(got)
-    return f"계약 위반 — {_summarize(broken)}" if broken else _reject_reason(asked, got)
+    # ko 하나로 그 실행의 나머지 릴리스까지 함께 막힌다. 뒤바뀜 검사는 ko 의 형태를 믿고 읽으므로 이 뒤다.
+    broken = _release_errors(release)
+    if broken:
+        return None, f"계약 위반 — {_summarize(broken)}"
+    moved = [str(a["n"]) for a, i in zip(asked["items"], release["items"]) if _from_another(i, release["items"])]
+    if moved:
+        return None, f"다른 항목의 요약이 붙은 것으로 보임 ({', '.join(moved)}번)"
+    return release, ""
+
+
+def _from_another(item: dict, items: list) -> bool:
+    """`ko` 의 백틱 식별자가 자기 원문에는 없고 다른 항목의 원문에 같은 백틱 식별자로 있나.
+
+    번호만 받으면 번호는 맞고 내용이 옆 항목 것인 판정을 번호 대조로 알 수 없다. 자기 원문에 없다는 것만으로는
+    거부하지 않는다 — 판정기가 `/fast on|off` 처럼 줄여 적은 것이 걸린다. 대소문자만 다르거나 다른 원문의 문장
+    속에 우연히 든 글자도 세지 않는다 — 잘못 걸리면 릴리스가 통째로 빠진다. 두 조건을 함께 보면 기존 7,296항목에서
+    잘못 걸리는 것이 없다(2026-12-16 실측).
+    LIMIT: 식별자가 없는 요약끼리 바뀐 것은 검사하지 않는다
+    이유 = 한국어 요약과 영어 원문의 뜻을 맞춰 보려면 모델을 한 번 더 불러야 한다
+    해제 = 그런 뒤바뀜이 실제 데이터에서 발견될 때
+    """
+    strange = {x for x in CODE_RE.findall(item["ko"]) if x.lower() not in item["en"].lower()}
+    return any(strange & set(CODE_RE.findall(other["en"])) for other in items if other is not item)
 
 
 def merge(pending_file: Path, judged_dir: Path, summaries: Path) -> tuple:
@@ -266,33 +293,14 @@ def merge(pending_file: Path, judged_dir: Path, summaries: Path) -> tuple:
     돌려주는 것은 (거부 사유 목록, 병합한 버전 목록) — 커밋 메시지가 그 목록을 제목에 쓴다.
     영역은 여기서 다루지 않는다 — 병합 뒤 `attach_areas` 가 영역 없는 릴리스 전부를 대상으로 붙인다.
     """
-    asked = {r["version"]: r for r in json.loads(pending_file.read_text(encoding="utf-8"))["releases"]}
-    # 일부가 깨져도 나머지는 이어서 본다 — 아무것도 못 읽었을 때만(got is None) 중단한다.
-    got, errs = _judged_from_dir(judged_dir)
-    if got is None:
-        return errs, []
-
-    # handled 는 "이 버전을 다뤘다" 이지 "받아들였다" 가 아니다 — 거부한 버전을 빼지 않으면
-    # 아래 누락 검사에 다시 걸려 한 결함이 두 줄로 보고된다.
-    accepted, handled = [], set()
-    for r in got:
-        v = r.get("version")
-        if v not in asked:
-            errs.append(f"{v!r}: 묻지 않은 버전")
-            continue
-        if v in handled:
-            # 훅은 일치하는 **첫** 원소를 찾으므로, 중복이 들어가면 미통지 구간이 잘린다.
-            errs.append(f"{v}: 판정 결과에 중복")
-            continue
-        handled.add(v)
-        reason = refusal(asked[v], r)
+    # 판정 파일은 릴리스마다 하나이고 이름이 버전이다(classify-all.sh). 하나를 못 받아도 나머지는 이어서 본다.
+    errs, accepted = [], []
+    for asked in json.loads(pending_file.read_text(encoding="utf-8"))["releases"]:
+        release, reason = read_judged(_numbered(asked), judged_dir / f"{asked['version']}.json")
         if reason:
-            errs.append(f"{v}: {reason}")
-            continue
-        accepted.append(r)
-
-    for v in sorted(set(asked) - handled):
-        errs.append(f"{v}: 판정이 없음")
+            errs.append(f"{asked['version']}: {reason}")
+        else:
+            accepted.append(release)
 
     if not accepted:
         return errs, []
@@ -393,14 +401,6 @@ def attach_areas(pending_dir: Path, areas_dir: Path, summaries: Path) -> tuple:
     return tagged, missing
 
 
-def _unique_keys(pairs: list) -> dict:
-    """같은 키가 두 번 나오면 거부한다 — json 은 앞의 값을 조용히 버려 다른 항목의 영역이 남을 수 있다."""
-    obj = dict(pairs)
-    if len(obj) != len(pairs):
-        raise ValueError("같은 키가 두 번 나옴")
-    return obj
-
-
 def _attach_area(release: dict, area_file: Path) -> str:
     """영역 판정 출력(`prompts/area.md`)을 계약을 통과한 릴리스에 붙인다. 못 붙이면 사유, 붙였으면 빈 문자열.
 
@@ -408,21 +408,15 @@ def _attach_area(release: dict, area_file: Path) -> str:
     수 있으므로 통째로 붙이지 않는다. 접두어로 정해지는 항목은 여기서 채운다. 사본에 붙여 계약을 본 뒤 통과할 때만 실제 릴리스에
     붙인다 — 이 릴리스는 이미 계약을 통과했으므로 사본의 위반은 영역의 것이고, 원본은 건드리지 않는다.
     """
-    if not area_file.exists():
-        return "영역 판정이 없음"
-    try:
-        got = json.loads(area_file.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
-    except (OSError, ValueError) as e:
-        return f"영역 판정을 읽지 못함 ({e})"
-    if not isinstance(got, dict) or got.get("version") != release.get("version"):
-        return f"버전이 다름 ({release.get('version')} → {got.get('version') if isinstance(got, dict) else '형태 다름'})"
-    areas, asked = got.get("areas"), _to_ask(release)
+    got, reason = _read_answer(area_file, release["version"])
+    if reason:
+        return reason
+    areas = got.get("areas")
     if not isinstance(areas, dict):
         return "영역이 번호별 객체가 아님"
-    lost = [n for n in asked if n not in areas]
-    extra = [n for n in areas if n not in asked]
-    if lost or extra:
-        return f"번호가 다름 (빠짐 {', '.join(lost) or '없음'} · 묻지 않음 {', '.join(extra) or '없음'})"
+    gap = _number_gap(_to_ask(release), areas)
+    if gap:
+        return gap
     candidate = dict(release, items=[
         dict(it, area=areas.get(str(n), [_area_by_prefix(it)]))
         for n, it in enumerate(release["items"], 1)

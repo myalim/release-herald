@@ -59,7 +59,8 @@ pend = [{k: r[k] for k in ("version", "date", "url")} | {"items": [{"kind": i["k
 open(f"{tmp}/pending.json", "w").write(json.dumps({"releases": pend}, ensure_ascii=False))
 import os; os.makedirs(f"{tmp}/judged")
 for r in (good, bad):
-    open(f"{tmp}/judged/{r['version']}.json", "w").write(json.dumps({"releases": [r]}, ensure_ascii=False))
+    items = [{"n": n} | {k: i[k] for k in ("impact", "weight", "ko")} for n, i in enumerate(r["items"], 1)]
+    open(f"{tmp}/judged/{r['version']}.json", "w").write(json.dumps({"version": r["version"], "items": items}, ensure_ascii=False))
 open(f"{tmp}/names", "w").write(f"{good['version']} {bad['version']}")
 PY
 read -r GOOD BAD < "$TMP/names"
@@ -68,6 +69,54 @@ chk "멀쩡한 릴리스는 들어감"            "$(jq --arg v "$GOOD" '[.relea
 chk "위반한 릴리스는 빠짐"              "$(jq --arg v "$BAD" '[.releases[].version] | index($v) != null' "$TMP/summaries.json")" "false"
 chk "위반은 사유와 함께 보고됨"         "$(printf '%s' "$OUT" | grep -c "거부: $BAD: 계약 위반")" "1"
 chk "병합 결과가 계약을 지킴"           "$(python3 "$HERE/build.py" validate "$TMP/summaries.json" >/dev/null 2>&1 && echo y || echo n)" "y"
+
+echo "── 병합 — 번호로 원문에 붙인다 ──"
+# 판정기가 낼 수 있는 어긋남을 하나씩 만든다. 원문을 잘못 옮겨 적은 판정도 원문에 닿지 않아야 한다(v2.1.347).
+N="$TMP/num"; mkdir -p "$N/judged"
+cat > "$N/pending.json" <<'JSON'
+{"releases": [{"version": "v9.0.1", "date": "2026-12-16", "url": "https://example.com/v9.0.1", "items": [
+  {"kind": "fixed", "en": "Fixed `--alpha` after you sent a message"},
+  {"kind": "added", "en": "Added `--beta`"},
+  {"kind": "other", "en": "Plain item"}]}]}
+JSON
+# shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
+OK='{version: "v9.0.1", items: [{n: 1, impact: "user", weight: 1, ko: "`--alpha` 수정"}, {n: 2, impact: "user", weight: 2, ko: "`--beta` 추가"}, {n: 3, impact: "internal", weight: 3, ko: "나머지"}]}'
+num() { # num <정상 판정을 어긋나게 하는 jq 식> — 병합 출력을 낸다
+  echo '{"schema": 1, "generated": "2026-01-01T00:00:00Z", "releases": []}' > "$N/summaries.json"
+  jq -n "$OK | $1" > "$N/judged/v9.0.1.json"
+  python3 "$HERE/build.py" merge --pending "$N/pending.json" --judged-dir "$N/judged" --summaries "$N/summaries.json" 2>&1
+}
+merged() { jq -r "[.releases[0].items[]? | $1] | join(\",\")" "$N/summaries.json"; }
+refused() { # refused <이름> <jq 식> <사유>
+  chk "$1" "$(num "$2" | grep -cF "거부: v9.0.1: $3")$(jq '.releases | length' "$N/summaries.json")" "10"
+}
+SRC_EN="$(jq -r '[.releases[0].items[].en] | join(",")' "$N/pending.json")"
+num . >/dev/null
+chk "원문과 종류는 입력에서 옴"         "$(merged .en)|$(merged .kind)" "$SRC_EN|fixed,added,other"
+chk "번호는 데이터에 남지 않음"         "$(jq -c '.releases[0].items[0] | keys' "$N/summaries.json")" '["en","impact","kind","ko","weight"]'
+num '.items |= reverse' >/dev/null
+# shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
+chk "순서를 바꿔 답해도 제자리"         "$(merged .ko)" '`--alpha` 수정,`--beta` 추가,나머지'
+# shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
+num '.items[0].en = "Fixed `--alpha`" | .items[0].kind = "added"' >/dev/null
+chk "원문을 잘못 옮겨 적어도 원문 그대로" "$(merged .en)|$(merged .kind)" "$SRC_EN|fixed,added,other"
+# shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
+num '.items[0].ko = "`--alpha|-a` 수정"' >/dev/null
+chk "어디에도 없는 식별자는 받음"       "$(jq '.releases | length' "$N/summaries.json")" "1"
+# 3번 원문에는 백틱 없는 "item" 이 있다 — 우연히 겹친 글자로 릴리스를 버리지 않는다.
+# shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
+num '.items[0].ko = "`item` 과 `--ALPHA` 수정"' >/dev/null
+chk "우연히 겹친 글자와 대소문자 차이는 받음" "$(jq '.releases | length' "$N/summaries.json")" "1"
+refused "빠진 번호는 거부"              'del(.items[1])'                       '번호가 다름 (빠짐 2 ·'
+refused "묻지 않은 번호는 거부"         '.items[2].n = 4'                      '번호가 다름 (빠짐 3 · 묻지 않음 4 ·'
+refused "같은 번호 두 번은 거부"        '.items += [.items[0]]'                '번호가 다름 (빠짐 없음 · 묻지 않음 없음 · 두 번 1)'
+refused "문자열 번호는 거부"            '.items[0].n = "1"'                    '판정이 번호 붙은 객체 배열이 아님'
+refused "배열이 아니면 거부"            '.items = null'                        '판정이 번호 붙은 객체 배열이 아님'
+refused "빠진 값은 거부"                'del(.items[0].weight)'                '계약 위반'
+refused "다른 버전의 판정은 거부"       '.version = "v9.0.2"'                  '버전이 다름'
+refused "옆 항목의 요약이 붙으면 거부"  '.items[0].ko = .items[1].ko'          '다른 항목의 요약이'
+rm -f "$N/judged/v9.0.1.json"
+chk "판정 파일이 없으면 사유를 냄"      "$(python3 "$HERE/build.py" merge --pending "$N/pending.json" --judged-dir "$N/judged" --summaries "$N/summaries.json" 2>&1 | grep -c '거부: v9.0.1: 판정이 없음')" "1"
 
 echo "── 조각 — 큰 릴리스를 판정 입력 여럿으로 나눈다 ──"
 # 경계 입력은 CHUNK_SIZE(40)와 CHUNK_SIZE+1 이다 — 상한을 바꾸면 같이 옮긴다. 조각을 잇는 쪽은
@@ -89,9 +138,9 @@ count() { find "$CH/pending" -name "$1" | wc -l | tr -d ' '; }
 chk "상한 이하는 통짜 파일 하나"        "$(count 'v9.0.40.json')" "1"
 chk "상한을 넘으면 조각으로 나뉨(41→2)"  "$(count 'v9.0.41@*.json')" "2"
 chk "367항목은 조각 10개"               "$(count 'v9.0.367@*.json')" "10"
-chk "조각 하나는 상한을 넘지 않음"       "$(jq -s 'map(.releases[0].items | length) | max' "$CH"/pending/*.json)" "40"
-chk "조각 이름 정렬이 항목 순서"         "$(jq -r '.releases[0].items[0].en' "$(find "$CH/pending" -name 'v9.0.367@*.json' | sort | tail -1)")" "Fixed v9.0.367 item 360"
-chk "조각에도 릴리스 필드가 그대로"      "$(jq -r '.releases[0].url' "$CH/pending/v9.0.41@002.json")" "https://example.com/v9.0.41"
+chk "조각 하나는 상한을 넘지 않음"       "$(jq -s 'map(.items | length) | max' "$CH"/pending/*.json)" "40"
+chk "조각 이름 정렬이 항목 순서"         "$(jq -r '.items[0] | "\(.n) \(.en)"' "$(find "$CH/pending" -name 'v9.0.367@*.json' | sort | tail -1)")" "361 Fixed v9.0.367 item 360"
+chk "조각에도 릴리스 필드가 그대로"      "$(jq -r '.url' "$CH/pending/v9.0.41@002.json")" "https://example.com/v9.0.41"
 
 echo
 echo "통과 $PASS · 실패 $FAIL"

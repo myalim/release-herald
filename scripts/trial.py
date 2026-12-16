@@ -99,26 +99,21 @@ def prepare(versions: list, scope: str, answers: list, sources: list, out_dir: P
             chunks = [c for c in chunks if any(i["en"] in wanted for i in c[1]["items"])]
         (out_dir / v).mkdir(parents=True)
         for name, part in chunks:
-            build._write_json_atomic(out_dir / v / f"{name}.json", {"releases": [part]})
+            build._write_json_atomic(out_dir / v / f"{name}.json", part)
         calls[v] = len(chunks)
     return calls
 
 
 def _asked(version_dir: Path) -> dict:
     """나눠 쓴 조각을 판정 루프가 잇는 순서(파일 이름)대로 다시 이어 무엇을 물었는지 되살린다."""
-    parts = [_load(f)["releases"][0] for f in sorted(version_dir.glob("*.json"))]
+    parts = [_load(f) for f in sorted(version_dir.glob("*.json"))]
     return dict(parts[0], items=[i for p in parts for i in p["items"]])
 
 
 def _read_run(asked: dict, judged_file: Path) -> tuple:
     """판정 하나를 읽는다. ({원문: 항목}, 못 쓰는 사유). 실제 병합이 거부할 판정은 여기서도 받지 않는다."""
-    releases, errs = build._judged_releases(judged_file)
-    if releases is None:
-        return {}, errs[0]
-    if len(releases) != 1 or releases[0].get("version") != asked["version"]:
-        return {}, "릴리스 하나가 아니거나 버전이 다름"
-    reason = build.refusal(asked, releases[0])
-    return ({}, reason) if reason else ({i["en"]: i for i in releases[0]["items"]}, "")
+    release, reason = build.read_judged(asked, judged_file)
+    return ({}, reason) if reason else ({i["en"]: i for i in release["items"]}, "")
 
 
 def _cell(text: str) -> str:
