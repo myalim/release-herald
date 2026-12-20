@@ -189,26 +189,28 @@ done < <(printf '%s' "$OUT" | jq -r .systemMessage | grep '·' | sed 's/^  · //
 chk "additionalContext ⊇ systemMessage" "$MISS" "0"
 
 echo "── 단조 증가 가드 ──"
-# 훅을 배경으로 띄우고 **실행 중에** 기록을 바꾸면 그 경합을 겨냥할 수 있다. 미리 바꿔 두는
-# 방식으로는 안 된다 — 그 값이 LAST 로 읽혀 가드가 아니라 다른 경로를 타기 때문이다.
-# 지연은 훅의 "기록 읽기 → 쓰기" 사이를 노린다. 실측에서 그 구간이 5~25ms 였다.
+# 다른 세션이 "기록 읽기 → 쓰기" 사이에 기록을 바꾼 상황을 만든다. 미리 바꿔 두면 그 값이 LAST 로
+# 읽혀 가드가 아니라 다른 경로를 탄다. 시간을 두고 바꾸면 훅의 실행 속도에 따라 그 구간을 벗어나므로,
+# jq 를 감싸 첫 호출(판정)이 끝난 직후에 바꾼다.
 OLDCACHE="$TMP/old.json"
 jq '.releases = [.releases[] | select(.version < "v2.1.258")]' "$CACHE" > "$OLDCACHE"
-# race <캐시> <시작 기록> <끼어드는 기록> — 지연마다 한 번씩 돌려 한 번이라도 물러났으면 y.
+mkdir "$TMP/racebin"
+cat > "$TMP/racebin/jq" <<'SHIM'
+#!/bin/bash
+"$RACE_JQ" "$@"; rc=$?
+[ -e "$RACE_ONCE" ] || { : > "$RACE_ONCE"; echo "$RACE_WRITE" > "$RELEASE_HERALD_STATE"; }
+exit $rc
+SHIM
+chmod +x "$TMP/racebin/jq"
+# race <캐시> <시작 기록> <끼어드는 기록> — 훅이 물러나고 끼어든 기록이 남으면 y.
 # AI_AGENT 는 호출 앞에 붙여 넘긴다.
 race() {
-  local d n=0
-  for d in 0.005 0.010 0.015 0.020; do
-    echo "$2" > "$STATE"
+  rm -f "$TMP/race.once"
+  echo "$2" > "$STATE"
+  RACE_JQ="$(command -v jq)" RACE_ONCE="$TMP/race.once" RACE_WRITE="$3" PATH="$TMP/racebin:$PATH" \
     RELEASE_HERALD_CACHE="$1" RELEASE_HERALD_STATE="$STATE" RELEASE_HERALD_DEBUG=1 \
-      "$HOOK" >/dev/null 2>"$TMP/guard.log" &
-    gpid=$!
-    sleep "$d"
-    echo "$3" > "$STATE"
-    wait $gpid
-    grep -q "물러남" "$TMP/guard.log" && n=$((n+1))
-  done
-  [ "$n" -gt 0 ] && echo y || echo n
+    "$HOOK" >/dev/null 2>"$TMP/guard.log"
+  grep -q "물러남" "$TMP/guard.log" && [ "$(cat "$STATE")" = "$3" ] && echo y || echo n
 }
 # 더 새 캐시를 본 세션이 먼저 썼다.
 chk "경합에서 기록이 되돌아가지 않음" "$(race "$OLDCACHE" v2.1.252 v2.1.261)" "y"
