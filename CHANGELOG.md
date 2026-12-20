@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/myalim/release-herald/compare/v0.3.1...v0.3.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* 공개 문구와 요약 기준을 표준어와 문어체로 통일 ([#32](https://github.com/myalim/release-herald/issues/32)) ([409353e](https://github.com/myalim/release-herald/commit/409353ec80742d37abf232dcdf4bdf7c2a6ff4c7))
+
 ## [0.3.1](https://github.com/myalim/release-herald/compare/v0.3.0...v0.3.1) (2026-12-16)
 
 
