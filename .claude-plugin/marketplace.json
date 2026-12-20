@@ -6,7 +6,7 @@
     {
       "name": "release-herald",
       "source": "./",
-      "description": "Claude Code 새 릴리스를 세션 시작에 한국어 요약으로 띄우고, Claude 도 같은 순간에 전문을 알게 한다"
+      "description": "Claude Code 새 릴리스의 주요 변경을 세션 시작 시 한국어로 표시하는 플러그인"
     }
   ]
 }

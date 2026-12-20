@@ -75,7 +75,7 @@ open=$(must gh issue list --repo "$REPO" --label "$LABEL" --state open --json nu
 
 if [ "${#kinds[@]}" -eq 0 ]; then
   if [ -n "$open" ]; then
-    must gh issue comment "$open" --repo "$REPO" --body "복구됐습니다${RUN_URL:+ — $RUN_URL}"
+    must gh issue comment "$open" --repo "$REPO" --body "복구되었습니다${RUN_URL:+ — $RUN_URL}"
     must gh issue close "$open" --repo "$REPO"
     echo "경보 이슈 #$open 을 닫았다"
   fi
@@ -91,7 +91,7 @@ if [ -z "$open" ]; then
   # 라벨이 없으면 이슈 생성이 실패한다 — 첫 경보에서만 걸리는 경로라 매번 보장한다.
   must gh label create "$LABEL" --repo "$REPO" --color B60205 --force >/dev/null
   must gh issue create --repo "$REPO" --title "$TITLE" --label "$LABEL" --assignee "$OWNER" \
-    --body "@$OWNER 요약 파이프라인이 멈춘 것 같습니다. 원본 피드는 대략 ${WINDOW_DAYS}일치 릴리스만 담아, 그 안에 고쳐야 생성기가 자동으로 따라잡습니다."$'\n\n'"$body"
+    --body "@$OWNER 요약 파이프라인이 중단된 것으로 보입니다. 원본 피드에는 약 ${WINDOW_DAYS}일분의 릴리스만 포함되므로, 이 기간 안에 수정해야 누락된 릴리스가 자동으로 처리됩니다."$'\n\n'"$body"
   exit 0
 fi
 
