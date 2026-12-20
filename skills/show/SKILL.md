@@ -1,6 +1,6 @@
 ---
 name: show
-description: 지난 Claude Code 릴리스의 한국어 요약을 버전·범위·낱말·영역으로 조회한다 — 세션 시작 화면에서 잘렸거나 이미 지나간 변경을 찾아볼 때. 인자 없이 부르면 릴리스 목록이다.
+description: 지난 Claude Code 릴리스의 한국어 요약을 버전·범위·낱말·영역으로 조회한다 — 세션 시작 화면에서 생략되었거나 이전 버전에 포함된 변경을 찾을 때 사용한다. 인자가 없으면 릴리스 목록을 표시한다.
 argument-hint: "[버전 | 시작..끝] [--find 낱말] [--area 영역] [--all] [--en]"
 allowed-tools: Bash(${CLAUDE_PLUGIN_ROOT}/hooks/show.sh), Bash(${CLAUDE_PLUGIN_ROOT}/hooks/show.sh *)
 ---

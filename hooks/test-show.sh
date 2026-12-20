@@ -52,9 +52,9 @@ mkdir -p "$TMP/lonely"; cp "$SHOW" "$TMP/lonely/"
 RELEASE_HERALD_CACHE=/nonexistent/x.json "$TMP/lonely/show.sh" >/dev/null 2>&1
 chk "둘 다 없으면 실패한다" "$?" "1"
 chk "  경로는 기본으로 숨긴다" \
-  "$(RELEASE_HERALD_CACHE=/nonexistent/x.json "$TMP/lonely/show.sh" 2>&1 >/dev/null | grep -cE '캐시:|받기:')" "0"
+  "$(RELEASE_HERALD_CACHE=/nonexistent/x.json "$TMP/lonely/show.sh" 2>&1 >/dev/null | grep -cE '캐시:|내려받기:')" "0"
 chk "  진단 모드에서는 경로를 보인다" \
-  "$(RELEASE_HERALD_DEBUG=1 RELEASE_HERALD_CACHE=/nonexistent/x.json "$TMP/lonely/show.sh" 2>&1 >/dev/null | grep -cE '캐시:|받기:')" "2"
+  "$(RELEASE_HERALD_DEBUG=1 RELEASE_HERALD_CACHE=/nonexistent/x.json "$TMP/lonely/show.sh" 2>&1 >/dev/null | grep -cE '캐시:|내려받기:')" "2"
 chk "  왜 없는지 말한다" \
   "$(RELEASE_HERALD_CACHE=/nonexistent/x.json "$TMP/lonely/show.sh" 2>&1 >/dev/null | grep -c '읽지 못했습니다')" "1"
 
@@ -159,7 +159,7 @@ RC="v2.1.268"   # "Remote Control 세션 이름" 으로 찾혀야 하는 항목�
 chk "낱말이 모두 든 항목이 버전과 함께 나온다" "$(run --find 'Remote Control 세션 이름' | grep -c "^  $RC ")" "1"
 chk "  대소문자를 가리지 않는다"     "$(run --find 'remote control 세션 이름' | grep -c "^  $RC ")" "1"
 chk "  낱말 하나라도 없으면 안 나온다" "$(code --find 'Remote Control 세션 이름 없는낱말쀍')" "1"
-chk "  못 찾으면 왜인지 말한다"      "$(err --find 쀍 | grep -c '맞는 변경이 없습니다')" "1"
+chk "  못 찾으면 왜인지 말한다"      "$(err --find 쀍 | grep -c '조건에 해당하는 변경이 없습니다')" "1"
 VERS="$(run --find 훅 | awk '{print $1}' | uniq)"
 chk "  최신부터"                     "$VERS" "$(sort -t. -k3,3nr <<<"$VERS")"
 chk "  범위를 주면 그 안에서만"      "$(run --find 훅 270..275 | awk '{print $1}' | grep -cvE '^v2\.1\.27[0-5]$')" "0"
@@ -184,7 +184,7 @@ chk "  다른 영역은 섞이지 않는다"    "$(run --area hooks 270..275 | g
 chk "찾기와 함께 쓰면 둘 다 맞아야"  "$(run --area remote-control --find '세션 이름' | grep -c "^  $RC ")" "1"
 chk "  다른 영역이면 안 나온다"      "$(code --area hooks --find 'Remote Control 세션 이름')" "1"
 chk "없는 영역은 실패"               "$(code --area hook)" "2"
-chk "  있는 영역을 보여 준다"        "$(err --area hook | grep -c '있는 영역: .*hooks')" "1"
+chk "  있는 영역을 보여 준다"        "$(err --area hook | grep -c '사용 가능한 영역: .*hooks')" "1"
 # 영역이 붙기 전 캐시도 읽힌다 — 걸리지 않을 뿐 찾기는 된다.
 jq 'del(.releases[].items[].area)' "$SRC" > "$TMP/noarea.json"
 chk "영역 없는 항목은 그렇게 표시"   "$(RELEASE_HERALD_CACHE="$TMP/noarea.json" RELEASE_HERALD_STATE="$STATE" "$TMP/lonely/show.sh" --find 'Remote Control 세션 이름' 2>/dev/null | grep -c "^  $RC .*영역 없음")" "1"

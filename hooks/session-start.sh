@@ -158,7 +158,7 @@ RESULT=$(jq -r --arg last "$LAST" --arg running "$RUNNING" --argjson fresh "$FRE
       # 환경변수명·설정 키 같은 식별자가 잘리기 때문이다 — 잘리면 "그 환경변수 뭐였지" 에
       # 답할 수 없다.
       | ( "[release-herald] 마지막 통지 이후의 Claude Code 릴리스입니다 (최신 우선). "
-          + "사용자 화면에는 이 중 일부만 떴으므로, 사용자가 못 본 항목을 물어도 여기서 답하세요.\n"
+          + "사용자 화면에는 이 중 일부만 표시되었으므로, 사용자가 보지 못한 항목을 물어도 여기서 답하세요.\n"
           + ([ $new[]
                | ( [ .items[] | select(.impact == "user")
                      | "- [\(.kind)] \(.ko)\n      \(.en)" ] ) as $lines

@@ -21,19 +21,19 @@ LIST_MAX=10
 
 usage() {
   cat <<'USAGE'
-지난 Claude Code 릴리스 요약을 봅니다.
+지난 Claude Code 릴리스 요약을 조회합니다.
 
-  /release-herald:show                     릴리스 목록 (최신 10개 — 이전 것은 찾기나 버전으로 봅니다)
-  /release-herald:show 260                 한 릴리스 (v2.1.260 · 2.1.260 · 260 모두 됩니다)
+  /release-herald:show                     릴리스 목록 (최신 10개 — 이전 릴리스는 찾기나 버전으로 조회합니다)
+  /release-herald:show 260                 한 릴리스 (v2.1.260 · 2.1.260 · 260 모두 가능)
   /release-herald:show 257..263            여러 릴리스 (양끝 포함)
-  /release-herald:show --find 권한 확인    낱말이 모두 든 변경을 최신부터 (요약과 원문, 대소문자 무시)
-  /release-herald:show --area hooks        그 영역의 변경을 최신부터
+  /release-herald:show --find 권한 확인    모든 낱말을 포함한 변경을 최신순으로 표시 (요약과 원문, 대소문자 무시)
+  /release-herald:show --area hooks        해당 영역의 변경을 최신순으로 표시
 
-  --find 와 --area 를 함께 쓰면 둘 다 맞는 변경만, 버전을 주면 그 안에서만 찾습니다.
+  --find 와 --area 를 함께 지정하면 두 조건을 모두 충족하는 변경만, 버전을 지정하면 그 범위에서만 찾습니다.
 
 옵션
-  --all   내부 변경까지 함께
-  --en    원문(영어)도 함께 — 요약에서 잘린 옵션 이름을 확인할 때
+  --all   내부 변경도 함께 표시
+  --en    원문(영어)도 함께 표시 — 요약에서 생략된 옵션 이름을 확인할 때
 USAGE
 }
 
@@ -56,9 +56,9 @@ while [ $# -gt 0 ]; do
     --find)    need_value "$@"; FIND="$2"; shift ;;
     --area)    need_value "$@"; AREA="$2"; shift ;;
     -h|--help) usage; exit 0 ;;
-    -*)        echo "모르는 옵션입니다: $a" >&2; usage >&2; exit 2 ;;
+    -*)        echo "지원하지 않는 옵션입니다: $a" >&2; usage >&2; exit 2 ;;
     # 대상을 둘 이상 주면 앞의 것이 조용히 사라진다 — 모르는 옵션과 같게 막는다(범위는 `..`).
-    *)         [ -n "$TARGET" ] && { echo "버전은 하나만 지정합니다. 여러 릴리스는 257..263 처럼 씁니다." >&2; exit 2; }
+    *)         [ -n "$TARGET" ] && { echo "버전은 하나만 지정합니다. 여러 릴리스는 257..263 형식으로 지정합니다." >&2; exit 2; }
                TARGET="$a" ;;
   esac
   shift
@@ -87,10 +87,10 @@ case ${#SOURCES[@]} in
   1)
     DATA="${SOURCES[0]}" ;;
   *)
-    echo "요약을 읽지 못했습니다. 잠시 뒤 새 세션을 열면 다시 받습니다." >&2
+    echo "요약을 읽지 못했습니다. 잠시 후 새 세션을 시작하면 다시 내려받습니다." >&2
     if [ -n "${RELEASE_HERALD_DEBUG:-}" ]; then
       echo "  캐시: $CACHE" >&2
-      echo "  받기: ${0%/*}/update-cache.sh --force" >&2
+      echo "  내려받기: ${0%/*}/update-cache.sh --force" >&2
     fi
     exit 1 ;;
 esac
@@ -151,8 +151,8 @@ if [ -z "$TARGET" ] && [ -z "$FIND" ] && [ -z "$AREA" ]; then
       "  주요: 세션 시작 화면에서 알리는 변경 · 전체: 사용자에게 의미 있는 변경 전부",
       # 릴리스가 0개면 가리킬 버전이 없다 — 이 줄을 빼야 jq 가 오류로 멈추지 않는다.
       ( if ($r | length) == 0 then empty
-        elif ($hidden | length) > 0 then "  자세히: /release-herald:show \($r | short(0))"
-        else "  자세히: /release-herald:show \($r | short(0)) · 찾기: /release-herald:show --find 낱말" end )
+        elif ($hidden | length) > 0 then "  상세 조회: /release-herald:show \($r | short(0))"
+        else "  상세 조회: /release-herald:show \($r | short(0)) · 찾기: /release-herald:show --find 낱말" end )
   ' "$DATA"
   exit 0
 fi
@@ -169,7 +169,7 @@ if [ -n "$FROM" ]; then
     .releases as $r | [$from, $to] | unique[] | select(. as $q | $r | idx($q) == null)
   ' "$DATA" | head -1)"
   if [ -n "$MISSING" ]; then
-    echo "'$MISSING' 에 해당하는 릴리스 요약이 없습니다. 목록은 /release-herald:show 로 봅니다." >&2
+    echo "'$MISSING' 에 해당하는 릴리스 요약이 없습니다. 목록은 /release-herald:show 로 확인합니다." >&2
     exit 1
   fi
 fi
@@ -184,7 +184,7 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
     AREAS="$(jq -r '[.releases[].items[].area[]?] | unique[]' "$DATA")"
     if ! grep -qxF -- "$AREA" <<<"$AREAS"; then
       echo "'$AREA' 영역이 없습니다." >&2
-      echo "  있는 영역: $(paste -sd' ' - <<<"$AREAS")" >&2
+      echo "  사용 가능한 영역: $(paste -sd' ' - <<<"$AREAS")" >&2
       exit 2
     fi
   fi
@@ -219,8 +219,8 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
       + .ko + (if $en then "\n" + (" " * 13) + .en else "" end)
   ' "$DATA")"
   if [ -z "$OUT" ]; then
-    echo "맞는 변경이 없습니다${FIND:+ (낱말: $FIND)}${AREA:+ (영역: $AREA)}." >&2
-    $ALL || echo "  내부 변경까지 찾으려면 --all 을 붙입니다." >&2
+    echo "조건에 해당하는 변경이 없습니다${FIND:+ (낱말: $FIND)}${AREA:+ (영역: $AREA)}." >&2
+    $ALL || echo "  내부 변경도 찾으려면 --all 옵션을 추가합니다." >&2
     exit 1
   fi
   printf '%s\n' "$OUT"
