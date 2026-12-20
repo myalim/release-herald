@@ -75,7 +75,7 @@ open=$(must gh issue list --repo "$REPO" --label "$LABEL" --state open --json nu
 
 if [ "${#kinds[@]}" -eq 0 ]; then
   if [ -n "$open" ]; then
-    must gh issue comment "$open" --repo "$REPO" --body "복구됐습니다${RUN_URL:+ — $RUN_URL}"
+    must gh issue comment "$open" --repo "$REPO" --body "복구되었습니다${RUN_URL:+ — $RUN_URL}"
     must gh issue close "$open" --repo "$REPO"
     echo "경보 이슈 #$open 을 닫았다"
   fi

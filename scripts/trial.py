@@ -197,12 +197,12 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
                 # 회차마다 답이 다르면 판정기의 흔들림이고, 매번 똑같이 다르면 기준이 바꾼 것일 수 있다.
                 wavering += len(set(said)) > 1
                 changed.append([v, _judged(old[en]), *said, _cell(en)])
-    folded = [f"견준 {compared}항목 가운데 중요도나 표시 여부가 달라진 것 {len(changed)}", ""]
+    folded = [f"비교한 {compared}항목 가운데 중요도나 표시 여부가 달라진 것 {len(changed)}", ""]
     if changed:
         folded += _table(["버전", "기존", *run_heads, "원문"], changed)
     if new:
         folded += [f"기존 판정이 없는 버전: {', '.join(new)}", ""]
-    split = f" (매번 똑같이 다름 {len(changed) - wavering} · 회차마다 다름 {wavering})" if changed and runs > 1 else ""
+    split = f" (매번 동일하게 다름 {len(changed) - wavering} · 회차마다 다름 {wavering})" if changed and runs > 1 else ""
     detail += ["<details>", f"<summary>참고: 기존 판정과 다른 항목 {len(changed)}{split}</summary>", "", *folded, "</details>", ""]
 
     # 첫 줄들만 읽어도 결과를 알 수 있게 한다 — 나머지는 이유를 찾을 때 본다.
