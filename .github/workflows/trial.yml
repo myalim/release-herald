@@ -23,6 +23,11 @@ on:
         type: choice
         options: [answers, all]
         default: answers
+      auth:
+        description: 인증 시험 — 구독(subscription), API 키만(api), 잘못된 키 뒤 구독 전환(fallback)
+        type: choice
+        options: [subscription, api, fallback]
+        default: subscription
 
 # 저장소에 쓰지 않는다 — 시험이 데이터를 바꿀 길을 권한에서 막는다.
 permissions:
@@ -97,11 +102,52 @@ jobs:
 
       - name: Classify
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          AUTH: ${{ inputs.auth }}
+          # api 에서는 구독 토큰을 싣지 않는다 — 성공하면 API 키로 실행된 것이 확실해진다.
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.auth != 'api' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          API_KEY: ${{ inputs.auth == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
           VERSION: ${{ matrix.version }}
           RUN: ${{ matrix.run }}
-          JUDGE_LOG_DIR: ${{ github.workspace }}/trial/logs
-        run: scripts/classify-all.sh "$PWD/trial/pending/$VERSION" "$PWD/trial/out/judged/run-$RUN"
+          LOGS: ${{ github.workspace }}/trial/logs
+        run: |
+          key="$API_KEY"
+          unset API_KEY
+          # 빈 값도 인증 수단으로 읽힐 수 있어 쓰지 않는 쪽은 변수 자체를 지운다.
+          [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] || unset CLAUDE_CODE_OAUTH_TOKEN
+
+          classify() { # classify <로그 폴더 이름>
+            JUDGE_LOG_DIR="$LOGS/$1" scripts/classify-all.sh "$PWD/trial/pending/$VERSION" "$PWD/trial/out/judged/run-$RUN"
+          }
+          # 어느 인증으로 실행됐고 어떤 오류로 끝났는지를 실행 로그에 남긴다.
+          show() {
+            jq -Rrc 'fromjson? | select(.type == "result" or (.type == "system" and .subtype == "init") or .error)
+              | {type, subtype, apiKeySource, model, is_error, api_error_status, error, total_cost_usd, result}
+              | with_entries(select(.value != null))' "$LOGS/$1"/*.jsonl
+          }
+
+          case "$AUTH" in
+            subscription) classify subscription ;;
+            api)
+              [ -n "$key" ] || { echo "::error::ANTHROPIC_API_KEY 시크릿이 없다"; exit 1; }
+              rc=0
+              ANTHROPIC_API_KEY="$key" classify api || rc=$?
+              show api
+              exit "$rc"
+              ;;
+            fallback)
+              # 두 인증을 함께 두고 잘못된 키로 부른다 — 여기서 성공하면 키가 우선한다는 전제가 틀린 것이다.
+              if ANTHROPIC_API_KEY=sk-ant-api03-invalid-key-for-trial classify bad-key; then
+                show bad-key
+                echo "::error::잘못된 키로도 판정이 성공했다"
+                exit 1
+              fi
+              show bad-key
+              rc=0
+              classify subscription || rc=$?
+              show subscription
+              exit "$rc"
+              ;;
+          esac
 
       - uses: actions/upload-artifact@v7
         if: always()
