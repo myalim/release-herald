@@ -10,7 +10,7 @@ LLM 이 번호별 값으로 답한다. 원문은 LLM 을 거치지 않고 이 �
   pending   아직 판정되지 않은 릴리스만 추린다 · --split-dir 에 LLM 입력을 나눠 쓴다
   merge     판정 결과를 summaries.json 에 병합한다 (LLM 출력 검사 포함)
   scope     터미널 밖에서만 겪는 변경을 화면에서 숨긴다 (모든 릴리스 · 모델을 부르지 않는다)
-  terms     요약의 공식 용어를 원문 표기로 맞춘다 (모든 릴리스 · 모델을 부르지 않는다)
+  terms     요약의 용어를 용어표의 표기로 맞춘다 (모든 릴리스 · 모델을 부르지 않는다)
   validate  summaries.json 이 스키마를 만족하나
 """
 
@@ -150,7 +150,7 @@ def judge_input(release: dict) -> dict:
 def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None) -> int:
     """summaries.json 에 없는 릴리스만 추려 낸다.
 
-    무엇을 넘기는지는 `judge_input` 이 갖는다. `out` 은 merge 가 원문을 가져오는 자리이고 판정기는 읽지 않는다.
+    무엇을 넘기는지는 `judge_input` 이, 함께 주는 용어 표기는 `_chunks` 가 갖는다. `out` 은 merge 가 원문을 가져오는 자리이고 판정기는 읽지 않는다.
     """
     ext = json.loads(extracted.read_text(encoding="utf-8"))
     known = set()
@@ -179,11 +179,15 @@ def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None)
 def _chunks(release: dict) -> list:
     # 조각 번호를 0 으로 채운다 — 판정 루프가 파일 이름 정렬로 마지막 조각을 찾는다. 조각 판정을 릴리스 하나로
     # 잇는 것은 판정 루프(`classify-all.sh`)이고, merge 는 릴리스마다 판정 파일 하나를 받는다.
+    def ask(items: list) -> dict:
+        # 표기를 알려 주는 용어는 그 조각의 원문에 나온 것뿐이다 — 표 전체를 넘기면 판정과 무관한 글이 는다.
+        return dict(release, terms=terms.glossary([i["en"] for i in items]), items=items)
+
     items = release["items"]
     if len(items) <= CHUNK_SIZE:
-        return [(release["version"], release)]
+        return [(release["version"], ask(items))]
     return [
-        (f"{release['version']}{CHUNK_SEP}{n:03d}", dict(release, items=items[start:start + CHUNK_SIZE]))
+        (f"{release['version']}{CHUNK_SEP}{n:03d}", ask(items[start:start + CHUNK_SIZE]))
         for n, start in enumerate(range(0, len(items), CHUNK_SIZE), 1)
     ]
 
@@ -272,7 +276,8 @@ def read_judged(asked: dict, judged_file: Path) -> tuple:
 
     judged = {i["n"]: i for i in items}
     # 빠진 값은 채우지 않는다 — 아래 계약 검증이 필수 필드 누락으로 짚는다.
-    release = dict(asked, items=[
+    # 입력에는 판정기에게만 주는 안내(`terms`)도 있어 릴리스의 필드만 옮긴다.
+    release = dict({k: asked[k] for k in ("version", "date", "url")}, items=[
         {"kind": a["kind"], **{k: judged[a["n"]][k] for k in ("impact", "weight", "ko") if k in judged[a["n"]]}, "en": a["en"]}
         for a in asked["items"]
     ])
@@ -475,7 +480,7 @@ def hide_outside_terminal(summaries: Path) -> int:
 
 
 def normalize_terms(summaries: Path) -> tuple:
-    """모든 릴리스의 `ko` 에서 공식 용어를 원문 표기로 맞춘다. (바꾼 항목 수, 80자를 넘어 그대로 둔 항목).
+    """모든 릴리스의 `ko` 를 용어표의 표기로 맞춘다. (바꾼 항목 수, 80자를 넘어 그대로 둔 항목).
 
     **새 릴리스만 보지 않고 매번 전부 본다** — 용어표에 용어를 더하면 예전 요약도 다음 실행에서 함께 맞춰진다.
     `ko` 말고는 건드리지 않는다. 바뀐 것이 없으면 파일도 쓰지 않는다.
@@ -668,7 +673,7 @@ def main() -> int:
     sc = sub.add_parser("scope", help="터미널 밖에서만 겪는 변경을 화면에서 숨긴다")
     sc.add_argument("--summaries", type=Path, default=ROOT / "data/summaries.json")
 
-    tm = sub.add_parser("terms", help="요약의 공식 용어를 원문 표기로 맞춘다")
+    tm = sub.add_parser("terms", help="요약의 용어를 용어표의 표기로 맞춘다")
     tm.add_argument("--summaries", type=Path, default=ROOT / "data/summaries.json")
 
     v = sub.add_parser("validate", help="summaries.json 을 계약과 대조한다")

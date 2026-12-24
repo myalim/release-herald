@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 공식 용어 표기 회귀 테스트 — 원문에 있는 용어만 바꾸는지, 요약 말고는 아무것도 건드리지 않는지.
+# 용어 표기 회귀 테스트 — 원문에 있는 용어만 바꾸는지, 요약 말고는 아무것도 건드리지 않는지.
 #
 #   사용법: ./scripts/test-terms.sh
 #   전제:   python3 · jq · data/summaries.json (네트워크·사용량 0)
@@ -27,7 +27,7 @@ chk "복수형은 단수로, 인용은 그대로" "$(norm 'hooks 가 아닌 "N h
 chk "하이픈으로 이은 원문"         "$(norm '훅 세션' 'hook-driven sessions')" 'hook 세션'
 chk "긴 표기를 먼저"               "$(norm '워크플로우와 워크플로' 'workflows')" 'workflow 와 workflow'
 chk "mod 를 모드·플러그인으로 적은 것" "$(norm '모드를 켜면 플러그인이, mods 가' "a mod's pane")" 'mod 를 켜면 mod 가, mod 가'
-chk "mode 는 그대로"               "$(norm '플랜 모드 개선' 'Improved plan mode')" '플랜 모드 개선'
+chk "mode 는 그대로"               "$(norm '읽기 전용 모드 개선' 'Improved read-only mode')" '읽기 전용 모드 개선'
 chk "mod 와 mode 가 함께 있을 때"  "$(norm 'accept-edits 모드에서 모드를 만들던 문제' 'creating a mod in accept-edits mode')" 'accept-edits 모드에서 mod 를 만들던 문제'
 # shellcheck disable=SC2016  # 백틱은 요약의 글자 그대로다
 chk "  어느 쪽인지 모르면 그대로"  "$(norm '`plan` 모드에서 읽기 전용 모드 mod 수정' 'a mod in plan and read-only mode')" '`plan` 모드에서 읽기 전용 모드 mod 수정'
@@ -36,6 +36,47 @@ chk "  원문이 mode 라고 안 적어도"   "$(norm 'mod 패널이 헤드리�
 chk "파일·명령 이름은 그대로"      "$(norm 'hooks.json 과 /skills 와 .claude/skills/ 의 skills' 'hooks and skills')" 'hooks.json 과 /skills 와 .claude/skills/ 의 skill'
 chk "다른 뜻이 원문에 함께 있으면 그대로" "$(norm 'gzip 압축과 조건 분기, 포크' 'gzip after auto-compact; a branch in a fork')" 'gzip 압축과 조건 분기, fork'
 chk "compact 가 형용사면 그대로"   "$(norm '메뉴 압축' 'menus are more compact')" '메뉴 압축'
+
+echo "── 일반 용어 ──"
+chk "조사는 붙여 씀"               "$(norm '크래시를 막고 다이얼로그가 닫힘' 'a crash when a dialog closes')" '비정상 종료를 막고 대화상자가 닫힘'
+chk "받침이 달라지면 조사도 바꿈"  "$(norm '심링크를 팀메이트가' 'a teammate symlink')" '심볼릭 링크를 팀원이'
+chk "동사는 활용형까지"            "$(norm '크래시하던 문제와 크래시가 나던 문제' 'crashing')" '비정상 종료되던 문제와 비정상 종료되던 문제'
+chk "  적어 두지 않은 활용형도"      "$(norm '크래시할 때, 크래시했던' 'crashed')/$(norm '충돌한 뒤' 'crashed')" '비정상 종료될 때, 비정상 종료됐던/비정상 종료된 뒤'
+chk "conflict 의 충돌은 그대로"    "$(norm '병합 충돌' 'crashed on a merge conflict')" '병합 충돌'
+chk "conflict 는 충돌로"            "$(norm 'merge conflict 가 컨플릭트로, conflict 으로' 'crashed on a merge conflict')" 'merge 충돌이 충돌로, 충돌로'
+chk "crash 의 충돌은 바꿈"         "$(norm '설정값이 충돌하던 문제' 'a setting that crashed')" '설정값이 비정상 종료되던 문제'
+chk "영어 표기의 띄어 쓴 조사는 붙임" "$(norm 'push 가 거부된 뒤 push 한 커밋' 'a rejected push')" '푸시가 거부된 뒤 푸시한 커밋'
+chk "  조사가 아닌 다음 낱말은 그대로" "$(norm 'push 이후 symlink 도구' 'after a push, the symlink tool')" '푸시 이후 심볼릭 링크 도구'
+# shellcheck disable=SC2016  # 백틱은 요약의 글자 그대로다
+chk "명령 이름은 그대로"           "$(norm 'git push 와 `push` 와 self-hosted-runner' 'git push on a self-hosted runner')" 'git push 와 `push` 와 self-hosted-runner'
+chk "  한글 용어와 hook 은 git 뒤에서도 바꿈" "$(norm 'git 훅과 git 머지' 'git hooks on merge')" 'git hook 과 git 병합'
+chk "긴 표기를 먼저"               "$(norm '셀프호스티드 러너와 셀프호스트 runner 의' 'self-hosted runners')" '자체 호스팅 러너와 자체 호스팅 러너의'
+chk "배경색은 그대로"              "$(norm '배경 작업과 배경색' 'a background task')" '백그라운드 작업과 배경색'
+chk "렌더러는 그대로"              "$(norm '렌더러가 다시 렌더하던' 'the renderer rendering twice')" '렌더러가 다시 렌더링하던'
+chk "mode 이름의 표기"             "$(norm '플랜 모드와 자동 모드' 'plan mode and auto mode')" 'plan 모드와 auto 모드'
+chk "  영어로 적은 것도"           "$(norm 'plan mode 에서 Auto mode 로' 'plan mode and auto mode')" 'plan 모드에서 auto 모드로'
+chk "줄여 적은 표기"               "$(norm '화면 낭독 모드와 스크린리더의 노력 선택기' 'screen reader effort')" '스크린 리더 모드와 스크린 리더의 effort 선택기'
+
+chk "겹조사와 활용형도 붙임"       "$(norm 'runner 에는, push 할 때, teammate 와의, push 했던' 'a teammate runner push')" '러너에는, 푸시할 때, 팀원과의, 푸시했던'
+chk "수를 세는 한은 그대로"        "$(norm 'push 한 번으로 push 한 커밋' 'push')" '푸시 한 번으로 푸시한 커밋'
+chk "붙여 쓴 겹조사도 받침에 맞춤" "$(norm '팀메이트나 팀메이트라는 팀메이트와의 팀메이트로도' 'teammate')" '팀원이나 팀원이라는 팀원과의 팀원으로도'
+chk "용어를 이미 적었으면 충돌은 다른 뜻" "$(norm '키 충돌로 크래시' 'crash when keybindings are the same')" '키 충돌로 비정상 종료'
+chk "stack trace 는 race 가 아님"  "$(norm 'hook 이 충돌하던 문제' 'a hook crash with a stack trace')" 'hook 이 비정상 종료되던 문제'
+chk "파일 이름은 그대로"           "$(norm 'runner.sh 와 symlink.txt' 'the runner symlink')" 'runner.sh 와 symlink.txt'
+chk "머지않아는 그대로"            "$(norm '머지않아 머지' 'merge')" '머지않아 병합'
+
+echo "── [VSCode] 머리말 ──"
+chk "조사가 이어지면 VS Code 를 남김" "$(norm 'VS Code 에서의 속도 개선' '[VSCode] x')/$(norm 'VS Code 와의 연결' '[VSCode] x')" '[VSCode] VS Code 에서의 속도 개선/[VSCode] VS Code 와의 연결'
+chk "버전 앞의 VS Code 는 남김"    "$(norm 'VS Code 1.103 에서 멈추던 문제' '[VSCode] x')" '[VSCode] VS Code 1.103 에서 멈추던 문제'
+chk "다르게 띄어 쓴 머리말도 하나로" "$(norm '[VS Code] 속도' '[VSCode] x')/$(norm '[VSCode]속도' '[VSCode] x')" '[VSCode] 속도/[VSCode] 속도'
+chk "풀어 쓴 머리말을 바꿈"        "$(norm 'VS Code 에서 멈추던 문제 수정' '[VSCode] Fixed a hang')" '[VSCode] 멈추던 문제 수정'
+chk "콜론 머리말을 바꿈"           "$(norm 'VSCode: 속도 개선' '[VSCode] Faster')" '[VSCode] 속도 개선'
+chk "빠진 머리말을 붙임"           "$(norm '속도 개선' '[VSCode] Faster')" '[VSCode] 속도 개선'
+chk "주어인 VS Code 는 남김"       "$(norm 'VS Code 가 멈추던 문제 수정' '[VSCode] Fixed a hang')" '[VSCode] VS Code 가 멈추던 문제 수정'
+chk "원문에 머리말이 없으면 그대로" "$(norm 'VS Code 에서 멈추던 문제 수정' 'Fixed a hang in VS Code')" 'VS Code 에서 멈추던 문제 수정'
+
+echo "── 판정기에게 주는 표기 ──"
+chk "원문에 나온 용어만"           "$(PYTHONPATH="$HERE" python3 -c 'import json, terms; print(json.dumps(terms.glossary(["Fixed a crash in hooks", "a dialog"]), ensure_ascii=False, sort_keys=True))')" '{"crash": "비정상 종료", "dialog": "대화상자", "hook": "hook"}'
 
 echo "── 데이터 ──"
 S="$TMP/summaries.json"

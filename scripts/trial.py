@@ -181,7 +181,7 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
             if fixed != i["ko"]:
                 korean.append([v, str(n), _cell(i["ko"]), _cell(fixed)])
     if korean:
-        detail += ["## 원문 표기와 다른 공식 용어", "", *_table(["버전", "회차", "판정기가 쓴 요약", "맞춘 표기"], korean)]
+        detail += ["## 용어표와 다른 표기", "", *_table(["버전", "회차", "판정기가 쓴 요약", "맞춘 표기"], korean)]
 
     changed, compared, wavering, new = [], 0, 0, []
     for v, rel in asked.items():
@@ -222,7 +222,7 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
             parts.append(f"{never}개는 {every}틀림")
         lines.append(" · ".join(parts))
     if termed:
-        lines.append(f"- 공식 용어가 나오는 요약 {termed}개 중 **{len(korean)}개**를 원문 표기와 다르게 적음")
+        lines.append(f"- 용어표의 용어가 나오는 요약 {termed}개 중 **{len(korean)}개**를 표와 다르게 적음")
     lines += ["", *detail]
     return "\n".join(lines), len(failures)
 

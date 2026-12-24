@@ -14,7 +14,7 @@ set -u
 CACHE="${RELEASE_HERALD_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/release-herald/summaries.json}"
 STATE="${RELEASE_HERALD_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/release-herald/notified}"
 FALLBACK="${0%/*}/../data/summaries.json"
-# 공식 용어의 한글 표기 — 요약은 `hook` 으로 적으므로 `훅` 으로 찾는 사람을 여기서 잇는다.
+# 용어의 다른 표기 — 요약은 `hook` 으로 적으므로 `훅` 으로 찾는 사람을 여기서 잇는다.
 TERMS="${0%/*}/../data/terms.json"
 # 목록 모드가 보이는 릴리스 수 — --help 문구와 test-show.sh 가 같은 값을 적는다.
 LIST_MAX=10
@@ -32,7 +32,7 @@ usage() {
   --find 와 --area 를 함께 지정하면 두 조건을 모두 충족하는 변경만, 버전을 지정하면 그 범위에서만 찾습니다.
 
 옵션
-  --all   내부 변경도 함께 표시
+  --all   알림에서 제외된 변경도 함께 표시
   --en    원문(영어)도 함께 표시 — 요약에서 생략된 옵션 이름을 확인할 때
 USAGE
 }
@@ -215,12 +215,12 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
     | select(all($words[]; . as $q | $text | contains($q.word) or ($q.terms != null and test($q.terms))))
     | "  " + ($rel.version | pad)
       + "[" + ((.area // ["영역 없음"]) | join(","))
-      + (if .impact == "internal" then " · 내부" else "" end) + "] "
+      + (if .impact == "internal" then " · 알림 제외" else "" end) + "] "
       + .ko + (if $en then "\n" + (" " * 13) + .en else "" end)
   ' "$DATA")"
   if [ -z "$OUT" ]; then
     echo "조건에 해당하는 변경이 없습니다${FIND:+ (낱말: $FIND)}${AREA:+ (영역: $AREA)}." >&2
-    $ALL || echo "  내부 변경도 찾으려면 --all 옵션을 추가합니다." >&2
+    $ALL || echo "  알림에서 제외된 변경도 찾으려면 --all 옵션을 추가합니다." >&2
     exit 1
   fi
   printf '%s\n' "$OUT"
@@ -253,7 +253,7 @@ jq -r --arg from "$FROM" --arg to "$TO" --argjson all "$ALL" --argjson en "$EN" 
       + ( if $all then
             ( [$rel.items[] | select(.impact == "internal")] | sort_by(.weight) as $int
               | if ($int | length) == 0 then []
-                else [ "  내부 변경" ]
+                else [ "  알림에서 제외된 변경" ]
                      + [ $int[] | line(.; "") ] + [ "" ]
                 end )
           else [] end )

@@ -15,6 +15,29 @@
     { "term": "fork", "en": "fork(s|ed|ing)?", "ko": ["포크", { "text": "분기", "not_before": ["("], "not_en": "branch" }] },
     { "term": "rewind", "en": "re(wind(s|ing)?|wound)", "ko": ["되감기"] },
     { "term": "checkpoint", "en": "checkpoint(s|ed|ing)?", "ko": ["체크포인트"] },
-    { "term": "compaction", "en": "auto-?compact[a-z]*|/compact|compact(s|ed|ing|ion|ions)", "ko": ["컴팩션", "오토컴팩트", "컴팩트", { "text": "압축", "not_before": ["된", "되", "하", "본"], "not_en": "compress|zip|archive" }] }
+    { "term": "compaction", "en": "auto-?compact[a-z]*|/compact|compact(s|ed|ing|ion|ions)", "ko": ["컴팩션", "오토컴팩트", "컴팩트", { "text": "압축", "not_before": ["된", "되", "하", "본"], "not_en": "compress|zip|archive" }] },
+    { "term": "effort", "en": "efforts?", "ko": ["에포트", "노력 수준", "노력"] },
+    { "term": "auto 모드", "name": "auto mode", "en": "auto[- ]modes?", "ko": ["자동 모드", "오토 모드", "Auto 모드", { "text": "auto mode", "search": false }, { "text": "Auto mode", "search": false }] },
+    { "term": "plan 모드", "name": "plan mode", "en": "plan[- ]modes?", "ko": ["플랜 모드", "계획 모드", "Plan 모드", { "text": "plan mode", "search": false }, { "text": "Plan mode", "search": false }], "find": ["플랜"] },
+    { "term": "비정상 종료", "name": "crash", "en": "crash(es|ed|ing)?", "verb": true, "ko": [
+      { "text": "크래시가 나", "to": "비정상 종료되", "search": false },
+      "크래시",
+      { "text": "충돌을 내", "to": "비정상 종료를 일으키", "search": false, "not_en": "conflict|collision|collid|clash|overlap|contention|incompatib|\\brac(e|es|ing)\\b" },
+      { "text": "충돌", "search": false, "not_en": "conflict|collision|collid|clash|overlap|contention|incompatib|\\brac(e|es|ing)\\b" }] },
+    { "term": "충돌", "name": "conflict", "en": "conflict(s|ed|ing)?", "ko": ["컨플릭트", "conflict"] },
+    { "term": "자체 호스팅", "name": "self-hosted", "en": "self-host(ed|ing)", "ko": [
+      "셀프 호스티드", "셀프호스티드", "셀프 호스팅", "셀프호스팅", "셀프 호스트", "셀프호스트", "자체 호스트",
+      "self-hosted", "Self-hosted"], "find": ["셀프"] },
+    { "term": "러너", "name": "runner", "en": "runners?", "ko": ["runner"] },
+    { "term": "전체 화면", "name": "fullscreen", "en": "full-?screen", "ko": ["전체화면", "풀스크린", "풀 스크린"] },
+    { "term": "대화상자", "name": "dialog", "en": "dialogs?", "ko": ["대화 상자", "다이얼로그"] },
+    { "term": "심볼릭 링크", "name": "symlink", "en": "sym(bolic[- ]?)?-?link(s|ed|ing)?", "ko": ["심링크", "symlink"] },
+    { "term": "팀원", "name": "teammate", "en": "teammates?", "ko": ["팀메이트", "teammate"] },
+    { "term": "푸시", "name": "push", "en": "push(es|ed|ing)?", "ko": [{ "text": "push", "not_after": ["git "] }] },
+    { "term": "병합", "name": "merge", "en": "merg(es?|ed|ing)", "ko": [{ "text": "머지", "not_before": ["않"] }] },
+    { "term": "백그라운드", "name": "background", "en": "background(s|ed|ing)?", "ko": [
+      { "text": "배경", "search": false, "not_before": ["색"], "not_en": "colou?r|theme|terminal('s)? background|(white|dark|light|no|without a|own) background" }] },
+    { "term": "렌더링", "name": "render", "en": "render(s|ed|ing)?", "ko": [{ "text": "렌더", "not_before": ["링", "러", " 사이트"] }] },
+    { "term": "스크린 리더", "name": "screen reader", "en": "screen[- ]readers?", "ko": ["화면 낭독기", "화면 낭독", "스크린리더"] }
   ]
 }
