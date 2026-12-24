@@ -247,7 +247,8 @@ def read_judged(asked: dict, judged_file: Path) -> tuple:
 
     judged = {i["n"]: i for i in items}
     # 빠진 값은 채우지 않는다 — 아래 계약 검증이 필수 필드 누락으로 짚는다.
-    release = dict(asked, items=[
+    # 입력에는 판정기에게만 주는 안내(`terms`)도 있어 릴리스의 필드만 옮긴다.
+    release = dict({k: asked[k] for k in ("version", "date", "url")}, items=[
         {"kind": a["kind"], **{k: judged[a["n"]][k] for k in ("impact", "weight", "ko") if k in judged[a["n"]]}, "en": a["en"]}
         for a in asked["items"]
     ])

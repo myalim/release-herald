@@ -107,8 +107,7 @@ def prepare(versions: list, scope: str, answers: list, sources: list, out_dir: P
 def _asked(version_dir: Path) -> dict:
     """나눠 쓴 조각을 판정 루프가 잇는 순서(파일 이름)대로 다시 이어 무엇을 물었는지 되살린다."""
     parts = [_load(f) for f in sorted(version_dir.glob("*.json"))]
-    # `terms` 는 판정기에게만 주는 안내다 — 남기면 요약 데이터에 없는 필드라 형식 검증이 판정을 거부한다.
-    return {**{k: v for k, v in parts[0].items() if k != "terms"}, "items": [i for p in parts for i in p["items"]]}
+    return dict(parts[0], items=[i for p in parts for i in p["items"]])
 
 
 def _read_run(asked: dict, judged_file: Path) -> tuple:
