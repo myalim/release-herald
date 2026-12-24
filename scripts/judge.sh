@@ -25,7 +25,7 @@ fetch_identity_token() { # fetch_identity_token <받을 파일>
     "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er '.value // empty' > "$1"
 }
 
-# 크레딧을 쓸 수 없어 끝난 호출이면 그 이유를 낸다. 턴 상한 같은 다른 실패는 1 로 돌려준다 — 구독으로 다시
+# 크레딧을 쓸 수 없어 끝난 호출이면 그 이유를 낸다. 턴 상한 같은 다른 실패에는 아무것도 내지 않는다 — 구독으로 다시
 # 불러도 같은 실패를 되풀이하고 원인을 가린다.
 # **`error` 값만 보지 않는다** — 워크로드 ID 교환 거부와 지출 한도 도달은 `unknown` 으로 나온다(2.1.357 실측).
 credit_unusable() { # credit_unusable <로그>
@@ -34,7 +34,7 @@ credit_unusable() { # credit_unusable <로그>
     | ([$e[] | select(.type == "result" and .is_error) | .result // ""] | last // "") as $msg
     | if $kind == "billing_error" or $kind == "authentication_failed"
          or ($msg | test("Token exchange failed|reached your specified API usage limits"))
-      then $msg | gsub("\\s+"; " ") | .[0:200] else empty end' "$1" 2>/dev/null | grep .
+      then $msg | gsub("\\s+"; " ") | .[0:200] else empty end' "$1" 2>/dev/null
 }
 
 # claude 를 한 번 부른다. 로그 자리를 주면 stream-json 을 남기고 요약을 낸다.
@@ -53,6 +53,30 @@ run_claude() { # run_claude <로그 파일 또는 빈 값> <claude 인자...>
     | "판정기: \(.subtype) · 턴 \(.num_turns) · 출력 토큰 \(.usage.output_tokens) · \((.duration_ms // 0) / 1000 | floor)초",
       (.result // "" | gsub("\\s+"; " ") | .[0:300] | select(length > 0) | "  └ \(.)")' \
     "$log" 2>/dev/null || echo "판정기: 결과 이벤트를 읽지 못했다 ($log)"
+  return "$rc"
+}
+
+# 월간 API 크레딧으로 한 번 부른다. 크레딧을 쓸 수 없으면 CREDIT_WHY 에 이유를 두고, 비어 있으면 종료 코드가 판정의 결과다.
+try_credit() { # try_credit <로그 파일 또는 빈 값> <claude 인자...>
+  local log="$1" tmp rc
+  shift
+  CREDIT_WHY=''
+  tmp="$(mktemp -d)"
+  # 신분증은 한 번만 교환할 수 있어 호출마다 새로 받는다.
+  if fetch_identity_token "$tmp/jwt"; then
+    # 구독 토큰이 있으면 CLI 가 워크로드 ID 보다 먼저 쓰므로 이 호출에서만 지운다.
+    ( unset CLAUDE_CODE_OAUTH_TOKEN
+      export ANTHROPIC_IDENTITY_TOKEN_FILE="$tmp/jwt"
+      run_claude "${log:-$tmp/log}" "$@" )
+    rc=$?
+    [ "$rc" -eq 0 ] || CREDIT_WHY="$(credit_unusable "${log:-$tmp/log}")"
+    # 같은 이름에 구독 호출의 로그가 덮이므로 전환한 이유를 따로 남긴다.
+    [ -z "$CREDIT_WHY" ] || [ -z "$log" ] || mv "$log" "${log%.jsonl}.credit.jsonl"
+  else
+    rc=1
+    CREDIT_WHY='GitHub 신분증을 받지 못했다'
+  fi
+  rm -rf "$tmp"
   return "$rc"
 }
 
@@ -76,35 +100,16 @@ judge_call() {
     log="$JUDGE_LOG_DIR/$(basename "$prompt" .md)-$(basename "$out" .json).jsonl"
   fi
 
-  # 한 번 쓸 수 없었으면 남은 판정은 바로 구독으로 간다 — 조각마다 같은 실패를 되풀이하지 않는다.
-  if [ -n "${ANTHROPIC_FEDERATION_RULE_ID:-}" ] && [ -z "${CREDIT_OFF:-}" ]; then
-    local tmp why rc
-    tmp="$(mktemp -d)"
-    # 신분증은 한 번만 교환할 수 있어 호출마다 새로 받는다.
-    if fetch_identity_token "$tmp/jwt"; then
-      # 구독 토큰이 있으면 CLI 가 워크로드 ID 보다 먼저 쓰므로 이 호출에서만 지운다.
-      ( unset CLAUDE_CODE_OAUTH_TOKEN
-        export ANTHROPIC_IDENTITY_TOKEN_FILE="$tmp/jwt"
-        run_claude "${log:-$tmp/log}" "${args[@]}" )
-      rc=$?
-      why=''
-      [ "$rc" -eq 0 ] || why="$(credit_unusable "${log:-$tmp/log}")"
-      if [ -z "$why" ]; then
-        rm -rf "$tmp"
-        return "$rc"
-      fi
-      # 같은 이름에 구독 호출의 로그가 덮이므로 전환한 이유를 따로 남긴다.
-      [ -z "$log" ] || mv "$log" "${log%.jsonl}.credit.jsonl"
-    else
-      why='GitHub 신분증을 받지 못했다'
-    fi
-    rm -rf "$tmp"
-    CREDIT_OFF=1
-    echo "::warning::API 크레딧을 쓸 수 없어 구독으로 전환한다 — $why"
+  if [ -n "${ANTHROPIC_FEDERATION_RULE_ID:-}" ]; then
+    try_credit "$log" "${args[@]}"
+    local rc=$?
+    [ -n "$CREDIT_WHY" ] || return "$rc"
+    echo "::warning::API 크레딧을 쓸 수 없어 구독으로 전환한다 — $CREDIT_WHY"
     # 판정 도중에 소진되면 쓰다 만 출력이 남을 수 있다.
     rm -f "$out"
+    # 이 셸에서 지워 남은 판정도 바로 구독으로 간다 — 조각마다 같은 실패를 되풀이하지 않는다.
+    unset ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID ANTHROPIC_SERVICE_ACCOUNT_ID ANTHROPIC_WORKSPACE_ID
   fi
 
-  ( unset ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID ANTHROPIC_SERVICE_ACCOUNT_ID ANTHROPIC_WORKSPACE_ID
-    run_claude "$log" "${args[@]}" )
+  run_claude "$log" "${args[@]}"
 }
