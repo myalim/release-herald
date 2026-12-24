@@ -53,6 +53,11 @@ jobs:
     runs-on: ubuntu-latest
     # 판정(50) + 영역(20) 단계 제한에 설치·병합·커밋 여유를 더한 값이다.
     timeout-minutes: 80
+    # id-token 은 판정 호출이 월간 API 크레딧을 쓰려고 워크로드 ID 로 인증할 때 필요하다(scripts/judge.sh).
+    # Console 의 규칙이 main 만 허용하므로 다른 브랜치에서 실행하면 구독으로 전환된다.
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v6
 
@@ -85,6 +90,10 @@ jobs:
         timeout-minutes: 50
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
           JUDGE_LOG_DIR: ${{ runner.temp }}/judge-logs
         run: scripts/classify-all.sh data/pending data/judged
 
@@ -140,6 +149,10 @@ jobs:
         timeout-minutes: 20
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
           JUDGE_LOG_DIR: ${{ runner.temp }}/judge-logs
         run: scripts/area-all.sh data/area-pending data/areas
 
