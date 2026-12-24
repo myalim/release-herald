@@ -24,6 +24,7 @@
       "크래시",
       { "text": "충돌을 내", "to": "비정상 종료를 일으키", "search": false, "not_en": "conflict|collision|collid|clash|overlap|contention|incompatib|\\brac(e|es|ing)\\b" },
       { "text": "충돌", "search": false, "not_en": "conflict|collision|collid|clash|overlap|contention|incompatib|\\brac(e|es|ing)\\b" }] },
+    { "term": "충돌", "name": "conflict", "en": "conflict(s|ed|ing)?", "ko": ["컨플릭트", "conflict"] },
     { "term": "자체 호스팅", "name": "self-hosted", "en": "self-host(ed|ing)", "ko": [
       "셀프 호스티드", "셀프호스티드", "셀프 호스팅", "셀프호스팅", "셀프 호스트", "셀프호스트", "자체 호스트",
       "self-hosted", "Self-hosted"], "find": ["셀프"] },

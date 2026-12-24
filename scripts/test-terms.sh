@@ -43,6 +43,7 @@ chk "받침이 달라지면 조사도 바꿈"  "$(norm '심링크를 팀메이�
 chk "동사는 활용형까지"            "$(norm '크래시하던 문제와 크래시가 나던 문제' 'crashing')" '비정상 종료되던 문제와 비정상 종료되던 문제'
 chk "  적어 두지 않은 활용형도"      "$(norm '크래시할 때, 크래시했던' 'crashed')/$(norm '충돌한 뒤' 'crashed')" '비정상 종료될 때, 비정상 종료됐던/비정상 종료된 뒤'
 chk "conflict 의 충돌은 그대로"    "$(norm '병합 충돌' 'crashed on a merge conflict')" '병합 충돌'
+chk "conflict 는 충돌로"            "$(norm 'merge conflict 가 컨플릭트로, conflict 으로' 'crashed on a merge conflict')" 'merge 충돌이 충돌로, 충돌로'
 chk "crash 의 충돌은 바꿈"         "$(norm '설정값이 충돌하던 문제' 'a setting that crashed')" '설정값이 비정상 종료되던 문제'
 chk "영어 표기의 띄어 쓴 조사는 붙임" "$(norm 'push 가 거부된 뒤 push 한 커밋' 'a rejected push')" '푸시가 거부된 뒤 푸시한 커밋'
 chk "  조사가 아닌 다음 낱말은 그대로" "$(norm 'push 이후 symlink 도구' 'after a push, the symlink tool')" '푸시 이후 심볼릭 링크 도구'

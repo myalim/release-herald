@@ -90,6 +90,9 @@ def _terms() -> list:
             josa = {}
             if korean or _has_batchim(k["text"]) != batchim:
                 josa = {b: a for a, b in JOSA} if batchim else dict(JOSA)
+                # ㄹ 받침 뒤에는 `으로` 가 아니라 `로` 를 쓴다(`충돌로`).
+                if korean and (ord(to[-1]) - ord("가")) % 28 == 8:
+                    josa = {k: v for k, v in josa.items() if not k.startswith("로")} | {a: b for a, b in JOSA if a.startswith("으로")}
             stop = "|".join(["[A-Za-z]", *map(re.escape, k.get("not_before", []))])
             not_en = re.compile(k["not_en"], re.I) if "not_en" in k else None
             spaced = SPACED_JOSA if korean and not _is_korean(k["text"]) else ""
