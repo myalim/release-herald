@@ -117,6 +117,68 @@ noted() { # noted <GITHUB_ACTIONS 값>
 chk "Actions 에서는 붙음"     "$(noted true)" "1"
 chk "로컬에서는 붙지 않음"    "$(noted '')" "0"
 
+echo "── API 크레딧 우선 · 구독 전환 ──"
+# 가짜 claude 는 구독 토큰이 있으면 구독, 없으면 크레딧 호출로 본다. 오류 줄은 실제 CLI(2.1.357)를 가짜 API 서버에
+# 붙여 받은 출력이다.
+cat > "$BIN/claude" <<'EOF'
+#!/bin/sh
+out=$(printf '%s' "$*" | sed 's/.*출력은 \([^ ]*\) 이다.*/\1/')
+fail() { # fail <error 값> <메시지>
+  echo "{\"type\":\"assistant\",\"error\":\"$1\"}"
+  echo "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"num_turns\":1,\"usage\":{\"output_tokens\":0},\"result\":\"$2\"}"
+  exit 1
+}
+if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+  echo "subscription rule=${ANTHROPIC_FEDERATION_RULE_ID:-none}" >> "$CALLS"
+  [ -e "$out" ] && echo "leftover" >> "$CALLS"
+else
+  echo "credit $(cat "$ANTHROPIC_IDENTITY_TOKEN_FILE")" >> "$CALLS"
+  case "$CREDIT" in
+    empty)    echo '{"par' > "$out"; fail billing_error 'Credit balance is too low' ;;
+    rejected) fail unknown 'API Error: Token exchange failed with status 401: Authentication failed' ;;
+    badtoken) fail authentication_failed 'Invalid bearer token' ;;
+    cap)      fail unknown 'API Error: 400 You have reached your specified API usage limits.' ;;
+    overload) fail overloaded 'API Error: 529 Overloaded' ;;
+    turns)    echo '{"type":"result","subtype":"error_max_turns","is_error":true,"num_turns":11,"usage":{"output_tokens":1}}'; exit 1 ;;
+  esac
+fi
+echo '{"type":"result","subtype":"success","num_turns":3,"usage":{"output_tokens":5}}'
+echo '{}' > "$out"
+EOF
+# 신분증은 받을 때마다 다른 값이다 — 같은 것을 두 번 내면 실제로는 거부된다.
+cat > "$BIN/curl" <<'EOF'
+#!/bin/sh
+[ "$CREDIT" = notoken ] && exit 22
+echo x >> "$CALLS.jwt"
+echo "{\"value\":\"jwt$(wc -l < "$CALLS.jwt" | tr -d ' ')\"}"
+EOF
+chmod +x "$BIN/curl"
+CALLS="$TMP/calls"
+credit() { # credit <크레딧 상태> — 릴리스 둘을 판정하고 종료 코드를 낸다
+  seed v2.1.315 v2.1.316
+  rm -rf "$CALLS" "$CALLS.jwt" "$TMP/clogs"; : > "$CALLS"
+  CMD='' PATH="$BIN:$PATH" CREDIT="$1" CALLS="$CALLS" JUDGE_LOG_DIR="${CLOG-$TMP/clogs}" \
+    ANTHROPIC_FEDERATION_RULE_ID=fdrl_x ANTHROPIC_ORGANIZATION_ID=org CLAUDE_CODE_OAUTH_TOKEN=sub \
+    ACTIONS_ID_TOKEN_REQUEST_URL='http://x?a=1' ACTIONS_ID_TOKEN_REQUEST_TOKEN=t run
+}
+calls() { tr '\n' ',' < "$CALLS"; }
+chk "크레딧으로 성공"                    "$(credit ok)" "0"
+chk "호출마다 신분증을 새로 받는다"      "$(calls)" "credit jwt1,credit jwt2,"
+chk "전환 경고가 없다"                   "$(grep -c '구독으로 전환' "$TMP/out")" "0"
+for c in empty rejected badtoken cap; do
+  chk "$c — 구독으로 성공"               "$(credit "$c")" "0"
+  chk "$c — 한 번만 시도하고 남은 판정은 구독" "$(calls)" "credit jwt1,subscription rule=none,subscription rule=none,"
+  chk "$c — 전환을 한 번 경고"           "$(grep -c '::warning::API 크레딧을 쓸 수 없어 구독으로 전환한다 — .' "$TMP/out")" "1"
+done
+chk "전환 이유가 로그 파일로 남는다"     "$(find "$TMP/clogs" -name '*.credit.jsonl' | wc -l | tr -d ' ')" "1"
+chk "신분증을 못 받아도 구독으로 성공"   "$(credit notoken)" "0"
+chk "신분증을 못 받으면 크레딧 호출 없음" "$(calls)" "subscription rule=none,subscription rule=none,"
+for c in overload turns; do
+  chk "$c — 다른 실패는 그대로 실패"     "$(credit "$c")" "1"
+  chk "$c — 구독으로 다시 부르지 않는다" "$(calls)" "credit jwt1,credit jwt2,"
+done
+chk "로그 자리가 없어도 전환한다"        "$(CLOG='' credit empty)" "0"
+
 echo "── 조각 — 판정을 릴리스 하나로 잇는다 ──"
 # 조각 이름(`{버전}@{번호}`)은 build.py `_chunks` 가 낸다.
 JOIN="$TMP/join.sh"
