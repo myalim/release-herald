@@ -177,6 +177,7 @@ GENERAL="$TMP/general.json"
 jq '.releases[0].items = [("비정상 종료 수정쀍", "전체 화면 수정쀍", "푸시 수정쀍", "effort 수정쀍") | {kind: "fixed", impact: "user", weight: 1, ko: ., en: "x"}]' "$CACHE" > "$GENERAL"
 general_find() { ALIAS="$GENERAL" alias_find "$1"; }
 chk "  바꾸기 전의 일반 용어로도 찾는다" "$(general_find 크래시)$(general_find 전체화면)$(general_find push)$(general_find '노력 수준')" "비정상 종료 수정쀍 전체 화면 수정쀍 푸시 수정쀍 effort 수정쀍 "
+chk "  앞 낱말만으로도 찾는다"        "$(general_find 노력)" "effort 수정쀍 "
 chk "  다른 뜻이 있는 낱말은 안 잇는다" "$(general_find 충돌)" ""
 INTWORD="$(jq -r --arg v "$INT" '.releases[]|select(.version==$v)|.items[]|select(.impact=="internal")|.en' "$CACHE" | head -1)"
 chk "  internal 은 기본으로 안 찾는다" "$(code --find "$INTWORD" "$INT")" "1"

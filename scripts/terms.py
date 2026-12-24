@@ -27,7 +27,11 @@ from pathlib import Path
 TERMS_FILE = Path(__file__).resolve().parent.parent / "data/terms.json"
 
 # 받침이 있을 때와 없을 때의 조사. 음차는 받침이 같아 그대로 맞고(훅을 → hook 을), 달라지는 표기만 바꾼다.
-JOSA = (("이", "가"), ("을", "를"), ("은", "는"), ("과", "와"), ("으로", "로"))
+JOSA = (
+    ("이", "가"), ("을", "를"), ("은", "는"), ("이나", "나"), ("이라는", "라는"), ("이라고", "라고"), ("이라면", "라면"), ("이며", "며"), ("이면", "면"),
+    *((f"과{t}", f"와{t}") for t in ("", "의", "는", "도")),
+    *((f"으로{t}", f"로{t}") for t in ("", "는", "도", "만", "의", "부터")),
+)
 # 원문에 mode 도 있으면 `모드` 가 둘 중 무엇인지 앞말로 가른다 — mode 는 이름(plan · 읽기 전용 …) 뒤에 온다.
 # 이름이 올 수 없는 자리(문장 처음 · 조사 뒤)만 mod 로 본다. 틀리게 바꾸는 것보다 남겨 두는 편이 낫다.
 NOT_AFTER_NAME = re.compile(r"(?:^|[—,:(] ?|(?:에서|[이가을를은는의]) )$")
@@ -39,17 +43,20 @@ def _has_batchim(word: str) -> bool:
     return (ord(word[-1]) - ord("가")) % 28 > 0
 
 
-# 영어 표기는 조사와 띄어 쓴다(`push 를`). 한글로 바꾸면 붙여야 하므로 띄어 쓴 조사까지 함께 잡는다.
-# 다음 낱말의 첫 글자와 헷갈리지 않게 어절 전체가 조사나 `하다`·`되다` 활용일 때만 잡는다.
+# 띄어 쓴 어절 전체가 조사인 것. 다음 낱말의 첫 글자와 헷갈리지 않게 어절 끝까지 본다.
+JOSA_WORD = r"(?:이|가|을|를|은|는|의|도|이?나|이?며|이?라[는고면]|(?:에|에서|에게|까지|부터|보다|처럼|만|과|와|으?로)(?:는|도|만|의|부터)?)(?![가-힣])"
+# 영어 표기는 조사와 띄어 쓴다(`push 를`). 한글로 바꾸면 붙여야 하므로 띄어 쓴 조사와 `하다`·`되다` 활용까지 함께
+# 잡는다. `push 한 번` 의 `한` 은 수를 세는 말이다.
 SPACED_JOSA = (
-    r"(?: (?=(?:[이가을를은는과와의에도만]|으?로|에서|에게|까지|부터|보다|된|한|[하되](?:던|는|지|고|면|도록|기|려|어))(?![가-힣])))?"
+    rf"(?: (?={JOSA_WORD}|(?:[하되](?:던|는|지|고|면|며|거나|도록|기|려|려는|려고|려던|여|어)|[할함된될됨해돼]|했던?|됐던?"
+    r"|한(?! (?:번|개|대|명|줄|곳|건|쪽|가지|차례)))(?![가-힣])))?"
 )
 
 HADA = str.maketrans("하한할함합해했", "되된될됨됩돼됐")
 
 # 원문이 머리말로 표시한 표면을 요약은 `VS Code 에서` · `VSCode:` 로 풀어 적거나 빠뜨린다.
 VSCODE = "[VSCode] "
-VSCODE_LEAD = re.compile(r"^VS ?Code(?:: ?| ?(?:에서|의) | (?!(?:[이가을를은는과와에도용]|로|에서도|에도|에는)(?![가-힣])))")
+VSCODE_LEAD = re.compile(rf"^(?:\[VS ?Code\] ?|VS ?Code(?:: ?| ?(?:에서|의) | (?!{JOSA_WORD}|용(?![가-힣]))))")
 
 
 def _is_korean(word: str) -> bool:
@@ -62,7 +69,7 @@ def _pattern(text: str, stop: str, before: str = "", josa: str = "") -> re.Patte
     앞에 한글이 붙은 것은 다른 낱말이다(웹훅). 영어 표기는 명령·경로의 일부일 수 있어 기호가 이어지면 그대로 둔다.
     백틱 안은 사용자가 그대로 치는 문자열이라 통째로 먼저 걸러 낸다(그때 조사 묶음은 None 이다)."""
     if not _is_korean(text):
-        before, stop = before + r"(?<![/._\-])", stop + "|[/_-]"
+        before, stop = before + r"(?<![/._\-])", stop + r"|[/_-]|\.[A-Za-z]"
     return re.compile(rf"`[^`]*`|(?<![가-힣A-Za-z]){before}{re.escape(text)}(?!{stop}){josa}([가-힣]*)")
 
 
@@ -114,11 +121,12 @@ def normalize(ko: str, en: str) -> str:
     if en.startswith(VSCODE) and not ko.startswith(VSCODE):
         ko = VSCODE + VSCODE_LEAD.sub("", ko)
     has_mode = re.search(r"\bmodes?\b", en, re.I) is not None
-    for _, _, pattern, forms in _terms():
+    for term, _, pattern, forms in _terms():
         if not pattern.search(en):
             continue
         for ko_pattern, to, josa, verb, not_en in forms:
-            if not_en and not_en.search(en):
+            # 요약이 이미 용어를 바르게 적었으면 남은 애매한 말은 다른 뜻이다 — `키 충돌로 비정상 종료`.
+            if not_en and (not_en.search(en) or term in ko):
                 continue
 
             def swap(m: re.Match) -> str:
