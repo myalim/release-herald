@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.3](https://github.com/myalim/release-herald/compare/v0.3.2...v0.3.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* 요약의 일반 용어 표기를 용어표로 통일 ([#36](https://github.com/myalim/release-herald/issues/36)) ([b4dfb64](https://github.com/myalim/release-herald/commit/b4dfb64795e57f71a3601cfa89cab0e7a98b0af5))
+
 ## [0.3.2](https://github.com/myalim/release-herald/compare/v0.3.1...v0.3.2) (2026-12-20)
 
 
