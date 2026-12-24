@@ -24,9 +24,9 @@ on:
         options: [answers, all]
         default: answers
       auth:
-        description: 인증 시험 — 구독(subscription), API 키만(api), 잘못된 키 뒤 구독 전환(fallback)
+        description: 인증 시험 — 구독(subscription), API 키만(api), 워크로드 ID만(wif), 잘못된 키 뒤 구독 전환(fallback)
         type: choice
-        options: [subscription, api, fallback]
+        options: [subscription, api, wif, fallback]
         default: subscription
 
 # 저장소에 쓰지 않는다 — 시험이 데이터를 바꿀 길을 권한에서 막는다.
@@ -72,6 +72,10 @@ jobs:
 
   judge:
     needs: plan
+    # id-token 은 워크로드 ID 인증에 쓸 GitHub 신분증(OIDC 토큰)을 받는 권한이다. 저장소에는 쓰지 못한다.
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     # 367항목(조각 10개)이 로컬에서 32분 걸렸다(실측).
     timeout-minutes: 60
@@ -103,9 +107,13 @@ jobs:
       - name: Classify
         env:
           AUTH: ${{ inputs.auth }}
-          # api 에서는 구독 토큰을 싣지 않는다 — 성공하면 API 키로 실행된 것이 확실해진다.
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.auth != 'api' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          # api · wif 에서는 구독 토큰을 싣지 않는다 — 성공하면 그 인증으로 실행된 것이 확실해진다.
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ inputs.auth != 'api' && inputs.auth != 'wif' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           API_KEY: ${{ inputs.auth == 'api' && secrets.ANTHROPIC_API_KEY || '' }}
+          WIF_RULE: ${{ inputs.auth == 'wif' && secrets.ANTHROPIC_FEDERATION_RULE_ID || '' }}
+          WIF_ORG: ${{ inputs.auth == 'wif' && secrets.ANTHROPIC_ORGANIZATION_ID || '' }}
+          WIF_ACCOUNT: ${{ inputs.auth == 'wif' && secrets.ANTHROPIC_SERVICE_ACCOUNT_ID || '' }}
+          WIF_WORKSPACE: ${{ inputs.auth == 'wif' && secrets.ANTHROPIC_WORKSPACE_ID || '' }}
           VERSION: ${{ matrix.version }}
           RUN: ${{ matrix.run }}
           LOGS: ${{ github.workspace }}/trial/logs
@@ -132,6 +140,26 @@ jobs:
               rc=0
               ANTHROPIC_API_KEY="$key" classify api || rc=$?
               show api
+              exit "$rc"
+              ;;
+            wif)
+              [ -n "$WIF_RULE" ] && [ -n "$WIF_ORG" ] || { echo "::error::워크로드 ID 시크릿이 없다"; exit 1; }
+              # 신분증은 한 번만 교환할 수 있어 판정 호출이 하나인 버전만 시험한다. 여러 번이면 호출마다 새로 받아야 한다.
+              calls=$(find "trial/pending/$VERSION" -name '*.json' | wc -l)
+              [ "$calls" -eq 1 ] || { echo "::error::판정 호출이 하나인 버전만 시험할 수 있다 (지금 $calls)"; exit 1; }
+              jwt="$RUNNER_TEMP/anthropic-jwt"
+              curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+                "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er .value > "$jwt"
+              # 규칙과 어긋나면 거부 이유가 응답에 없어, 대조할 값만 남긴다. 토큰 자체는 찍지 않는다.
+              jq -Rrc 'split(".")[1] | gsub("-";"+") | gsub("_";"/") | . + "==="[0:((4 - (length % 4)) % 4)] | @base64d | fromjson
+                | {iss, aud, sub, ref, repository, repository_owner, repository_owner_id, event_name}' "$jwt"
+              export ANTHROPIC_FEDERATION_RULE_ID="$WIF_RULE" ANTHROPIC_ORGANIZATION_ID="$WIF_ORG" \
+                ANTHROPIC_IDENTITY_TOKEN_FILE="$jwt"
+              [ -z "$WIF_ACCOUNT" ] || export ANTHROPIC_SERVICE_ACCOUNT_ID="$WIF_ACCOUNT"
+              [ -z "$WIF_WORKSPACE" ] || export ANTHROPIC_WORKSPACE_ID="$WIF_WORKSPACE"
+              rc=0
+              classify wif || rc=$?
+              show wif
               exit "$rc"
               ;;
             fallback)
