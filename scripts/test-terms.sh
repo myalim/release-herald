@@ -62,6 +62,12 @@ jq '.releases[0].items = [("[VSCode] a", "[Claude Code on the web] a", "[Claude 
     | {kind: "fixed", impact: "user", weight: 1, ko: "수정", en: .}] | .releases |= .[:1]' "$HERE/../data/summaries.json" > "$C"
 scope() { GITHUB_OUTPUT="$TMP/gh2" python3 "$HERE/build.py" scope --summaries "$C" >/dev/null 2>&1; echo $?; }
 chk "머리말로 정해지는 것만 숨김"  "$(scope) $(jq -r '[.releases[0].items[].impact[:1]] | add' "$C")" "0 iiiiiiuuuu"
+INSIDE="$TMP/inside.json"
+jq '.releases[0].items = [("[VSCode] Fixed the integrated terminal", "[VSCode] Changed diffs from a terminal session", "[VSCode] Reverted `claude auth status`",
+    "[Claude Code on the web] Fixed Remote Control", "[Code Review] Fixed `/ultrareview`", "[VSCode] Fixed Remote Control in the panel")
+    | {kind: "fixed", impact: "user", weight: 1, ko: "수정", en: .}]' "$C" > "$INSIDE"
+python3 "$HERE/build.py" scope --summaries "$INSIDE" >/dev/null
+chk "터미널에서도 겪는 항목은 판정을 유지" "$(jq -r '[.releases[0].items[].impact[:1]] | add' "$INSIDE")" "uuuuui"
 chk "중요도는 그대로"              "$(jq -c '[.releases[0].items[].weight] | unique' "$C")" "[1]"
 chk "두 번째 실행은 바꿀 것이 없음" "$(scope) $(tr '\n' ' ' < "$TMP/gh2")" "0 hidden=6 hidden=0 "
 

@@ -344,6 +344,14 @@
       "tentative": true
     },
     {
+      "version": "v2.1.289",
+      "en": "[VSCode] Reverted a 2.1.288 change to `claude auth status` that may have made sign-outs more frequent",
+      "weight": 1,
+      "lane": "major",
+      "set": "tune",
+      "tentative": true
+    },
+    {
       "version": "v2.1.287",
       "en": "Added Claude Mods: plugins may now modify deeper behavior",
       "weight": 1,

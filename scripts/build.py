@@ -226,22 +226,29 @@ def _number_gap(asked: list, answered: list) -> str:
     return f"번호가 다름 ({' · '.join(said)})"
 
 
-# 원문의 머리말 → 그 변경을 겪는 데 필요한 환경. 별도의 환경 설정 없이 터미널에서 Claude Code 를 쓰는 사람은 겪지
-# 않으므로 `impact` 를 internal 로 정한다. 판정기에 맡기면 같은 머리말을 호출마다 통째로 숨기거나 보였다(`[VSCode]`
-# 157항목에서 숨긴 수가 시험마다 97 · 128 · 17). 터미널에서 시작하는 `[Cloud sessions]` · `[Remote Control]` 은 넣지 않는다.
+# 원문의 머리말 → (그 변경을 겪는 데 필요한 환경, 그래도 터미널에서 겪는 항목의 표현). 별도의 환경 설정 없이 터미널에서
+# Claude Code 를 쓰는 사람은 겪지 않으므로 `impact` 를 internal 로 정한다. 판정기에 맡기면 같은 머리말을 호출마다 통째로
+# 숨기거나 보였다(`[VSCode]` 157항목에서 숨긴 수가 시험마다 97 · 128 · 17). 뒤의 표현이 있으면 판정기의 답을 그대로 쓴다.
+# 터미널에서 시작하는 `[Cloud sessions]` · `[Remote Control]` 은 넣지 않는다.
 OUTSIDE_TERMINAL = {
-    "[VSCode]": "VS Code 확장",
-    "[Claude Code on the web]": "웹",
-    "[Claude Tag]": "Slack",
-    "[Code Review]": "GitHub",
-    "Self-hosted runner:": "자체 호스팅 러너",
-    "Gateway:": "게이트웨이",
+    "[VSCode]": ("VS Code 확장", r"integrated terminal|terminal (?:Claude Code )?session|`claude [a-z]"),
+    "[Claude Code on the web]": ("웹", r"Remote Control"),
+    "[Claude Tag]": ("Slack", None),
+    "[Code Review]": ("GitHub", r"/ultrareview"),
+    "Self-hosted runner:": ("자체 호스팅 러너", None),
+    "Gateway:": ("게이트웨이", None),
 }
+
+
+def _outside_terminal(en: str) -> bool:
+    return any(
+        en.startswith(prefix) and not (inside and re.search(inside, en)) for prefix, (_, inside) in OUTSIDE_TERMINAL.items()
+    )
 
 
 def _hide_outside_terminal(items: list) -> int:
     """터미널 밖의 항목을 internal 로 바꾸고 바꾼 수를 낸다. `impact` 가 없는 항목은 계약 검증이 짚게 둔다."""
-    hit = [i for i in items if i.get("impact") == "user" and i["en"].startswith(tuple(OUTSIDE_TERMINAL))]
+    hit = [i for i in items if i.get("impact") == "user" and _outside_terminal(i["en"])]
     for i in hit:
         i["impact"] = "internal"
     return len(hit)
