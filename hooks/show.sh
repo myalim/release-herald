@@ -14,7 +14,7 @@ set -u
 CACHE="${RELEASE_HERALD_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/release-herald/summaries.json}"
 STATE="${RELEASE_HERALD_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/release-herald/notified}"
 FALLBACK="${0%/*}/../data/summaries.json"
-# 공식 용어의 한글 표기 — 요약은 `hook` 으로 적으므로 `훅` 으로 찾는 사람을 여기서 잇는다.
+# 용어의 다른 표기 — 요약은 `hook` 으로 적으므로 `훅` 으로 찾는 사람을 여기서 잇는다.
 TERMS="${0%/*}/../data/terms.json"
 # 목록 모드가 보이는 릴리스 수 — --help 문구와 test-show.sh 가 같은 값을 적는다.
 LIST_MAX=10

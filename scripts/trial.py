@@ -107,7 +107,8 @@ def prepare(versions: list, scope: str, answers: list, sources: list, out_dir: P
 def _asked(version_dir: Path) -> dict:
     """나눠 쓴 조각을 판정 루프가 잇는 순서(파일 이름)대로 다시 이어 무엇을 물었는지 되살린다."""
     parts = [_load(f) for f in sorted(version_dir.glob("*.json"))]
-    return dict(parts[0], items=[i for p in parts for i in p["items"]])
+    # `terms` 는 판정기에게만 주는 안내다 — 남기면 요약 데이터에 없는 필드라 형식 검증이 판정을 거부한다.
+    return {**{k: v for k, v in parts[0].items() if k != "terms"}, "items": [i for p in parts for i in p["items"]]}
 
 
 def _read_run(asked: dict, judged_file: Path) -> tuple:
@@ -181,7 +182,7 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
             if fixed != i["ko"]:
                 korean.append([v, str(n), _cell(i["ko"]), _cell(fixed)])
     if korean:
-        detail += ["## 원문 표기와 다른 공식 용어", "", *_table(["버전", "회차", "판정기가 쓴 요약", "맞춘 표기"], korean)]
+        detail += ["## 용어표와 다른 표기", "", *_table(["버전", "회차", "판정기가 쓴 요약", "맞춘 표기"], korean)]
 
     changed, compared, wavering, new = [], 0, 0, []
     for v, rel in asked.items():
@@ -222,7 +223,7 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
             parts.append(f"{never}개는 {every}틀림")
         lines.append(" · ".join(parts))
     if termed:
-        lines.append(f"- 공식 용어가 나오는 요약 {termed}개 중 **{len(korean)}개**를 원문 표기와 다르게 적음")
+        lines.append(f"- 용어표의 용어가 나오는 요약 {termed}개 중 **{len(korean)}개**를 표와 다르게 적음")
     lines += ["", *detail]
     return "\n".join(lines), len(failures)
 

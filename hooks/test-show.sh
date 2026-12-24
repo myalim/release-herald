@@ -173,6 +173,11 @@ chk "  조사를 붙여도, 에이전트로도"     "$(alias_find 훅부터)$(al
 chk "  가운뎃점으로 이은 낱말은 둘 다"  "$(alias_find '훅·스킬')$(alias_find '훅·수정쀍')" "hook 수정쀍 "
 chk "  흔한 낱말은 표기의 일부여도 안 잇는다" "$(jq '.releases[0].items[0].ko = "transcript 수정쀍"' "$ALIAS" > "$TMP/alias2.json"; ALIAS="$TMP/alias2.json" alias_find 대화)" ""
 chk "  모드는 mod 만 잇고 model 은 아니다" "$(alias_find 모드)" "mod 수정쀍 "
+GENERAL="$TMP/general.json"
+jq '.releases[0].items = [("비정상 종료 수정쀍", "전체 화면 수정쀍", "푸시 수정쀍", "effort 수정쀍") | {kind: "fixed", impact: "user", weight: 1, ko: ., en: "x"}]' "$CACHE" > "$GENERAL"
+general_find() { ALIAS="$GENERAL" alias_find "$1"; }
+chk "  바꾸기 전의 일반 용어로도 찾는다" "$(general_find 크래시)$(general_find 전체화면)$(general_find push)$(general_find '노력 수준')" "비정상 종료 수정쀍 전체 화면 수정쀍 푸시 수정쀍 effort 수정쀍 "
+chk "  다른 뜻이 있는 낱말은 안 잇는다" "$(general_find 충돌)" ""
 INTWORD="$(jq -r --arg v "$INT" '.releases[]|select(.version==$v)|.items[]|select(.impact=="internal")|.en' "$CACHE" | head -1)"
 chk "  internal 은 기본으로 안 찾는다" "$(code --find "$INTWORD" "$INT")" "1"
 chk "  --all 이면 찾는다"            "$(run --all --find "$INTWORD" "$INT" | grep -c ' · 내부\]')" "1"

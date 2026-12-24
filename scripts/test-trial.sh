@@ -71,6 +71,7 @@ chk "정답이 든 조각만"                   "$(prepare --versions answers)$(
 chk "버전 전체"                          "$(prepare --versions 'v9.0.2' --scope all)$(files)" "0./v9.0.2/v9.0.2@001.json ./v9.0.2/v9.0.2@002.json ./v9.0.2/v9.0.2@003.json "
 chk "정답 없는 새 버전은 전체 · v 생략 · 쉼표" "$(prepare --versions '9.0.3,9.0.1')$(files)" "0./v9.0.1/v9.0.1.json ./v9.0.3/v9.0.3.json "
 chk "입력에 기존 판정이 없음"            "$(jq -c '[.items[] | keys[]] | unique' "$TMP/pending/v9.0.1/v9.0.1.json")" '["en","kind","n"]'
+chk "용어 표기를 함께 줌"                "$(jq -c '.terms' "$TMP/pending/v9.0.1/v9.0.1.json")" '{}'
 chk "없는 버전은 거부"                   "$(prepare --versions v1.2.3)$(has '없는 버전')" "21"
 chk "경로가 되는 버전은 거부"            "$(prepare --versions 'v/../x')$(has '버전 형식이 아님')" "21"
 chk "빈 목록은 거부"                     "$(prepare --versions ' ')" "2"
@@ -113,7 +114,7 @@ prepare --versions v9.0.1 --scope all >/dev/null
 rm -rf "$TMP/judged"; KO='훅 수정' judge 1
 jq '.items[0].ko = "hook 수정"' "$TMP/judged/run-1/v9.0.1.json" > "$TMP/x" && mv "$TMP/x" "$TMP/judged/run-1/v9.0.1.json"
 report 1 >/dev/null
-chk "원문 표기와 다른 수를 맨 위에"      "$(has '공식 용어가 나오는 요약 3개 중 **2개**를 원문 표기와 다르게 적음')" "1"
+chk "원문 표기와 다른 수를 맨 위에"      "$(has '용어표의 용어가 나오는 요약 3개 중 **2개**를 표와 다르게 적음')" "1"
 chk "한글로 적은 요약과 맞춘 표기"       "$(has '| v9.0.1 | 1 | 훅 수정 | hook 수정 |')" "2"
 
 echo
