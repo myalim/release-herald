@@ -1,13 +1,13 @@
 """요약(`ko`)의 용어를 용어표의 표기로 맞춘다 — 공식 용어는 영어로 되돌리고 일반 용어는 정한 한글로 통일한다.
 
-용어표는 data/terms.json 이고 조회(hooks/show.sh)도 같은 표로 한글 검색어를 영어 표기와 잇는다.
+용어표는 data/terms.json 이고 조회(hooks/show.sh)도 같은 표로 바꾸기 전의 표기를 요약의 표기와 잇는다.
 
   term  요약에 쓸 표기
   name  판정기에게 알려 줄 원문 이름. 없으면 term 이 곧 원문 이름이다(공식 용어)
   verb  true 면 뒤에 붙은 `하다` 를 `되다` 로 바꾼다 — `크래시할 때` 는 `비정상 종료될 때` 다
   en    원문에서 그 용어를 알아보는 정규식. 원문에 없으면 바꾸지 않는다 — `압축` 은 compaction 이기도 하고
         gzip 이기도 해서 한글만 보고는 가를 수 없다
-  ko    바꿀 한글 표기. term 이 영어면 첫 표기는 term 과 받침이 같은 것을 둔다(조사를 고르는 기준이다). 조건이 있으면 객체로 적는다
+  ko    바꿀 표기. term 이 영어면 첫 표기는 term 과 받침이 같은 것을 둔다(조사를 고르는 기준이다). 조건이 있으면 객체로 적는다
           to          term 대신 쓸 말 — `크래시가 나던` 은 `비정상 종료되던` 이 된다
           not_after   이 말이 앞에 오면 바꾸지 않는다 — `git push` 는 명령 이름이다
           not_before  이 말이 뒤에 오면 바꾸지 않는다 — `압축된 대화` 처럼 동작을 풀어 쓴 말은 기능 이름이 아니다
@@ -54,9 +54,10 @@ SPACED_JOSA = (
 
 HADA = str.maketrans("하한할함합해했", "되된될됨됩돼됐")
 
-# 원문이 머리말로 표시한 표면을 요약은 `VS Code 에서` · `VSCode:` 로 풀어 적거나 빠뜨린다.
+# 원문이 머리말로 표시한 표면을 요약은 `VS Code 에서` · `VSCode:` 로 풀어 적거나 빠뜨린다. `VS Code 1.103` 은 버전의
+# 이름이라 남긴다.
 VSCODE = "[VSCode] "
-VSCODE_LEAD = re.compile(rf"^(?:\[VS ?Code\] ?|VS ?Code(?:: ?| ?(?:에서|의) | (?!{JOSA_WORD}|용(?![가-힣]))))")
+VSCODE_LEAD = re.compile(rf"^(?:\[VS ?Code\] ?|VS ?Code(?:: ?| ?(?:에서|의) | (?!{JOSA_WORD}|용(?![가-힣])|\d)))")
 
 
 def _is_korean(word: str) -> bool:

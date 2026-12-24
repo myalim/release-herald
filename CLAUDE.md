@@ -11,7 +11,7 @@ Claude Code 새 릴리스의 한국어 요약을 세션 시작 시 표시하고 
 | `prompts/` | 판정 기준 — 화면 표시 여부(`classify.md`), 영역 분류(`area.md`) |
 | `schema/` | 요약 데이터 형식(`summaries.schema.json`) |
 | `data/summaries.json` | 생성된 요약 데이터 (CI 봇 커밋 전용, 직접 수정 금지) |
-| `data/terms.json` | 용어표(공식 용어 · 일반 용어) — 요약의 표기 통일(`scripts/terms.py`)과 한글 검색(`hooks/show.sh`)이 함께 사용 |
+| `data/terms.json` | 용어표(공식 용어 · 일반 용어) — 요약의 표기 통일(`scripts/terms.py`)과 바꾸기 전의 표기로 하는 검색(`hooks/show.sh`)이 함께 사용 |
 | `data/answers.json` | 판정 시험의 정답 목록 (값의 뜻은 `scripts/trial.py`) |
 | `.github/workflows/` | 요약 갱신(3시간 주기), 판정 시험(수동 실행), 릴리스 PR 생성 |
 | `.claude-plugin/`, `skills/` | 플러그인·마켓플레이스 매니페스트, 조회 스킬 |

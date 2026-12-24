@@ -149,7 +149,7 @@ def judge_input(release: dict) -> dict:
 def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None) -> int:
     """summaries.json 에 없는 릴리스만 추려 낸다.
 
-    무엇을 넘기는지는 `judge_input` 이 갖는다. `out` 은 merge 가 원문을 가져오는 자리이고 판정기는 읽지 않는다.
+    무엇을 넘기는지는 `judge_input` 이, 함께 주는 용어 표기는 `_chunks` 가 갖는다. `out` 은 merge 가 원문을 가져오는 자리이고 판정기는 읽지 않는다.
     """
     ext = json.loads(extracted.read_text(encoding="utf-8"))
     known = set()

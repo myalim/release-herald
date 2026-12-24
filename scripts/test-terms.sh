@@ -53,16 +53,20 @@ chk "긴 표기를 먼저"               "$(norm '셀프호스티드 러너와 �
 chk "배경색은 그대로"              "$(norm '배경 작업과 배경색' 'a background task')" '백그라운드 작업과 배경색'
 chk "렌더러는 그대로"              "$(norm '렌더러가 다시 렌더하던' 'the renderer rendering twice')" '렌더러가 다시 렌더링하던'
 chk "mode 이름의 표기"             "$(norm '플랜 모드와 자동 모드' 'plan mode and auto mode')" 'plan 모드와 auto 모드'
+chk "  영어로 적은 것도"           "$(norm 'plan mode 에서 Auto mode 로' 'plan mode and auto mode')" 'plan 모드에서 auto 모드로'
+chk "줄여 적은 표기"               "$(norm '화면 낭독 모드와 스크린리더의 노력 선택기' 'screen reader effort')" '스크린 리더 모드와 스크린 리더의 effort 선택기'
 
 chk "겹조사와 활용형도 붙임"       "$(norm 'runner 에는, push 할 때, teammate 와의, push 했던' 'a teammate runner push')" '러너에는, 푸시할 때, 팀원과의, 푸시했던'
 chk "수를 세는 한은 그대로"        "$(norm 'push 한 번으로 push 한 커밋' 'push')" '푸시 한 번으로 푸시한 커밋'
 chk "붙여 쓴 겹조사도 받침에 맞춤" "$(norm '팀메이트나 팀메이트라는 팀메이트와의 팀메이트로도' 'teammate')" '팀원이나 팀원이라는 팀원과의 팀원으로도'
 chk "용어를 이미 적었으면 충돌은 다른 뜻" "$(norm '키 충돌로 크래시' 'crash when keybindings are the same')" '키 충돌로 비정상 종료'
+chk "stack trace 는 race 가 아님"  "$(norm 'hook 이 충돌하던 문제' 'a hook crash with a stack trace')" 'hook 이 비정상 종료되던 문제'
 chk "파일 이름은 그대로"           "$(norm 'runner.sh 와 symlink.txt' 'the runner symlink')" 'runner.sh 와 symlink.txt'
 chk "머지않아는 그대로"            "$(norm '머지않아 머지' 'merge')" '머지않아 병합'
 
 echo "── [VSCode] 머리말 ──"
 chk "조사가 이어지면 VS Code 를 남김" "$(norm 'VS Code 에서의 속도 개선' '[VSCode] x')/$(norm 'VS Code 와의 연결' '[VSCode] x')" '[VSCode] VS Code 에서의 속도 개선/[VSCode] VS Code 와의 연결'
+chk "버전 앞의 VS Code 는 남김"    "$(norm 'VS Code 1.103 에서 멈추던 문제' '[VSCode] x')" '[VSCode] VS Code 1.103 에서 멈추던 문제'
 chk "다르게 띄어 쓴 머리말도 하나로" "$(norm '[VS Code] 속도' '[VSCode] x')/$(norm '[VSCode]속도' '[VSCode] x')" '[VSCode] 속도/[VSCode] 속도'
 chk "풀어 쓴 머리말을 바꿈"        "$(norm 'VS Code 에서 멈추던 문제 수정' '[VSCode] Fixed a hang')" '[VSCode] 멈추던 문제 수정'
 chk "콜론 머리말을 바꿈"           "$(norm 'VSCode: 속도 개선' '[VSCode] Faster')" '[VSCode] 속도 개선'
