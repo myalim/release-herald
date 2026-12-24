@@ -99,6 +99,12 @@ SRC_EN="$(jq -r '[.releases[0].items[].en] | join(",")' "$N/pending.json")"
 num . >/dev/null
 chk "원문과 종류는 입력에서 옴"         "$(merged .en)|$(merged .kind)" "$SRC_EN|fixed,added,other"
 chk "번호는 데이터에 남지 않음"         "$(jq -c '.releases[0].items[0] | keys' "$N/summaries.json")" '["en","impact","kind","ko","weight"]'
+cp "$N/pending.json" "$N/orig-pending.json"
+jq '.releases[0].items[0].en |= "[VSCode] " + . | .releases[0].items[1].en |= "[Remote Control] " + .' "$N/orig-pending.json" > "$N/pending.json"
+num . >/dev/null
+chk "터미널 밖의 머리말은 판정과 무관하게 숨김" "$(merged '"\(.impact)\(.weight)"')" 'internal1,user2,internal3'
+refused "머리말이 있어도 빠진 표시 여부는 거부" 'del(.items[0].impact)'         '계약 위반'
+cp "$N/orig-pending.json" "$N/pending.json"
 num '.items |= reverse' >/dev/null
 # shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
 chk "순서를 바꿔 답해도 제자리"         "$(merged .ko)" '`--alpha` 수정,`--beta` 추가,나머지'

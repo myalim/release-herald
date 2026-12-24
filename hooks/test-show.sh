@@ -151,8 +151,8 @@ chk "그 밖의 변경도 빠짐없이"             "$(run 260 | grep -c '^   ·
 chk "중요도 코드를 드러내지 않는다"       "$(run --all 260 | grep -c '\[w[0-9]')" "0"
 
 echo "── impact 경계 ──"
-chk "internal 은 기본으로 안 보인다" "$(run "$INT" | grep -c '^  내부 변경')" "0"
-chk "--all 이면 보인다"              "$(run --all "$INT" | grep -c '^  내부 변경')" "1"
+chk "internal 은 기본으로 안 보인다" "$(run "$INT" | grep -c '^  알림에서 제외된 변경')" "0"
+chk "--all 이면 보인다"              "$(run --all "$INT" | grep -c '^  알림에서 제외된 변경')" "1"
 
 echo "── 찾기 ──"
 RC="v2.1.268"   # "Remote Control 세션 이름" 으로 찾혀야 하는 항목이 있는 릴리스 (이 기능을 만든 실제 사례)
@@ -181,7 +181,7 @@ chk "  앞 낱말만으로도 찾는다"        "$(general_find 노력)" "effort
 chk "  다른 뜻이 있는 낱말은 안 잇는다" "$(general_find 충돌)" ""
 INTWORD="$(jq -r --arg v "$INT" '.releases[]|select(.version==$v)|.items[]|select(.impact=="internal")|.en' "$CACHE" | head -1)"
 chk "  internal 은 기본으로 안 찾는다" "$(code --find "$INTWORD" "$INT")" "1"
-chk "  --all 이면 찾는다"            "$(run --all --find "$INTWORD" "$INT" | grep -c ' · 내부\]')" "1"
+chk "  --all 이면 찾는다"            "$(run --all --find "$INTWORD" "$INT" | grep -c ' · 알림 제외\]')" "1"
 
 echo "── 영역 ──"
 HOOKS_N="$(jq '[.releases[] | select(.version | ltrimstr("v2.1.") | tonumber | . >= 270 and . <= 275) | .items[] | select(.impact=="user" and .area==["hooks"])] | length' "$CACHE")"

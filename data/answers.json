@@ -23,14 +23,6 @@
     },
     {
       "version": "v2.1.346",
-      "en": "[VSCode] Changed a turn that a window reload interrupts to go on in the mode you sent it in, instead of in Manual",
-      "weight": 1,
-      "lane": "major",
-      "set": "tune",
-      "tentative": true
-    },
-    {
-      "version": "v2.1.346",
       "en": "Changed `claude plugin validate` to report files in a plugin's `bin/` folder as a note, not a warning, so `--strict` no longer fails on them",
       "weight": 3,
       "lane": "none",

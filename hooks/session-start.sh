@@ -165,11 +165,11 @@ RESULT=$(jq -r --arg last "$LAST" --arg running "$RUNNING" --argjson fresh "$FRE
                | "\n## \(.version) (\(.date)) \(.url)\n"
                  # 빈 블록으로 두면 "볼 것이 없다" 와 "데이터가 없다" 가 구분되지 않는다.
                  # 두 빈 경우도 서로 다른 사실이라 나눈다 — 원문에 항목이 없던 릴리스가
-                 # 실제로 있어서(스키마가 그 분포를 갖는다), "내부 변경뿐" 이라 단정하면
+                 # 실제로 있어서(스키마가 그 분포를 갖는다), "제외된 변경뿐" 이라 단정하면
                  # Claude 가 없는 사실을 말하게 된다.
                  + (if ($lines | length) > 0 then ($lines | join("\n"))
                     elif (.items | length) == 0 then "- (원문에 항목 없음)"
-                    else "- (사용자 체감 변경 없음 — 내부 변경뿐)" end)
+                    else "- (표시할 변경 없음 — 알림에서 제외된 변경뿐)" end)
              ] | join("\n"))
         ) as $ctx
 
