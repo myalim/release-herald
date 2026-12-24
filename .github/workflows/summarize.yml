@@ -184,7 +184,7 @@ jobs:
         if: >-
           steps.classify.outcome == 'failure' || steps.terms.outcome == 'failure' || steps.area.outcome == 'failure' || (steps.merge.outputs.rejected != '' && steps.merge.outputs.rejected != '0') || (steps.attach.outputs.missing != '' && steps.attach.outputs.missing != '0')
         run: |
-          echo "판정이나 용어 통일이 실패했거나 거부된 릴리스·영역을 못 붙인 릴리스가 있다 — 위 Classify·Merge·Normalize terms·Tag areas·Attach areas 단계 로그를 볼 것" >&2
+          echo "판정이나 머리말 · 용어 맞춤이 실패했거나 거부된 릴리스·영역을 못 붙인 릴리스가 있다 — 위 Classify·Merge·Normalize terms·Tag areas·Attach areas 단계 로그를 볼 것" >&2
           exit 1
 
       - name: Upload judge logs

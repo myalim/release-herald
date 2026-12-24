@@ -232,7 +232,7 @@ def _number_gap(asked: list, answered: list) -> str:
 # 터미널에서 시작하는 `[Cloud sessions]` · `[Remote Control]` 은 넣지 않는다.
 OUTSIDE_TERMINAL = {
     "[VSCode]": ("VS Code 확장", r"integrated terminal|terminal (?:Claude Code )?session|`claude [a-z]"),
-    "[Claude Code on the web]": ("웹", r"Remote Control"),
+    "[Claude Code on the web]": ("웹", r"Remote Control|in a terminal"),
     "[Claude Tag]": ("Slack", None),
     "[Code Review]": ("GitHub", r"/ultrareview"),
     "Self-hosted runner:": ("자체 호스팅 러너", None),

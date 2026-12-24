@@ -42,7 +42,7 @@ Claude Code 새 릴리스의 한국어 요약을 세션 시작 시 표시하고 
 - bash 3.2 의 `set -u` 에서 빈 배열은 `${arr[@]+"${arr[@]}"}` 형태로 전개
 - 훅의 모든 실패는 출력 없이 종료 — 생성 측 장애는 감시 job 이 이슈로 보고
 - `summaries.json` 형식은 `schema/`, 최신순 정렬은 `build.py` 검증이 보장 — 훅은 버전 비교가 아닌 배열 위치로 알림 대상 판정
-- 화면 표시 기준은 `prompts/classify.md` 소관 — 판정 오류는 데이터보다 기준을 먼저 수정
+- 화면 표시 기준은 `prompts/classify.md` 소관 — 판정 오류는 데이터보다 기준을 먼저 수정. 원문 머리말로 정해지는 숨김은 `scripts/build.py` 의 `OUTSIDE_TERMINAL` 소관
 
 ## 주석 규칙
 

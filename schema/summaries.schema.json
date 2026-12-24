@@ -64,7 +64,7 @@
         },
         "impact": {
           "enum": ["user", "internal"],
-          "description": "사용자 화면에 띄울지 가르는 판단. kind 로 대신할 수 없다 — 한 접두어 안에 보안 수정과 특정 환경 한정 버그가 함께 들어 있다. 판정 기준은 prompts/classify.md 가 갖는다."
+          "description": "사용자 화면에 띄울지 가르는 판단. kind 로 대신할 수 없다 — 한 접두어 안에 보안 수정과 특정 환경 한정 버그가 함께 들어 있다. 판정 기준은 prompts/classify.md 가 갖고, 원문 머리말로 정해지는 숨김은 scripts/build.py 의 OUTSIDE_TERMINAL 이 갖는다."
         },
         "weight": {
           "type": "integer",
