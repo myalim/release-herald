@@ -9,6 +9,7 @@ LLM 이 번호별 값으로 답한다. 원문은 LLM 을 거치지 않고 이 �
   extract   atom → 중간 JSON (version·date·url·items[kind,en])
   pending   아직 판정되지 않은 릴리스만 추린다 · --split-dir 에 LLM 입력을 나눠 쓴다
   merge     판정 결과를 summaries.json 에 병합한다 (LLM 출력 검사 포함)
+  scope     터미널 밖에서만 겪는 변경을 화면에서 숨긴다 (모든 릴리스 · 모델을 부르지 않는다)
   terms     요약의 공식 용어를 원문 표기로 맞춘다 (모든 릴리스 · 모델을 부르지 않는다)
   validate  summaries.json 이 스키마를 만족하나
 """
@@ -225,6 +226,34 @@ def _number_gap(asked: list, answered: list) -> str:
     return f"번호가 다름 ({' · '.join(said)})"
 
 
+# 원문의 머리말 → (그 변경을 겪는 데 필요한 환경, 그래도 터미널에서 겪는 항목의 표현). 별도의 환경 설정 없이 터미널에서
+# Claude Code 를 쓰는 사람은 겪지 않으므로 `impact` 를 internal 로 정한다. 판정기에 맡기면 같은 머리말을 호출마다 통째로
+# 숨기거나 보였다(`[VSCode]` 157항목에서 숨긴 수가 시험마다 97 · 128 · 17). 뒤의 표현이 있으면 판정기의 답을 그대로 쓴다.
+# 터미널에서 시작하는 `[Cloud sessions]` · `[Remote Control]` 은 넣지 않는다.
+OUTSIDE_TERMINAL = {
+    "[VSCode]": ("VS Code 확장", r"integrated terminal|terminal (?:Claude Code )?session|`claude [a-z]"),
+    "[Claude Code on the web]": ("웹", r"Remote Control|in a terminal"),
+    "[Claude Tag]": ("Slack", None),
+    "[Code Review]": ("GitHub", r"/ultrareview"),
+    "Self-hosted runner:": ("자체 호스팅 러너", None),
+    "Gateway:": ("게이트웨이", None),
+}
+
+
+def _outside_terminal(en: str) -> bool:
+    return any(
+        en.startswith(prefix) and not (inside and re.search(inside, en)) for prefix, (_, inside) in OUTSIDE_TERMINAL.items()
+    )
+
+
+def _hide_outside_terminal(items: list) -> int:
+    """터미널 밖의 항목을 internal 로 바꾸고 바꾼 수를 낸다. `impact` 가 없는 항목은 계약 검증이 짚게 둔다."""
+    hit = [i for i in items if i.get("impact") == "user" and _outside_terminal(i["en"])]
+    for i in hit:
+        i["impact"] = "internal"
+    return len(hit)
+
+
 def read_judged(asked: dict, judged_file: Path) -> tuple:
     """판정 파일을 읽어 물은 원문에 붙인다. (완성된 릴리스, 못 받는 사유) — 둘 중 하나만 있다.
 
@@ -247,6 +276,7 @@ def read_judged(asked: dict, judged_file: Path) -> tuple:
         {"kind": a["kind"], **{k: judged[a["n"]][k] for k in ("impact", "weight", "ko") if k in judged[a["n"]]}, "en": a["en"]}
         for a in asked["items"]
     ])
+    _hide_outside_terminal(release["items"])
     # 계약 위반도 릴리스 단위로 거른다 — 합친 전체를 한 번에 검증하면 한 릴리스의 80자를 넘은
     # ko 하나로 그 실행의 나머지 릴리스까지 함께 막힌다. 뒤바뀜 검사는 ko 의 형태를 믿고 읽으므로 이 뒤다.
     broken = _release_errors(release)
@@ -430,6 +460,18 @@ def _attach_area(release: dict, area_file: Path) -> str:
         return f"영역이 계약 위반 — {_summarize(broken)}"
     release["items"] = candidate["items"]
     return ""
+
+
+def hide_outside_terminal(summaries: Path) -> int:
+    """모든 릴리스에 `OUTSIDE_TERMINAL` 을 적용하고 바꾼 항목 수를 낸다. 바뀐 것이 없으면 파일도 쓰지 않는다.
+
+    새 판정은 `read_judged` 가 이미 맞춘다. 매번 전부 보는 것은 표에 머리말을 더하면 예전 요약도 함께 맞추려는 것이다.
+    """
+    data = json.loads(summaries.read_text(encoding="utf-8"))
+    hidden = sum(_hide_outside_terminal(r["items"]) for r in data["releases"])
+    if hidden:
+        _write_json_atomic(summaries, data)
+    return hidden
 
 
 def normalize_terms(summaries: Path) -> tuple:
@@ -623,6 +665,9 @@ def main() -> int:
     at.add_argument("--areas-dir", type=Path, default=ROOT / "data/areas")
     at.add_argument("--summaries", type=Path, default=ROOT / "data/summaries.json")
 
+    sc = sub.add_parser("scope", help="터미널 밖에서만 겪는 변경을 화면에서 숨긴다")
+    sc.add_argument("--summaries", type=Path, default=ROOT / "data/summaries.json")
+
     tm = sub.add_parser("terms", help="요약의 공식 용어를 원문 표기로 맞춘다")
     tm.add_argument("--summaries", type=Path, default=ROOT / "data/summaries.json")
 
@@ -672,6 +717,15 @@ def main() -> int:
             with open(gh, "a", encoding="utf-8") as f:
                 f.write(f"rejected={len(errs)}\n")
                 f.write(f"merged={', '.join(merged)}\n")
+        return 0
+
+    if args.cmd == "scope":
+        hidden = hide_outside_terminal(args.summaries)
+        print(f"✓ {args.summaries.name} — 숨김으로 바꾼 항목 {hidden}")
+        gh = os.environ.get("GITHUB_OUTPUT")
+        if gh:
+            with open(gh, "a", encoding="utf-8") as f:
+                f.write(f"hidden={hidden}\n")
         return 0
 
     if args.cmd == "area-pending":
