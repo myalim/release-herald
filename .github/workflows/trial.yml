@@ -23,11 +23,6 @@ on:
         type: choice
         options: [answers, all]
         default: answers
-      auth:
-        description: 인증 — 크레딧 우선(credit), 규칙이 거부되는 크레딧(rejected)
-        type: choice
-        options: [credit, rejected]
-        default: credit
 
 # 저장소에 쓰지 않는다 — 시험이 데이터를 바꿀 길을 권한에서 막는다.
 permissions:
@@ -72,9 +67,6 @@ jobs:
 
   judge:
     needs: plan
-    permissions:
-      contents: read
-      id-token: write
     runs-on: ubuntu-latest
     # 367항목(조각 10개)이 로컬에서 32분 걸렸다(실측).
     timeout-minutes: 60
@@ -106,10 +98,6 @@ jobs:
       - name: Classify
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          ANTHROPIC_FEDERATION_RULE_ID: ${{ inputs.auth == 'rejected' && 'fdrl_01AAAAAAAAAAAAAAAAAAAAAA' || secrets.ANTHROPIC_FEDERATION_RULE_ID }}
-          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
-          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
-          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
           VERSION: ${{ matrix.version }}
           RUN: ${{ matrix.run }}
           JUDGE_LOG_DIR: ${{ github.workspace }}/trial/logs
