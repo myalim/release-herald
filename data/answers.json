@@ -23,14 +23,6 @@
     },
     {
       "version": "v2.1.346",
-      "en": "[VSCode] Changed a turn that a window reload interrupts to go on in the mode you sent it in, instead of in Manual",
-      "weight": 1,
-      "lane": "major",
-      "set": "tune",
-      "tentative": true
-    },
-    {
-      "version": "v2.1.346",
       "en": "Changed `claude plugin validate` to report files in a plugin's `bin/` folder as a note, not a warning, so `--strict` no longer fails on them",
       "weight": 3,
       "lane": "none",
@@ -346,14 +338,6 @@
     {
       "version": "v2.1.293",
       "en": "Reverted the 2.1.290 fix for cloud sessions staying asleep after a container restart lost a pending `/loop` wakeup or scheduled task; Claude is no longer told, and the session stays asleep",
-      "weight": 1,
-      "lane": "major",
-      "set": "tune",
-      "tentative": true
-    },
-    {
-      "version": "v2.1.289",
-      "en": "[VSCode] Reverted a 2.1.288 change to `claude auth status` that may have made sign-outs more frequent",
       "weight": 1,
       "lane": "major",
       "set": "tune",

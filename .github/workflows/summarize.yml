@@ -106,22 +106,24 @@ jobs:
           python3 scripts/build.py merge --judged-dir data/judged
           python3 scripts/build.py validate data/summaries.json
 
-      # 판정할 것이 없어도 실행한다 — 용어표가 바뀌면 예전 요약도 여기서 맞춘다. 모델을 부르지 않아 사용량이 없다.
+      # 판정할 것이 없어도 실행한다 — 용어표나 숨길 머리말이 바뀌면 예전 요약도 여기서 맞춘다. 모델을 부르지 않아 사용량이 없다.
       # 실패해도 멈추지 않는다 — 표기 때문에 위에서 병합한 판정분을 버리지 않고, 마지막 게이트가 outcome 을 본다.
       - name: Normalize terms
         id: terms
         continue-on-error: true
-        run: python3 scripts/build.py terms
+        run: |
+          python3 scripts/build.py scope
+          python3 scripts/build.py terms
 
       # **판정 결과는 영역 단계 앞에서 커밋한다** — 한 커밋으로 묶으면 영역 단계가 실패하거나 job 이
       # 시간 제한에 걸릴 때 이미 병합한 판정분까지 함께 버려지고, 다음 실행이 같은 릴리스를 다시 판정한다.
       # 커밋을 나누면 영역 단계가 잃을 수 있는 것은 자기 몫(다음 실행이 다시 묻는다)뿐이다.
       - name: Commit summaries
-        if: steps.pending.outputs.count != '0' || (steps.terms.outcome == 'success' && steps.terms.outputs.changed != '0')
+        if: steps.pending.outputs.count != '0' || (steps.terms.outcome == 'success' && (steps.terms.outputs.changed != '0' || steps.terms.outputs.hidden != '0'))
         env:
           SUBJECT: >-
             ${{ steps.merge.outputs.merged && format('chore: update release summaries ({0})', steps.merge.outputs.merged)
-            || 'chore: normalize release terms' }}
+            || 'chore: normalize release summaries' }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

@@ -55,6 +55,16 @@ cp "$S" "$TMP/once.json"
 GITHUB_OUTPUT="$TMP/gh" run >/dev/null
 chk "두 번째 실행은 바꿀 것이 없음" "$(cat "$TMP/gh") $(cmp -s "$S" "$TMP/once.json" && echo 같음)" "changed=0 같음"
 
+echo "── 터미널 밖의 변경 ──"
+C="$TMP/scope.json"
+jq '.releases[0].items = [("[VSCode] a", "[Claude Code on the web] a", "[Claude Tag] a", "[Code Review] a", "Self-hosted runner: a", "Gateway: a",
+    "[Cloud sessions] a", "[Remote Control] a", "Fixed a [VSCode] label", "Fixed the VS Code terminal")
+    | {kind: "fixed", impact: "user", weight: 1, ko: "수정", en: .}] | .releases |= .[:1]' "$HERE/../data/summaries.json" > "$C"
+scope() { GITHUB_OUTPUT="$TMP/gh2" python3 "$HERE/build.py" scope --summaries "$C" >/dev/null 2>&1; echo $?; }
+chk "머리말로 정해지는 것만 숨김"  "$(scope) $(jq -r '[.releases[0].items[].impact[:1]] | add' "$C")" "0 iiiiiiuuuu"
+chk "중요도는 그대로"              "$(jq -c '[.releases[0].items[].weight] | unique' "$C")" "[1]"
+chk "두 번째 실행은 바꿀 것이 없음" "$(scope) $(tr '\n' ' ' < "$TMP/gh2")" "0 hidden=6 hidden=0 "
+
 echo
 echo "통과 $PASS · 실패 $FAIL"
 [ "$FAIL" -eq 0 ]
