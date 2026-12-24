@@ -47,9 +47,6 @@ jobs:
       - name: Check answers
         run: python3 scripts/trial.py check
 
-      - name: Hide terms
-        run: python3 experiments/new-terms/trial.py hide
-
       # 아직 판정되지 않은 새 릴리스도 고를 수 있게 피드를 받는다.
       - name: Extract source items
         run: python3 scripts/build.py extract
@@ -79,7 +76,7 @@ jobs:
       # 한꺼번에 부르면 구독 사용량 제한에 걸려 예약된 요약 생성까지 막힐 수 있다.
       max-parallel: 4
       matrix:
-        arm: [a, b]
+        arm: [b]
         run: ${{ fromJSON(needs.plan.outputs.runs) }}
         version: ${{ fromJSON(needs.plan.outputs.versions) }}
     steps:
@@ -152,11 +149,9 @@ jobs:
           merge-multiple: true
 
       - name: Compare
-        env:
-          RUNS: ${{ inputs.runs }}
         run: |
           rc=0
-          python3 experiments/new-terms/trial.py report --pending-dir trial/pending --judged-dir trial/out/judged --runs "$RUNS" > trial/report.md || rc=$?
+          python3 experiments/new-terms/flow.py --pending-dir trial/pending --judged-dir trial/out/judged/b/run-1 > trial/report.md || rc=$?
           cat trial/report.md >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
 
