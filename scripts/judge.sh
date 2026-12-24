@@ -27,13 +27,14 @@ fetch_identity_token() { # fetch_identity_token <받을 파일>
 
 # 크레딧을 쓸 수 없어 끝난 호출이면 그 이유를 낸다. 턴 상한 같은 다른 실패에는 아무것도 내지 않는다 — 구독으로 다시
 # 불러도 같은 실패를 되풀이하고 원인을 가린다.
-# **`error` 값만 보지 않는다** — 워크로드 ID 교환 거부와 지출 한도 도달은 `unknown` 으로 나온다(2.1.357 실측).
+# **`error` 값만 보지 않는다** — 워크로드 ID 교환 거부와 직접 정한 지출 한도는 `unknown`, 조직의 월 한도는 일시적인
+# 속도 제한과 같은 `rate_limit` 으로 나온다(2.1.357 실측). 속도 제한은 다음 실행이 다시 물으므로 전환하지 않는다.
 credit_unusable() { # credit_unusable <로그>
   jq -Rrn '[inputs | fromjson?] as $e
     | ([$e[] | select(.type == "assistant") | .error // empty] | last) as $kind
     | ([$e[] | select(.type == "result" and .is_error) | .result // ""] | last // "") as $msg
     | if $kind == "billing_error" or $kind == "authentication_failed"
-         or ($msg | test("Token exchange failed|reached your specified API usage limits"))
+         or ($msg | test("Token exchange failed|reached your (specified )?(workspace )?API usage limits"))
       then $msg | gsub("\\s+"; " ") | .[0:200] else empty end' "$1" 2>/dev/null
 }
 

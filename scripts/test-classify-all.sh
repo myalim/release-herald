@@ -138,6 +138,9 @@ else
     rejected) fail unknown 'API Error: Token exchange failed with status 401: Authentication failed' ;;
     badtoken) fail authentication_failed 'Invalid bearer token' ;;
     cap)      fail unknown 'API Error: 400 You have reached your specified API usage limits.' ;;
+    wscap)    fail unknown 'API Error: 400 You have reached your specified workspace API usage limits.' ;;
+    orgcap)   fail rate_limit 'API Error: Request rejected (429) · You have reached your API usage limits: monthly spend cap.' ;;
+    rate)     fail rate_limit 'API Error: Request rejected (429) · This request would exceed your rate limit.' ;;
     overload) fail overloaded 'API Error: 529 Overloaded' ;;
     turns)    echo '{"type":"result","subtype":"error_max_turns","is_error":true,"num_turns":11,"usage":{"output_tokens":1}}'; exit 1 ;;
   esac
@@ -165,7 +168,7 @@ calls() { tr '\n' ',' < "$CALLS"; }
 chk "크레딧으로 성공"                    "$(credit ok)" "0"
 chk "호출마다 신분증을 새로 받는다"      "$(calls)" "credit jwt1,credit jwt2,"
 chk "전환 경고가 없다"                   "$(grep -c '구독으로 전환' "$TMP/out")" "0"
-for c in empty rejected badtoken cap; do
+for c in empty rejected badtoken cap wscap orgcap; do
   chk "$c — 구독으로 성공"               "$(credit "$c")" "0"
   chk "$c — 한 번만 시도하고 남은 판정은 구독" "$(calls)" "credit jwt1,subscription rule=none,subscription rule=none,"
   chk "$c — 전환을 한 번 경고"           "$(grep -c '::warning::API 크레딧을 쓸 수 없어 구독으로 전환한다 — .' "$TMP/out")" "1"
@@ -173,7 +176,7 @@ done
 chk "전환 이유가 로그 파일로 남는다"     "$(find "$TMP/clogs" -name '*.credit.jsonl' | wc -l | tr -d ' ')" "1"
 chk "신분증을 못 받아도 구독으로 성공"   "$(credit notoken)" "0"
 chk "신분증을 못 받으면 크레딧 호출 없음" "$(calls)" "subscription rule=none,subscription rule=none,"
-for c in overload turns; do
+for c in overload rate turns; do
   chk "$c — 다른 실패는 그대로 실패"     "$(credit "$c")" "1"
   chk "$c — 구독으로 다시 부르지 않는다" "$(calls)" "credit jwt1,credit jwt2,"
 done
