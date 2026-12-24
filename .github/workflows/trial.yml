@@ -47,6 +47,9 @@ jobs:
       - name: Check answers
         run: python3 scripts/trial.py check
 
+      - name: Hide terms
+        run: python3 experiments/new-terms/trial.py hide
+
       # 아직 판정되지 않은 새 릴리스도 고를 수 있게 피드를 받는다.
       - name: Extract source items
         run: python3 scripts/build.py extract
@@ -76,6 +79,7 @@ jobs:
       # 한꺼번에 부르면 구독 사용량 제한에 걸려 예약된 요약 생성까지 막힐 수 있다.
       max-parallel: 4
       matrix:
+        arm: [a, b]
         run: ${{ fromJSON(needs.plan.outputs.runs) }}
         version: ${{ fromJSON(needs.plan.outputs.versions) }}
     steps:
@@ -83,7 +87,14 @@ jobs:
 
       # 판정기가 파일을 읽을 수 있으므로 정답과 기존 판정을 치운다 — 보고 답하면 시험이 되지 않는다.
       - name: Hide answers
-        run: rm data/answers.json data/summaries.json
+        run: rm data/answers.json data/summaries.json data/terms.json
+
+      - name: Ask for new terms
+        if: matrix.arm == 'b'
+        run: git apply experiments/new-terms/submit.patch
+
+      - name: Hide the experiment
+        run: rm -r experiments
 
       - uses: actions/download-artifact@v8
         with:
@@ -100,13 +111,14 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           VERSION: ${{ matrix.version }}
           RUN: ${{ matrix.run }}
+          ARM: ${{ matrix.arm }}
           JUDGE_LOG_DIR: ${{ github.workspace }}/trial/logs
-        run: scripts/classify-all.sh "$PWD/trial/pending/$VERSION" "$PWD/trial/out/judged/run-$RUN"
+        run: scripts/classify-all.sh "$PWD/trial/pending/$VERSION" "$PWD/trial/out/judged/$ARM/run-$RUN"
 
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: judged-${{ matrix.run }}-${{ matrix.version }}
+          name: judged-${{ matrix.arm }}-${{ matrix.run }}-${{ matrix.version }}
           path: trial/out
           if-no-files-found: ignore
           retention-days: 14
@@ -114,7 +126,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: logs-${{ matrix.run }}-${{ matrix.version }}
+          name: logs-${{ matrix.arm }}-${{ matrix.run }}-${{ matrix.version }}
           path: trial/logs
           if-no-files-found: ignore
           retention-days: 14
@@ -144,7 +156,7 @@ jobs:
           RUNS: ${{ inputs.runs }}
         run: |
           rc=0
-          python3 scripts/trial.py report --pending-dir trial/pending --judged-dir trial/out/judged --runs "$RUNS" > trial/report.md || rc=$?
+          python3 experiments/new-terms/trial.py report --pending-dir trial/pending --judged-dir trial/out/judged --runs "$RUNS" > trial/report.md || rc=$?
           cat trial/report.md >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
 
