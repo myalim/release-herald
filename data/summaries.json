@@ -7528,7 +7528,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "`/btw` 질문을 `f` 로 fork 하면 질문이 두 번 가던 문제 수정",
+          "ko": "`/btw` 질문을 `f` 로 fork 하면 질문이 두 번 전송되던 문제 수정",
           "en": "Fixed forking a `/btw` side question with `f` asking the question a second time",
           "area": [
             "sessions"
@@ -7958,7 +7958,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 2,
-          "ko": "[VSCode] Rewind 가 fork 세션에서 남의 편집 파일을 되돌리던 문제 수정",
+          "ko": "[VSCode] Rewind 가 fork 세션에서 원래 세션만 편집한 파일을 되돌리던 문제 수정",
           "en": "[VSCode] Fixed Rewind code deleting or reverting files that only the original session edited, in a session forked at a message sent while Claude was working",
           "area": [
             "ide-desktop"
@@ -9142,7 +9142,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "`DISABLE_TELEMETRY`·`DO_NOT_TRACK` 설정 시 plugin·skill 동기화되지 않던 문제 수정",
+          "ko": "`DISABLE_TELEMETRY`·`DO_NOT_TRACK` 설정 시 plugin·skill 이 동기화되지 않던 문제 수정",
           "en": "Fixed plugins and skills from your claude.ai account not syncing when `DISABLE_TELEMETRY` or `DO_NOT_TRACK` is set, or when your editor's telemetry is off in VS Code",
           "area": [
             "plugins"
@@ -12273,7 +12273,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "macOS 컴퓨터 사용이 줄바꿈으로 끝나는 여러 줄 입력을 입력하지 못하던 문제 수정",
+          "ko": "macOS 컴퓨터 사용이 줄바꿈으로 끝나는 여러 줄 텍스트를 입력하지 못하던 문제 수정",
           "en": "Fixed computer use on macOS failing to type multi-line text that ends in a newline",
           "area": [
             "tools"
@@ -20091,7 +20091,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "`claude remote-control` 이 백그라운드에서 종료되고 온라인으로 남던 문제 수정",
+          "ko": "`claude remote-control` 이 백그라운드에서 비정상 종료된 뒤 온라인으로 남던 문제 수정",
           "en": "Fixed `claude remote-control` crashing and leaving the computer shown as online when its terminal or output pipe went away while it ran in the background",
           "area": [
             "remote-control"
@@ -24395,7 +24395,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "VSCode 채팅의 Ctrl+J·Ctrl+O 가 VS Code 터미널·파일 열기도 함께 열던 문제 수정",
+          "ko": "VSCode 채팅의 Ctrl+J·Ctrl+O 가 VS Code 터미널·파일 열기 창도 함께 열던 문제 수정",
           "en": "[VSCode] Fixed Ctrl+J and Ctrl+O in the chat also opening VS Code's terminal or Open File dialog on Windows and Linux",
           "area": [
             "ide-desktop"
@@ -26389,7 +26389,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "백그라운드 셸 명령이 종료까지 이전 대화 메모리를 붙잡던 문제 수정",
+          "ko": "백그라운드 셸 명령이 종료까지 이전 대화 메모리를 점유하던 문제 수정",
           "en": "Fixed background shell commands using memory for the earlier conversation until they exit",
           "area": [
             "sessions"
@@ -26399,7 +26399,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "Remote Control 이 compaction·`/clear` 후 이전 대화 메모리를 붙잡던 문제 수정",
+          "ko": "Remote Control 이 compaction·`/clear` 후 이전 대화 메모리를 점유하던 문제 수정",
           "en": "Fixed Remote Control using memory for the earlier conversation after a compaction or `/clear` in sessions run by Claude Desktop, IDEs or the SDK",
           "area": [
             "remote-control"
@@ -27906,7 +27906,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "방금 시작했거나 제목에 @ 가 있는 클라우드·Remote Control 세션에 메시지가 가지 않던 문제 수정",
+          "ko": "방금 시작했거나 제목에 @ 가 있는 클라우드·Remote Control 세션에 메시지가 전송되지 않던 문제 수정",
           "en": "Fixed cloud and Remote Control sessions that just started, or have an @ in their title, being unreachable in cross-session messaging from a session with Remote Control on",
           "area": [
             "agents"
@@ -29673,7 +29673,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "`/autofix-pr` 가 Esc 후 키보드를 붙잡던 문제 수정",
+          "ko": "`/autofix-pr` 가 Esc 후 키보드 입력을 점유하던 문제 수정",
           "en": "Fixed `/autofix-pr` holding the keyboard after Esc while it stopped the cloud session; the dialog now closes at once, and a stop that fails is reported afterwards with a link",
           "area": [
             "code-review"
@@ -37394,7 +37394,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "`claude -p` 가 매번 `deniedModels` 안내를 찍던 문제 수정",
+          "ko": "`claude -p` 가 매번 `deniedModels` 안내를 출력하던 문제 수정",
           "en": "Fixed `claude -p` printing notes about `deniedModels` and `availableModels` entries on every run; `/status` and `claude doctor` still list them",
           "area": [
             "models-usage"
@@ -42689,7 +42689,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "중단된 셸 명령의 자식 프로세스에 SIGTERM 이 두 번 가던 문제 수정",
+          "ko": "중단된 셸 명령의 자식 프로세스에 SIGTERM 이 두 번 전송되던 문제 수정",
           "en": "Fixed child processes of a stopped shell command sometimes being sent SIGTERM twice, which could make some programs skip their cleanup",
           "area": [
             "tools"
@@ -45347,7 +45347,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "`claude mcp list`·`get` 연결 실패 줄에 오류 코드가 두 번 찍히던 문제 수정",
+          "ko": "`claude mcp list`·`get` 연결 실패 줄에 오류 코드가 두 번 표시되던 문제 수정",
           "en": "Fixed `claude mcp list` and `claude mcp get` showing the error code twice on failed-connection lines (for example `ENOENT: ENOENT: …`)",
           "area": [
             "mcp"
@@ -46761,7 +46761,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "역할명·플레이스홀더가 멘션으로 적혀 무관한 GitHub 사용자에게 알림이 가던 문제 수정",
+          "ko": "역할명·플레이스홀더가 멘션으로 적혀 무관한 GitHub 사용자에게 알림이 전송되던 문제 수정",
           "en": "Fixed Claude notifying unrelated GitHub users by writing role names and placeholders as mentions in PRs, issues and comments",
           "area": [
             "memory-context"
@@ -47709,7 +47709,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "디스크 가득 찼을 때 Bash 오류가 `ENOSPC` 경로만 보이던 문제 수정",
+          "ko": "디스크가 가득 찼을 때 Bash 오류가 `ENOSPC` 경로만 보이던 문제 수정",
           "en": "Fixed Bash commands on a full disk failing with a raw `ENOSPC` file path: the error now says the disk is full and that nothing ran",
           "area": [
             "tools"
@@ -49390,7 +49390,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "Claude Tag: Slack 링크가 뒤 서식 문자를 링크에 포함하던 문제 수정",
+          "ko": "Claude Tag: Slack 링크가 뒤 서식 문자까지 포함하던 문제 수정",
           "en": "[Claude Tag] Fixed links in Claude's Slack replies absorbing the closing bold or italic marks, or full-width punctuation, right after them, which broke the link and the formatting",
           "area": [
             "claude-tag"
@@ -51561,7 +51561,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`ANTHROPIC_BASE_URL` 용 API 키가 Anthropic 요청에 실려 가던 문제 수정",
+          "ko": "`ANTHROPIC_BASE_URL` 용 API 키가 Anthropic 요청에 포함되던 문제 수정",
           "en": "Fixed feature flag, startup, fast mode, profile and feedback requests to Anthropic carrying the API key configured for a third-party gateway (`ANTHROPIC_BASE_URL`); Anthropic API keys are still sent",
           "area": [
             "providers"
@@ -51871,7 +51871,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`--safe-mode` 백그라운드 세션이 재시작 때 안전 모드를 조용히 벗던 문제 수정",
+          "ko": "`--safe-mode` 백그라운드 세션이 재시작 때 알림 없이 안전 모드를 벗어나던 문제 수정",
           "en": "Fixed background sessions started with `--safe-mode` silently leaving safe mode when the session was woken or restarted",
           "area": [
             "sessions"
@@ -54015,7 +54015,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "Workflow subagent 가 호출한 fork skill 결과가 메인 대화로 가던 문제 수정",
+          "ko": "Workflow subagent 가 호출한 fork skill 결과가 메인 대화로 전달되던 문제 수정",
           "en": "Fixed forked skills invoked from Workflow subagents delivering their results to the main conversation instead of the invoking agent",
           "area": [
             "agents"
@@ -59114,7 +59114,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "이름으로 실행한 plugin 에이전트가 자체 설정 대신 기본값으로 실행되던 문제 수정",
+          "ko": "이름으로 생성한 plugin 에이전트가 자체 설정 대신 기본값으로 실행되던 문제 수정",
           "en": "Fixed agent teams: a plugin-defined agent spawned by name now runs with its own prompt, tools, disallowedTools and effort instead of the defaults",
           "area": [
             "agents"
@@ -65226,7 +65226,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "탭이 포함된 히스토리 프롬프트를 불러올 때 커서가 끝에 가지 않던 문제 수정",
+          "ko": "탭이 포함된 히스토리 프롬프트를 불러올 때 커서가 끝으로 이동하지 않던 문제 수정",
           "en": "Fixed the cursor landing before the end of a prompt recalled from history when the prompt contains a tab",
           "area": [
             "terminal-ui"
@@ -66603,7 +66603,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "악센트 입력 후 커서가 한 칸 더 가던 문제 수정",
+          "ko": "악센트 입력 후 커서가 한 칸 더 이동하던 문제 수정",
           "en": "Fixed the prompt cursor moving one character too far after an accent typed as its own key",
           "area": [
             "terminal-ui"
@@ -67660,7 +67660,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "대화 상자 텍스트 입력이 해당 키의 키바인딩에 글자를 빼앗기던 문제 수정",
+          "ko": "대화 상자 텍스트 입력에서 키바인딩과 겹치는 글자가 누락되던 문제 수정",
           "en": "Fixed text fields in dialogs losing a typed letter, digit or Space to a keybinding on that key",
           "area": [
             "terminal-ui"
@@ -73430,7 +73430,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "일부 터미널에서 기능 질의 응답(`^[[?1;2c`)이 시작 시 잡문자로 찍히던 문제 수정",
+          "ko": "일부 터미널에서 기능 질의 응답(`^[[?1;2c`)이 시작 시 불필요한 문자로 표시되던 문제 수정",
           "en": "Fixed the terminal's replies to capability queries (`^[[?1;2c`) appearing as stray text at startup in some terminals",
           "area": [
             "terminal-ui"
@@ -75187,7 +75187,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
-          "ko": "[Claude Tag] 게스트의 채널 멘션에 계정 미연결 답이 가던 문제 수정",
+          "ko": "[Claude Tag] 게스트의 채널 멘션에 계정 미연결 답이 전송되던 문제 수정",
           "en": "[Claude Tag] Fixed a workspace guest's top-level @mention in a channel where guests may use Claude sometimes getting a \"your Slack account isn't connected\" reply instead of an answer",
           "area": [
             "claude-tag"
@@ -79020,7 +79020,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "Cowork·claude.ai 에서 남의 artifact 읽기는 항상 확인하도록 변경",
+          "ko": "Cowork·claude.ai 에서 다른 사용자의 artifact 읽기는 항상 확인하도록 변경",
           "en": "Changed Cowork and claude.ai cloud sessions: reading an artifact that isn't yours now always asks you first, even in auto mode",
           "area": [
             "permissions"
@@ -80535,7 +80535,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
-          "ko": "/terminal-setup 이 Zed keymap.json 을 전체를 덮어쓰던 문제 수정",
+          "ko": "/terminal-setup 이 Zed keymap.json 전체를 덮어쓰던 문제 수정",
           "en": "Fixed `/terminal-setup` overwriting your entire Zed `keymap.json` instead of merging in its keybinding",
           "area": [
             "terminal-ui"
