@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.4](https://github.com/myalim/release-herald/compare/v0.3.3...v0.3.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* 요약의 백틱과 따옴표를 영어 원문과 같게 통일 ([#44](https://github.com/myalim/release-herald/issues/44)) ([76442fd](https://github.com/myalim/release-herald/commit/76442fd2b136e046c3a3bd2bd23a8b2086c70cef))
+* 표기가 갈린 용어를 용어표에 추가 ([#41](https://github.com/myalim/release-herald/issues/41)) ([58d65aa](https://github.com/myalim/release-herald/commit/58d65aa6e899e7cb2c148457c94ab8ae99c57d44))
+
 ## [0.3.3](https://github.com/myalim/release-herald/compare/v0.3.2...v0.3.3) (2026-12-24)
 
 

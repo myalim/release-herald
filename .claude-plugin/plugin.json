@@ -1,7 +1,7 @@
 {
   "name": "release-herald",
   "displayName": "Release Herald",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Claude Code 새 릴리스의 주요 변경을 세션 시작 시 한국어로 표시하는 플러그인",
   "author": {
     "name": "myalim"
