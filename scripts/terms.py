@@ -1,4 +1,5 @@
 """요약(`ko`)의 용어를 용어표의 표기로 맞춘다 — 공식 용어는 영어로 되돌리고 일반 용어는 정한 한글로 통일한다.
+요약에 그대로 옮긴 영어의 백틱과 따옴표도 원문(`en`)과 같게 맞춘다(`follow_marks`).
 
 용어표는 data/terms.json 이고 조회(hooks/show.sh)도 같은 표로 바꾸기 전의 표기를 요약의 표기와 잇는다.
 
@@ -44,6 +45,10 @@ NOT_AFTER_NAME = re.compile(r"(?:^|[—,:(] ?|(?:에서|[이가을를은는의])
 MODE_NAME = re.compile(r"(?:헤드리스|화면|플랜|계획|권한|자동|수동|편집|전용|안전|headless|fullscreen|plan|auto|vim)`? ?$", re.I)
 
 
+# 백틱이나 따옴표로 표시한 말.
+MARKED = re.compile(r"`([^`]+)`|\"([^\"`]+)\"")
+
+
 def _has_batchim(word: str) -> bool:
     return (ord(word[-1]) - ord("가")) % 28 > 0
 
@@ -73,11 +78,11 @@ def _pattern(text: str, stop: str, before: str = "", josa: str = "", keep: str =
     """`text` 와 뒤에 붙은 조사. 뒤에 `stop`, 앞에 `before`(전방 부정 정규식)가 있으면 맞지 않는다.
 
     앞에 한글이 붙은 것은 다른 낱말이다(웹훅). 영어 표기는 명령·경로의 일부일 수 있어 기호가 이어지면 그대로 둔다.
-    백틱 안은 사용자가 그대로 치는 문자열이라 통째로 먼저 걸러 낸다(그때 조사 묶음은 None 이다).
+    백틱 안은 사용자가 그대로 치는 문자열이고 따옴표 안은 인용한 화면 문구라 통째로 먼저 걸러 낸다(그때 조사 묶음은 None 이다).
     `keep` 도 같은 방식으로 제외한다. 제외하지 않으면 `한도` 를 `일일 한도` 로 바꿀 때마다 `일일` 이 추가된다."""
     if not _is_korean(text):
         before, stop = before + r"(?<![/._\-])", stop + r"|[/_-]|\.[A-Za-z]"
-    skip = "`[^`]*`" + (f"|{re.escape(keep)}" if keep else "")
+    skip = "`[^`]*`|\"[^\"]*\"" + (f"|{re.escape(keep)}" if keep else "")
     return re.compile(rf"{skip}|(?<![가-힣A-Za-z]){before}{re.escape(text)}(?!{stop}){josa}([가-힣]*)")
 
 
@@ -160,7 +165,44 @@ def _is_mode(before: str, ko: str, has_mode: bool) -> bool:
     return re.search(r"(?<![A-Za-z])mods?(?![A-Za-z])", ko) is not None or not NOT_AFTER_NAME.search(before)
 
 
+def _bare(text: str) -> str:
+    """표시 없이 적힌 `text` 를 찾는 정규식. 다른 낱말 · 경로 · 옵션에 포함된 문자열은 제외한다.
+
+    `\0` 은 표시한 말이 있던 자리다. 그 옆의 기호는 구분 기호다(`?`/`#` 의 `/`)."""
+    return rf"(?<![A-Za-z0-9_./\-\0]){re.escape(text)}(?![A-Za-z0-9_/\-\0]|\.[A-Za-z])"
+
+
+def follow_marks(ko: str, en: str) -> str:
+    """`ko` 에 그대로 옮긴 영어의 백틱 · 따옴표를 원문과 같게 맞춘다. 원문에 없는 말은 그대로 둔다."""
+    marks = {}
+    for m in MARKED.finditer(en):
+        marks.setdefault(m.group(1) or m.group(2), []).append(m.group(0))
+    rest = MARKED.sub("\0", en)
+
+    def fix(m: re.Match) -> str:
+        text = m.group(1) or m.group(2)
+        if text in marks:
+            return m.group(0) if m.group(0) in marks[text] else marks[text][0]
+        return text if re.search(_bare(text), rest) else m.group(0)
+
+    ko = MARKED.sub(fix, ko)
+    # 원문이 같은 말을 표시 없이도 적었으면 요약의 말이 어느 쪽인지 알 수 없어 그대로 둔다.
+    todo = [t for t in marks if len(t) > 1 and re.search("[A-Za-z]", t) and not re.search(_bare(t), rest)]
+    if not todo:
+        return ko
+    # 앞뒤에 영어가 이어지면 더 긴 이름의 일부다(`claude` 와 claude agents).
+    words = "|".join(_bare(t) for t in sorted(todo, key=len, reverse=True))
+    plain = re.compile(rf"{MARKED.pattern}|'({words})'|(?<![A-Za-z0-9] )({words})(?! [A-Za-z0-9])")
+    return plain.sub(lambda m: marks[m.group(3) or m.group(4)][0] if m.group(3) or m.group(4) else m.group(0), ko)
+
+
 def normalize(ko: str, en: str, compiled: list = None) -> str:
+    """`ko` 의 용어를 용어표의 표기로, 백틱 · 따옴표를 원문의 표시로 맞춘다."""
+    # 용어를 바꾸면 원문과 같은 말이 새로 생기고(`거부` → deny), 표시를 벗기면 바꿀 용어가 드러나므로 앞뒤에서 맞춘다.
+    return follow_marks(_normalize_terms(follow_marks(ko, en), en, compiled), en)
+
+
+def _normalize_terms(ko: str, en: str, compiled: list = None) -> str:
     """`ko` 의 용어를 용어표의 표기로 바꾼다. 원문에 그 용어가 있을 때만 바꾼다."""
     if en.startswith(VSCODE) and not ko.startswith(VSCODE):
         ko = VSCODE + VSCODE_LEAD.sub("", ko)

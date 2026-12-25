@@ -30,7 +30,7 @@ chk "mod 를 모드·플러그인으로 적은 것" "$(norm '모드를 켜면 �
 chk "mode 는 그대로"               "$(norm '읽기 전용 모드 개선' 'Improved read-only mode')" '읽기 전용 모드 개선'
 chk "mod 와 mode 가 함께 있을 때"  "$(norm 'accept-edits 모드에서 모드를 만들던 문제' 'creating a mod in accept-edits mode')" 'accept-edits 모드에서 mod 를 만들던 문제'
 # shellcheck disable=SC2016  # 백틱은 요약의 글자 그대로다
-chk "  어느 쪽인지 모르면 그대로"  "$(norm '`plan` 모드에서 읽기 전용 모드 mod 수정' 'a mod in plan and read-only mode')" '`plan` 모드에서 읽기 전용 모드 mod 수정'
+chk "  어느 쪽인지 모르면 그대로"  "$(norm '`plan` 모드에서 읽기 전용 모드 mod 수정' 'a mod in `plan` and read-only mode')" '`plan` 모드에서 읽기 전용 모드 mod 수정'
 chk "  mod 를 이미 적었으면 그대로"  "$(norm 'mod 가 모드를 바꾸던 문제' 'a mod changing the permission mode')" 'mod 가 모드를 바꾸던 문제'
 chk "  원문이 mode 라고 안 적어도"   "$(norm 'mod 패널이 헤드리스 모드에서 멈춤' 'a mod pane hanging when headless')" 'mod 패널이 헤드리스 모드에서 멈춤'
 chk "파일·명령 이름은 그대로"      "$(norm 'hooks.json 과 /skills 와 .claude/skills/ 의 skills' 'hooks and skills')" 'hooks.json 과 /skills 와 .claude/skills/ 의 skill'
@@ -48,7 +48,7 @@ chk "crash 의 충돌은 바꿈"         "$(norm '설정값이 충돌하던 문�
 chk "영어 표기의 띄어 쓴 조사는 붙임" "$(norm 'push 가 거부된 뒤 push 한 커밋' 'a rejected push')" '푸시가 거부된 뒤 푸시한 커밋'
 chk "  조사가 아닌 다음 낱말은 그대로" "$(norm 'push 이후 symlink 도구' 'after a push, the symlink tool')" '푸시 이후 심볼릭 링크 도구'
 # shellcheck disable=SC2016  # 백틱은 요약의 글자 그대로다
-chk "명령 이름은 그대로"           "$(norm 'git push 와 `push` 와 self-hosted-runner' 'git push on a self-hosted runner')" 'git push 와 `push` 와 self-hosted-runner'
+chk "명령 이름은 그대로"           "$(norm 'git push 와 `push` 와 self-hosted-runner' 'git push and `push` on a self-hosted runner')" 'git push 와 `push` 와 self-hosted-runner'
 chk "  한글 용어와 hook 은 git 뒤에서도 바꿈" "$(norm 'git 훅과 git 머지' 'git hooks on merge')" 'git hook 과 git 병합'
 chk "긴 표기를 먼저"               "$(norm '셀프호스티드 러너와 셀프호스트 runner 의' 'self-hosted runners')" '자체 호스팅 러너와 자체 호스팅 러너의'
 chk "배경색은 그대로"              "$(norm '배경 작업과 배경색' 'a background task')" '백그라운드 작업과 배경색'
@@ -75,6 +75,22 @@ chk "받침을 정하면 조사도 맞춤"    "$(row true 'pull request 를 풀 
 chk "  ㄹ 받침은 로"               "$(row '"ㄹ"' 'pull request 를 풀 리퀘스트로')" 'PR 을 PR 로'
 jq -n '{terms: [{term: "일일 한도", name: "limit", en: "limit", ko: ["한도"]}]}' > "$TMP/in.json"
 chk "용어에 포함된 표기는 한 번만 치환" "$(PYTHONPATH="$HERE" python3 -c 'import sys, json, terms; print(terms.normalize("한도와 일일 한도", "limit", terms.compile_terms(json.load(open(sys.argv[1])))))' "$TMP/in.json")" "일일 한도와 일일 한도"
+
+echo "── 원문의 백틱과 따옴표 ──"
+# shellcheck disable=SC2016  # 백틱은 요약과 원문의 글자 그대로다
+{
+chk "원문에 없는 백틱은 벗김"      "$(norm '`/rename` 과 `Ctrl+O` 수정' 'Fixed /rename and Ctrl+O')" '/rename 과 Ctrl+O 수정'
+chk "원문의 백틱을 붙임"           "$(norm 'claude --help 에 attach·rm 추가' 'Added `attach` and `rm` to `claude --help`')" '`claude --help` 에 `attach`·`rm` 추가'
+chk "원문의 따옴표로 바꿈"         "$(norm '`Not run` 과 '"'2 of 5'"' 와 Try again 표시' 'Shows "Not run", "2 of 5" and "Try again"')" '"Not run" 과 "2 of 5" 와 "Try again" 표시'
+chk "문장부호 하나도"              "$(norm '`/` 메뉴' 'the "/" menu')" '"/" 메뉴'
+chk "표시 사이의 구분 기호는 무시" "$(norm '`/`·`?` 처리' 'a trailing slash or `?`/`#`')" '`/`·`?` 처리'
+chk "원문과 다른 말의 표시는 그대로" "$(norm '`$TMPDIR` 과 "전환" 안내' 'writes to `$TMPDIR/x`')" '`$TMPDIR` 과 "전환" 안내'
+chk "원문에 둘 다 있으면 붙이지 않음" "$(norm '`git` 래퍼와 git 명령' 'git commands and a `git` wrapper')" '`git` 래퍼와 git 명령'
+chk "더 긴 이름의 일부는 그대로"   "$(norm 'claude agents 와 my-claude 와 /claude' '`claude`')" 'claude agents 와 my-claude 와 /claude'
+chk "인용한 화면 문구의 용어는 그대로" "$(norm '"Open plugins dialog" 의 플러그인' 'plugins in "Open plugins dialog"')" '"Open plugins dialog" 의 plugin'
+chk "따옴표 사이의 용어는 바꿈"    "$(norm '"가" 훅 "나"' 'hook')" '"가" hook "나"'
+chk "용어로 바뀐 말에도 백틱"      "$(norm '거부 규칙' 'a `deny` rule')" '`deny` 규칙'
+}
 
 echo "── [VSCode] 머리말 ──"
 chk "조사가 이어지면 VS Code 를 남김" "$(norm 'VS Code 에서의 속도 개선' '[VSCode] x')/$(norm 'VS Code 와의 연결' '[VSCode] x')" '[VSCode] VS Code 에서의 속도 개선/[VSCode] VS Code 와의 연결'
