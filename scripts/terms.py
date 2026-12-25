@@ -168,7 +168,7 @@ def _is_mode(before: str, ko: str, has_mode: bool) -> bool:
 def _bare(text: str) -> str:
     """표시 없이 적힌 `text` 를 찾는 정규식. 다른 낱말 · 경로 · 옵션에 포함된 문자열은 제외한다.
 
-    `\0` 은 표시한 말이 있던 자리다. 그 옆의 기호는 구분 기호다(`?`/`#` 의 `/`)."""
+    NUL 문자는 표시한 말이 있던 자리다(`follow_marks`). 그 옆의 기호는 구분 기호다(`?`/`#` 의 `/`)."""
     return rf"(?<![A-Za-z0-9_./\-\0]){re.escape(text)}(?![A-Za-z0-9_/\-\0]|\.[A-Za-z])"
 
 
