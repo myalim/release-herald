@@ -38,7 +38,19 @@
     { "term": "백그라운드", "name": "background", "en": "background(s|ed|ing)?", "ko": [
       { "text": "배경", "search": false, "not_before": ["색"], "not_en": "colou?r|theme|terminal('s)? background|(white|dark|light|no|without a|own) background" }] },
     { "term": "렌더링", "name": "render", "en": "render(s|ed|ing)?", "ko": [{ "text": "렌더", "not_before": ["링", "러", " 사이트"] }] },
-    { "term": "스크린 리더", "name": "screen reader", "en": "screen[- ]readers?", "ko": ["화면 낭독기", "화면 낭독", "스크린리더"] }
+    { "term": "스크린 리더", "name": "screen reader", "en": "screen[- ]readers?", "ko": ["화면 낭독기", "화면 낭독", "스크린리더"] },
+    { "term": "@-mention", "name": "@-mention", "en": "@[- ]mentions?", "ko": ["@-mention", "@-멘션"], "batchim": null },
+    { "term": "확인 규칙", "name": "ask rule", "en": "ask[- ]rules?", "ko": ["ask rule", "ask 규칙", "확인 규칙"], "batchim": null },
+    { "term": "자동 메모리", "name": "auto-memory", "en": "auto[- ]memor(y|ie|ies)", "ko": ["auto memory", "auto-memory", "자동 메모리"], "batchim": null },
+    { "term": "클라우드 세션", "name": "cloud session", "en": "cloud[- ]sessions?", "ko": ["cloud session", "cloud 세션", "클라우드 세션"], "batchim": null },
+    { "term": "fast mode", "name": "fast mode", "en": "fast[- ]modes?", "ko": ["Fast mode", "fast mode", "fast 모드"], "batchim": null },
+    { "term": "MCP 서버", "name": "MCP server", "en": "MCP[- ]servers?", "ko": ["MCP server", "MCP 서버"], "batchim": null },
+    { "term": "프롬프트 캐시", "name": "prompt cache", "en": "prompt[- ]caches?", "ko": ["prompt cache", "prompt 캐시", "프롬프트 캐시"], "batchim": null },
+    { "term": "PR", "name": "pull request", "en": "pull[- ]requests?", "ko": ["pull request", "PR"], "batchim": null },
+    { "term": "예약 작업", "name": "scheduled task", "en": "scheduled[- ]tasks?", "ko": ["scheduled task", "예약 작업"], "batchim": null },
+    { "term": "상태줄", "name": "status line", "en": "status[- ]lines?", "ko": ["status line", "상태 표시줄", "상태줄"], "batchim": null },
+    { "term": "사용량 한도", "name": "usage limit", "en": "usage[- ]limits?", "ko": ["usage limit", "사용량 한도", "사용 한도"], "batchim": null },
+    { "term": "작업 공간 신뢰", "name": "workspace trust", "en": "workspace[- ]trusts?", "ko": ["workspace trust", "workspace 신뢰", "워크스페이스 신뢰", "작업 공간 신뢰"], "batchim": null }
   ],
   "ignored": ["gateway", "checkout"]
 }
