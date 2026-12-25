@@ -136,6 +136,14 @@ accepted "원문의 옵션에 명령 이름을 붙여 적어도 받음" '.items[
 accepted "원문의 짧은 낱말을 명령으로 적어도 받음" '.items[2].ko = "`/cd` 뒤 나머지"'
 # shellcheck disable=SC2016  # 백틱은 요약에 실제로 쓰는 글자다
 refused "짧은 옵션이 낱말 속 글자와 겹쳐도 거부" '.items[2].ko = "`-p` 수정"'  '다른 항목의 요약이 붙은 것으로 보임 (3번)'
+# jq 는 중복 키를 만들 수 없으므로 판정 파일의 문자열을 직접 수정한다.
+dup() { # dup <찾을 문자열> <바꿀 문자열> — 병합한 릴리스 수를 출력한다
+  num '.new_terms = [{en: "e", ko: "k"}]' >/dev/null
+  echo '{"schema": 1, "generated": "2026-01-01T00:00:00Z", "releases": []}' > "$N/summaries.json"
+  python3 -c 'import sys, pathlib; p = pathlib.Path(sys.argv[1]); s = p.read_text(); assert sys.argv[2] in s; p.write_text(s.replace(sys.argv[2], sys.argv[3], 1))' "$N/judged/v9.0.1.json" "$1" "$2"
+  merge_n >/dev/null; jq '.releases | length' "$N/summaries.json"
+}
+chk "새 용어의 중복 키는 허용하고 판정의 중복 키는 거부" "$(dup '"ko": "k"' '"ko": "k", "ko": "j"')$(dup '"weight": 1' '"weight": 1, "weight": 2')" "10"
 rm -f "$N/judged/v9.0.1.json"
 chk "판정 파일이 없으면 사유를 냄"      "$(merge_n | grep -c '거부: v9.0.1: 판정이 없음')" "1"
 

@@ -54,7 +54,8 @@ mkdir -p "$PARTS"
 join_release() { # join_release <버전>
   local base="$1"
   case "$failed " in *" $base@"*) echo "::warning::$base — 실패한 조각이 있어 잇지 않는다"; return ;; esac
-  jq -s 'if (map(.version) | unique | length) == 1 then {version: .[0].version, items: map(.items[])}
+  jq -s 'if (map(.version) | unique | length) == 1 then {version: .[0].version, items: map(.items[]),
+      new_terms: [.[].new_terms | arrays[]]}
     else error("조각마다 버전이 다름") end' "$PARTS/$base"@*.json \
     > "$JUDGED_DIR/$base.json" 2>/dev/null || {
     rm -f "$JUDGED_DIR/$base.json"

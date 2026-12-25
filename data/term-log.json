@@ -1,0 +1,344 @@
+{
+  "@-mention": [
+    "@-mention",
+    "@-멘션"
+  ],
+  "access bundle": [
+    "access bundle"
+  ],
+  "advisor": [
+    "advisor"
+  ],
+  "agent": [
+    "에이전트"
+  ],
+  "agent team": [
+    "agent team"
+  ],
+  "allow rule": [
+    "허용 규칙"
+  ],
+  "ask rule": [
+    "ask 규칙",
+    "확인 규칙"
+  ],
+  "auto-memory": [
+    "자동 메모리",
+    "auto memory",
+    "auto-memory"
+  ],
+  "Autosave": [
+    "Autosave"
+  ],
+  "background agent": [
+    "백그라운드 에이전트"
+  ],
+  "bypass permissions mode": [
+    "bypass 권한 모드"
+  ],
+  "channel": [
+    "channel"
+  ],
+  "cloud environment": [
+    "클라우드 환경"
+  ],
+  "cloud session": [
+    "cloud 세션",
+    "클라우드 세션"
+  ],
+  "Code tab": [
+    "Code 탭"
+  ],
+  "computer use": [
+    "computer use"
+  ],
+  "content filter": [
+    "콘텐츠 필터"
+  ],
+  "context window": [
+    "컨텍스트 창"
+  ],
+  "cryptanalysis": [
+    "암호분석"
+  ],
+  "data retention": [
+    "데이터 보존"
+  ],
+  "deny rule": [
+    "거부 규칙"
+  ],
+  "desktop app": [
+    "데스크톱 앱"
+  ],
+  "dictation": [
+    "받아쓰기"
+  ],
+  "diff": [
+    "diff"
+  ],
+  "fallback model": [
+    "대체 모델"
+  ],
+  "fast mode": [
+    "fast 모드",
+    "Fast mode"
+  ],
+  "finding": [
+    "지적 사항"
+  ],
+  "folder trust": [
+    "폴더 신뢰"
+  ],
+  "form": [
+    "양식"
+  ],
+  "Glob": [
+    "Glob"
+  ],
+  "Grep": [
+    "Grep"
+  ],
+  "headless": [
+    "headless"
+  ],
+  "identity provider": [
+    "identity provider"
+  ],
+  "keychain": [
+    "키체인"
+  ],
+  "liveness probe": [
+    "liveness probe"
+  ],
+  "Managed Agent": [
+    "Managed Agent"
+  ],
+  "managed hook": [
+    "관리형 hook"
+  ],
+  "managed preferences profile": [
+    "관리 프로파일"
+  ],
+  "managed setting": [
+    "관리 설정"
+  ],
+  "manifest": [
+    "매니페스트"
+  ],
+  "Manual": [
+    "Manual"
+  ],
+  "manual mode": [
+    "Manual 모드"
+  ],
+  "MCP server": [
+    "MCP 서버",
+    "MCP server"
+  ],
+  "MCP task": [
+    "MCP task"
+  ],
+  "memory": [
+    "메모리"
+  ],
+  "model alias": [
+    "모델 별칭"
+  ],
+  "Monitor": [
+    "Monitor"
+  ],
+  "Monitor tool": [
+    "Monitor"
+  ],
+  "monorepo": [
+    "monorepo"
+  ],
+  "native install": [
+    "네이티브 설치"
+  ],
+  "new look": [
+    "새 디자인"
+  ],
+  "orchestrator": [
+    "오케스트레이터"
+  ],
+  "output style": [
+    "output style"
+  ],
+  "pane": [
+    "패널"
+  ],
+  "permission mode": [
+    "권한 모드"
+  ],
+  "permission prompt": [
+    "권한 프롬프트"
+  ],
+  "plan": [
+    "plan"
+  ],
+  "plan tab": [
+    "plan 탭"
+  ],
+  "profile": [
+    "프로파일"
+  ],
+  "prompt cache": [
+    "prompt 캐시",
+    "프롬프트 캐시"
+  ],
+  "prompt caching": [
+    "프롬프트 캐싱"
+  ],
+  "prompt suggestion": [
+    "프롬프트 제안"
+  ],
+  "proposed edit": [
+    "제안된 편집"
+  ],
+  "pull request": [
+    "pull request",
+    "PR"
+  ],
+  "quota": [
+    "쿼터"
+  ],
+  "region": [
+    "리전"
+  ],
+  "release channel": [
+    "릴리스 채널"
+  ],
+  "reminder": [
+    "리마인더"
+  ],
+  "Remote Control": [
+    "Remote Control"
+  ],
+  "retirement": [
+    "지원 종료"
+  ],
+  "Review Session Changes": [
+    "Review Session Changes"
+  ],
+  "safeguard": [
+    "안전장치"
+  ],
+  "safety check": [
+    "안전 점검"
+  ],
+  "scheduled task": [
+    "예약 작업",
+    "scheduled task"
+  ],
+  "scope": [
+    "scope"
+  ],
+  "screen magnifier": [
+    "화면 확대기"
+  ],
+  "scroll acceleration": [
+    "스크롤 가속"
+  ],
+  "scrollback": [
+    "스크롤백"
+  ],
+  "server-managed settings": [
+    "서버 관리 설정"
+  ],
+  "session group": [
+    "세션 그룹"
+  ],
+  "session history": [
+    "세션 기록"
+  ],
+  "side bar": [
+    "사이드바"
+  ],
+  "slash command": [
+    "슬래시 명령"
+  ],
+  "span": [
+    "span"
+  ],
+  "SSH agent": [
+    "SSH agent"
+  ],
+  "stack": [
+    "스택"
+  ],
+  "status line": [
+    "상태줄",
+    "상태 표시줄",
+    "status line"
+  ],
+  "structured output": [
+    "structured output"
+  ],
+  "subscription plan": [
+    "구독 플랜"
+  ],
+  "system notification": [
+    "시스템 알림"
+  ],
+  "telemetry": [
+    "텔레메트리"
+  ],
+  "thinking": [
+    "thinking"
+  ],
+  "third-party provider": [
+    "타사 제공자"
+  ],
+  "thumbnail": [
+    "미리보기"
+  ],
+  "to-do list": [
+    "할 일 목록"
+  ],
+  "tool": [
+    "도구"
+  ],
+  "tooltip": [
+    "툴팁"
+  ],
+  "turn": [
+    "턴"
+  ],
+  "Ultracode": [
+    "Ultracode"
+  ],
+  "usage bar": [
+    "사용량 막대"
+  ],
+  "usage limit": [
+    "사용량 한도",
+    "사용 한도"
+  ],
+  "voice dictation": [
+    "음성 입력"
+  ],
+  "wake-up": [
+    "깨우기"
+  ],
+  "wakeup": [
+    "wakeup"
+  ],
+  "web fetch": [
+    "웹 가져오기"
+  ],
+  "web search": [
+    "웹 검색"
+  ],
+  "Workforce Identity": [
+    "Workforce Identity"
+  ],
+  "working directory": [
+    "작업 디렉터리"
+  ],
+  "workspace trust": [
+    "작업 공간 신뢰",
+    "워크스페이스 신뢰",
+    "workspace 신뢰"
+  ]
+}

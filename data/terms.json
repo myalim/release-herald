@@ -39,5 +39,6 @@
       { "text": "배경", "search": false, "not_before": ["색"], "not_en": "colou?r|theme|terminal('s)? background|(white|dark|light|no|without a|own) background" }] },
     { "term": "렌더링", "name": "render", "en": "render(s|ed|ing)?", "ko": [{ "text": "렌더", "not_before": ["링", "러", " 사이트"] }] },
     { "term": "스크린 리더", "name": "screen reader", "en": "screen[- ]readers?", "ko": ["화면 낭독기", "화면 낭독", "스크린리더"] }
-  ]
+  ],
+  "ignored": ["gateway", "checkout"]
 }
