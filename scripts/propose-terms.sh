@@ -12,7 +12,7 @@ set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BRANCH='bot/new-terms'
-# release-please 는 fix 커밋이 있어야 새 버전을 배포한다. 용어표는 플러그인 업데이트로만 사용자에게 전달되므로 chore 로
+# release-please 는 chore 커밋만으로는 새 버전을 배포하지 않는다. 용어표는 플러그인 업데이트로만 사용자에게 전달되므로 chore 로
 # 커밋하면 사용자가 변경된 요약을 이전 표기로 검색하지 못한다.
 TITLE='fix: 표기가 갈린 용어를 용어표에 추가'
 

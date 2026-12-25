@@ -7,7 +7,7 @@
   record   판정 결과의 새 용어를 기록에 추가한다 (요약 데이터는 바꾸지 않는다)
   propose  기록에서 표기가 갈린 용어를 용어표에 추가하고 PR 본문을 작성한다
   overlay  main 의 용어표와 PR 의 용어를 합친 임시 기준을 쓴다
-  check    용어표의 형식을 검사한다
+  check    용어표의 형식과 다시 치환해도 결과가 같은지를 검사한다
 
 판정기의 제출은 참고 자료다. 형식이 잘못된 제출은 제외하고 로그에 남기며 릴리스는 거부하지 않는다.
 """
@@ -134,7 +134,9 @@ def usage(name: str, spellings: list, items: list) -> dict:
 
 
 def row_of(name: str, spellings: list, items: list) -> dict:
-    """용어표에 추가할 행. 제출된 표기를 모두 `ko` 에 기재하므로 `term` 만 수정해도 나머지 표기가 새 `term` 으로 통일된다."""
+    """용어표에 추가할 행. 제출된 표기와 원문 이름을 모두 `ko` 에 기재하므로 `term` 만 수정해도 나머지 표기가 새 `term` 으로 통일된다."""
+    # 판정기는 원문을 그대로 쓴 표기를 제출하지 않을 수 있다. 원문 이름을 제외하면 가장 많이 사용한 표기를 잘못 고른다.
+    spellings = list(dict.fromkeys([*spellings, name]))
     count = usage(name, spellings, items)
     return {"term": next(iter(count)), "name": name, "en": pattern_of(name),
             "ko": sorted(spellings, key=len, reverse=True), "batchim": None}
@@ -250,9 +252,7 @@ def body_of(rows: list, items: list) -> str:
         name = terms.name_of(r)
         spellings = [k["text"] if isinstance(k, dict) else k for k in r["ko"]]
         # 사용된 적이 없는 원문 표기도 표시한다. 공식 기능 이름은 번역하지 않는 것이 원칙이므로 항상 선택할 수 있어야 한다.
-        if name.lower() not in {s.lower() for s in spellings}:
-            spellings.append(name)
-        count = usage(name, list(dict.fromkeys([r["term"], *spellings])), items)
+        count = usage(name, list(dict.fromkeys([r["term"], *spellings, name])), items)
         lines.append(f"| `{name}` | `{r['term']}` | {' · '.join(f'`{s}` {n}' for s, n in count.items())} |")
     return "\n".join([
         "요약마다 표기가 갈린 용어를 용어표에 추가하는 PR", "",
