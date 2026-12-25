@@ -39,7 +39,7 @@
       { "text": "배경", "search": false, "not_before": ["색"], "not_en": "colou?r|theme|terminal('s)? background|(white|dark|light|no|without a|own) background" }] },
     { "term": "렌더링", "name": "render", "en": "render(s|ed|ing)?", "ko": [{ "text": "렌더", "not_before": ["링", "러", " 사이트"] }] },
     { "term": "스크린 리더", "name": "screen reader", "en": "screen[- ]readers?", "ko": ["화면 낭독기", "화면 낭독", "스크린리더"] },
-    { "term": "@-mention", "name": "@-mention", "en": "@[- ]mentions?", "ko": ["@-mention", "@-멘션"], "batchim": true },
+    { "term": "@-mention", "name": "@-mention", "en": "@[- ]mentions?", "ko": ["@-mention", "@-멘션"], "batchim": true, "find": ["멘션"] },
     { "term": "auto memory", "name": "auto-memory", "en": "auto[- ]memor(y|ie|ies)", "ko": ["auto memory", "auto-memory", "자동 메모리"], "batchim": false },
     { "term": "클라우드 세션", "name": "cloud session", "en": "cloud[- ]sessions?", "ko": ["cloud session", "cloud 세션", "클라우드 세션"], "batchim": null },
     { "term": "fast 모드", "name": "fast mode", "en": "fast[- ]modes?", "ko": ["Fast mode", "fast mode", "fast 모드"], "batchim": null },
