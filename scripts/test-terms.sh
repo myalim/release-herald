@@ -65,6 +65,17 @@ chk "stack trace 는 race 가 아님"  "$(norm 'hook 이 충돌하던 문제' 'a
 chk "파일 이름은 그대로"           "$(norm 'runner.sh 와 symlink.txt' 'the runner symlink')" 'runner.sh 와 symlink.txt'
 chk "머지않아는 그대로"            "$(norm '머지않아 머지' 'merge')" '머지않아 병합'
 
+echo "── 받침과 포함된 표기 ──"
+row() { # row <batchim> <요약> — 영어 표기 PR 로 치환한다
+  jq -n --argjson b "$1" '{terms: [{term: "PR", name: "pull request", en: "pull requests?", ko: ["pull request", "풀 리퀘스트"], batchim: $b}]}' > "$TMP/row.json"
+  PYTHONPATH="$HERE" python3 -c 'import sys, pathlib, terms; print(terms.normalize(sys.argv[1], "a pull request", pathlib.Path(sys.argv[2])))' "$2" "$TMP/row.json"
+}
+chk "받침을 정하지 않으면 조사 앞은 유지" "$(row null 'pull request 를 여는 pull request 목록, 풀 리퀘스트가')" 'pull request 를 여는 PR 목록, 풀 리퀘스트가'
+chk "받침을 정하면 조사도 맞춤"    "$(row true 'pull request 를 풀 리퀘스트로')" 'PR 을 PR 으로'
+chk "  ㄹ 받침은 로"               "$(row '"ㄹ"' 'pull request 를 풀 리퀘스트로')" 'PR 을 PR 로'
+jq -n '{terms: [{term: "일일 한도", name: "limit", en: "limit", ko: ["한도"]}]}' > "$TMP/in.json"
+chk "용어에 포함된 표기는 한 번만 치환" "$(PYTHONPATH="$HERE" python3 -c 'import sys, pathlib, terms; print(terms.normalize("한도와 일일 한도", "limit", pathlib.Path(sys.argv[1])))' "$TMP/in.json")" "일일 한도와 일일 한도"
+
 echo "── [VSCode] 머리말 ──"
 chk "조사가 이어지면 VS Code 를 남김" "$(norm 'VS Code 에서의 속도 개선' '[VSCode] x')/$(norm 'VS Code 와의 연결' '[VSCode] x')" '[VSCode] VS Code 에서의 속도 개선/[VSCode] VS Code 와의 연결'
 chk "버전 앞의 VS Code 는 남김"    "$(norm 'VS Code 1.103 에서 멈추던 문제' '[VSCode] x')" '[VSCode] VS Code 1.103 에서 멈추던 문제'

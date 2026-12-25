@@ -190,7 +190,7 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
   fi
   # 용어표가 없거나 깨져도 찾기는 된다 — 한글 표기만 잇지 못한다.
   ALIASES="$(jq -c '[.terms[] | .term as $t | (.ko + (.find // []))[] | select(type == "string" or .search != false)
-    | {term: $t, ko: (.text? // .)}]' "$TERMS" 2>/dev/null)"
+    | {term: ($t | ascii_downcase), ko: (.text? // . | ascii_downcase)}]' "$TERMS" 2>/dev/null)"
   OUT="$(jq -r --argjson aliases "${ALIASES:-[]}" --arg from "$FROM" --arg to "$TO" --argjson all "$ALL" --argjson en "$EN" \
               --arg find "$FIND" --arg area "$AREA" "$JQ_DEFS"'
     # 낱말은 공백으로 나눠 전부 들어야 맞는다 — 순서와 붙어 있는지는 묻지 않는다.

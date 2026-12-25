@@ -177,6 +177,11 @@ GENERAL="$TMP/general.json"
 jq '.releases[0].items = [("비정상 종료 수정쀍", "전체 화면 수정쀍", "푸시 수정쀍", "effort 수정쀍") | {kind: "fixed", impact: "user", weight: 1, ko: ., en: "x"}]' "$CACHE" > "$GENERAL"
 general_find() { ALIAS="$GENERAL" alias_find "$1"; }
 chk "  바꾸기 전의 일반 용어로도 찾는다" "$(general_find 크래시)$(general_find 전체화면)$(general_find push)$(general_find '노력 수준')" "비정상 종료 수정쀍 전체 화면 수정쀍 푸시 수정쀍 effort 수정쀍 "
+# 용어표에 대문자가 있는 용어를 추가하여 검색한다. 요약은 소문자로 바꾸어 비교하므로 용어도 같은 기준이어야 한다.
+jq '.terms += [{term: "Autosave", en: "autosave", ko: ["자동저장", "Auto저장"]}]' "$HERE/../data/terms.json" > "$TMP/pkg/data/terms.json"
+jq '.releases[0].items = [{kind: "fixed", impact: "user", weight: 1, ko: "Autosave 수정쀍", en: "x"}]' "$CACHE" > "$TMP/upper.json"
+upper_find() { RELEASE_HERALD_CACHE="$TMP/upper.json" RELEASE_HERALD_STATE="$STATE" "$TMP/pkg/hooks/show.sh" --find "$1" 2>/dev/null | grep -c 'Autosave 수정쀍'; }
+chk "  대문자가 있는 용어도 이전 표기로 검색" "$(upper_find 자동저장)$(upper_find auto저장)" "11"
 chk "  앞 낱말만으로도 찾는다"        "$(general_find 노력)" "effort 수정쀍 "
 chk "  다른 뜻이 있는 낱말은 안 잇는다" "$(general_find 충돌)" ""
 INTWORD="$(jq -r --arg v "$INT" '.releases[]|select(.version==$v)|.items[]|select(.impact=="internal")|.en' "$CACHE" | head -1)"

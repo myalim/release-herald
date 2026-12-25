@@ -16,12 +16,13 @@ chk() { # chk <이름> <실제> <기대>
 py() { PYTHONPATH="$HERE" python3 -c "import json, new_terms as n; $1"; }
 
 echo "── 같은 용어 ──"
-chk "대소문자 · 하이픈 · 복수형"   "$(py 'print({n.key_of(x) for x in ("Auto-Memory", "auto memory")}, n.key_of("usage limits"), n.key_of("access"))')" "{'auto memory'} usage limit access"
+chk "대소문자 · 하이픈 · 복수형"   "$(py 'print({n.key_of(x) for x in ("Auto-Memory", "auto memory")}, n.key_of("usage limits"), n.key_of("access"))')" "{'auto memori'} usage limit access"
+chk "단수형과 복수형의 키가 일치"  "$(py 'print([a for a, b in (("memory", "memories"), ("patch", "patches"), ("cache", "caches"), ("alias", "aliases"), ("release", "releases"), ("cookie", "cookies"), ("access", "accesses")) if n.key_of(a) != n.key_of(b) or not n._finder(n.pattern_of(b)).search(a) or not n._finder(n.pattern_of(a)).search(b)])')" "[]"
 chk "원문 정규식"                  "$(py 'print(*[bool(n._finder(n.pattern_of(a)).search(b)) for a, b in (("auto memory", "auto-memories"), ("status line", "status lines"), ("@-mention", "an @ mention"), ("MCP server", "MCP serverless"), ("a.b", "axb"), ("usage limits", "a usage limit"))])')" "True True True False False True"
 
 echo "── 저장소의 용어표와 기록 ──"
 chk "용어표에 오류 없음"           "$(python3 "$HERE/new_terms.py" check "$HERE/../data/terms.json" >/dev/null 2>&1; echo $?)" "0"
-chk "기록에 정한 용어가 없음"      "$(py 'from pathlib import Path as P; d = P("'"$HERE"'/../data"); f = n._decided(n._load(d / "terms.json")); print([v["en"] for v in n._load(d / "term-log.json").values() if f(v["en"])])')" "[]"
+chk "기록에 정한 용어가 없음"      "$(py 'from pathlib import Path as P; d = P("'"$HERE"'/../data"); f = n._decided(n._load(d / "terms.json")); print([en for en in n._load(d / "term-log.json") if f(en)])')" "[]"
 
 echo "── 수집 ──"
 W="$TMP/w"; mkdir -p "$W/scripts" "$W/data/judged" "$W/schema"
@@ -42,7 +43,7 @@ judged() { # judged <new_terms JSON>
   jq --argjson t "$1" '{version: "v9.0.1", items: [.releases[0].items | to_entries[] | {n: (.key + 1), ko: .value.ko}], new_terms: $t}' "$W/data/summaries.json" > "$W/data/judged/v9.0.1.json"
 }
 record() { python3 "$W/scripts/new_terms.py" record > "$TMP/out" 2>&1; echo $?; }
-log() { jq -c 'map_values(.ko)' "$W/data/term-log.json"; }
+log() { jq -c . "$W/data/term-log.json"; }
 # shellcheck disable=SC2016  # 백틱은 제출된 문자다
 judged '[{"en":"usage limit","ko":"사용량 한도"},{"en":"auto memory","ko":"자동 메모리"},{"en":"hook","ko":"훅"},{"en":"gateways","ko":"게이트웨이"},
   {"en":"auto memory","ko":"기억"},{"en":"no such","ko":"없음"},{"en":"a`b","ko":"수정"},{"en":"x"},"y",{"en":"","ko":"수정"}]'
@@ -93,6 +94,10 @@ chk "추가할 용어가 없으면 종료" "$(run open) $(calls)" "0 list1 "
 echo "── 임시 기준 ──"
 gloss() { GLOSSARY_FILE="$1" PYTHONPATH="$W/scripts" python3 -c 'import terms; print(terms.glossary(["a usage limit"]))'; }
 chk "열린 PR 의 용어표를 저장"         "$(run table "$TMP/t.json") $(gloss "$TMP/t.json")" "0 {'usage limit': '사용량 한도'}"
+jq '.terms += [{term: "대화상자", name: "dialog", en: "dialogs?", ko: ["다이얼로그"]}]' "$W/data/terms.json" > "$TMP/m.json"
+cp "$W/data/terms.json" "$TMP/keep.json"; cp "$TMP/m.json" "$W/data/terms.json"
+chk "  이후 main 에 등록한 용어도 포함" "$(run table "$TMP/t.json") $(jq -c '[.terms[].term]' "$TMP/t.json")" '0 ["hook","대화상자","사용량 한도"]'
+cp "$TMP/keep.json" "$W/data/terms.json"
 chk "  지정하지 않으면 main 의 용어표"     "$(gloss '')" "{}"
 
 echo "── 오너가 고친 PR ──"
@@ -104,7 +109,7 @@ owner() { # owner <jq 식> — PR 브랜치의 용어표를 수정하여 push �
 owner '.terms[1].term = "사용 한도"'
 theirs > "$TMP/chosen.json"
 chk "term 만 수정하면 이전 표기를 치환" "$(PYTHONPATH="$W/scripts" python3 -c 'import sys, terms, pathlib; print(terms.normalize("사용량 한도를, 사용 한도를", "usage limit", pathlib.Path(sys.argv[1])))' "$TMP/chosen.json")" "사용 한도를, 사용 한도를"
-jq '."auto memory".ko += ["auto memory"]' "$W/data/term-log.json" > "$TMP/l.json"; cp "$TMP/l.json" "$W/data/term-log.json"; save
+jq '."auto memory" += ["auto memory"]' "$W/data/term-log.json" > "$TMP/l.json"; cp "$TMP/l.json" "$W/data/term-log.json"; save
 : > "$TMP/gh.log"
 chk "열린 PR 에 추가"              "$(run open) $(calls)" "0 edit1 list1 "
 chk "  수정한 행은 보존"           "$(theirs | jq -c '[.terms[].term]')" '["hook","사용 한도","자동 메모리"]'
@@ -123,7 +128,8 @@ bad() { jq -n "$1" > "$TMP/bad.json"; python3 "$HERE/new_terms.py" check "$TMP/b
 chk "모르는 필드"                  "$(bad '{terms: [{term: "a", en: "a", ko: ["가"], kr: 1}]}')" "a: 모르는 필드 kr"
 chk "정규식 오류"                  "$(bad '{terms: [{term: "a", en: "(", ko: ["가"]}]}' | cut -d' ' -f1-3)" "a: 정규식 오류"
 chk "겹친 이름"                    "$(bad '{terms: [{term: "a", en: "a", ko: ["가"]}, {term: "나", name: "A", en: "a", ko: ["다"]}]}')" "나: name 이 비었거나 겹침 'A'"
-chk "치환할 때마다 길어지는 표기"    "$(bad '{terms: [{term: "일일 한도", name: "limit", en: "limit", ko: ["한도"]}]}')" "일일 한도: 다시 맞추면 '일일 일일 한도' 로 바뀜"
+chk "다시 치환하면 달라지는 표기"  "$(bad '{terms: [{term: "가", name: "a", en: "a", ko: ["나"]}, {term: "다", name: "b", en: "a", ko: ["가"]}]}')" "가: 다시 맞추면 '다' 로 바뀜"
+chk "잘못된 받침"                  "$(bad '{terms: [{term: "a", en: "a", ko: ["가"], batchim: "있음"}]}' | cut -d' ' -f1-2)" "a: batchim"
 echo '{' > "$TMP/bad.json"
 chk "JSON 오류"                    "$(python3 "$HERE/new_terms.py" check "$TMP/bad.json" >/dev/null 2>&1; echo $?)" "1"
 

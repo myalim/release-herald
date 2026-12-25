@@ -14,6 +14,8 @@
           not_en      원문에 이 말도 있으면 바꾸지 않는다 — 한 항목이 gzip 과 compaction 을 함께 말하면 `압축` 이
                       어느 쪽인지 모른다
           search      false 면 검색어로는 잇지 않는다 — `플러그인` 으로 찾을 때 mod 항목이 모두 섞인다
+  batchim  영어 term 의 받침. 없으면 첫 한글 표기로 판단한다. true · false · "ㄹ"(`으로` 대신 `로` 를 쓴다) 가운데 하나이고,
+        null 은 아직 정하지 않았다는 뜻이라 받침에 따라 달라지는 조사 앞에서는 표기를 바꾸지 않는다
   find  검색어로만 잇는 말 — 요약을 바꾸는 데는 쓰지 않는다
 
 `ko` 에는 term 과 같은 표기를 포함할 수 있다. 확인 PR(scripts/new_terms.py)은 제출된 표기를 모두 기재하여 term 만 수정해도 이전 표기가 보존되게 한다.
@@ -64,6 +66,19 @@ VSCODE = "[VSCode] "
 VSCODE_LEAD = re.compile(rf"^(?:\[VS ?Code\] ?|VS ?Code(?:: ?| ?(?:에서|의) | (?!{JOSA_WORD}|용(?![가-힣])|\d)))")
 
 
+# 받침에 따라 달라지는 조사 전부.
+JOSA_ALL = {j for pair in JOSA for j in pair}
+
+
+def _inside(text: str, to: str) -> str:
+    """`to` 에 포함된 `text` 를 제외하는 정규식. 없으면 `한도` 를 `일일 한도` 로 바꿀 때마다 `일일` 이 추가된다."""
+    guards = []
+    for m in re.finditer(re.escape(text), to):
+        before, after = to[:m.start()], to[m.end():]
+        guards.append(f"(?<!{re.escape(before)})" if before else f"(?!{re.escape(text + after)})")
+    return "".join(guards)
+
+
 def _is_korean(word: str) -> bool:
     return "가" <= word[-1] <= "힣"
 
@@ -94,17 +109,21 @@ def _terms(table: Path = TERMS_FILE) -> list:
             if k["text"] == r["term"] and "to" not in k:
                 continue
             to = k.get("to", r["term"])
-            batchim = _has_batchim(to) if korean else sound is not None and _has_batchim(sound)
+            given = not korean and "batchim" in r
+            batchim = _has_batchim(to) if korean else bool(r["batchim"]) if given else sound is not None and _has_batchim(sound)
+            rieul = (ord(to[-1]) - ord("가")) % 28 == 8 if korean else given and r["batchim"] == "ㄹ"
             josa = {}
-            if korean or (_is_korean(k["text"]) and _has_batchim(k["text"]) != batchim):
+            if given and r["batchim"] is None:
+                josa = dict.fromkeys(JOSA_ALL)
+            elif korean or given or (_is_korean(k["text"]) and _has_batchim(k["text"]) != batchim):
                 josa = {b: a for a, b in JOSA} if batchim else dict(JOSA)
                 # ㄹ 받침 뒤에는 `으로` 가 아니라 `로` 를 쓴다(`충돌로`).
-                if korean and (ord(to[-1]) - ord("가")) % 28 == 8:
+                if rieul:
                     josa = {k: v for k, v in josa.items() if not k.startswith("로")} | {a: b for a, b in JOSA if a.startswith("으로")}
             stop = "|".join(["[A-Za-z]", *map(re.escape, k.get("not_before", []))])
             not_en = re.compile(k["not_en"], re.I) if "not_en" in k else None
-            spaced = SPACED_JOSA if korean and not _is_korean(k["text"]) else ""
-            before = "".join(f"(?<!{re.escape(t)})" for t in k.get("not_after", []))
+            spaced = SPACED_JOSA if (korean or given) and not _is_korean(k["text"]) else ""
+            before = "".join(f"(?<!{re.escape(t)})" for t in k.get("not_after", [])) + (_inside(k["text"], to) if k["text"] != to else "")
             forms.append((_pattern(k["text"], stop, before, spaced), to, josa, HADA if r.get("verb") else {}, not_en))
         rows.append((r["term"], r.get("name", r["term"]), re.compile(rf"(?<![A-Za-z])(?:{r['en']})(?![A-Za-z])", re.I), forms))
     return rows
@@ -148,6 +167,8 @@ def normalize(ko: str, en: str, table: Path = TERMS_FILE) -> str:
                 if m.group(1) is None:
                     return m.group(0)
                 if m.group(0).startswith("모드") and _is_mode(m.string[:m.start()], m.string, has_mode):
+                    return m.group(0)
+                if josa.get(m.group(1), "") is None:
                     return m.group(0)
                 tail = josa.get(m.group(1), m.group(1)[:1].translate(verb) + m.group(1)[1:])
                 return f"{to} {tail}" if tail and not _is_korean(to) else to + tail

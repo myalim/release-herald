@@ -1,671 +1,344 @@
 {
-  "@ mention": {
-    "en": "@-mention",
-    "ko": [
-      "@-mention",
-      "@-멘션"
-    ]
-  },
-  "access bundle": {
-    "en": "access bundle",
-    "ko": [
-      "access bundle"
-    ]
-  },
-  "advisor": {
-    "en": "advisor",
-    "ko": [
-      "advisor"
-    ]
-  },
-  "agent": {
-    "en": "agent",
-    "ko": [
-      "에이전트"
-    ]
-  },
-  "agent team": {
-    "en": "agent team",
-    "ko": [
-      "agent team"
-    ]
-  },
-  "allow rule": {
-    "en": "allow rule",
-    "ko": [
-      "허용 규칙"
-    ]
-  },
-  "ask rule": {
-    "en": "ask rule",
-    "ko": [
-      "ask 규칙",
-      "확인 규칙"
-    ]
-  },
-  "auto memory": {
-    "en": "auto-memory",
-    "ko": [
-      "자동 메모리",
-      "auto memory",
-      "auto-memory"
-    ]
-  },
-  "autosave": {
-    "en": "Autosave",
-    "ko": [
-      "Autosave"
-    ]
-  },
-  "background agent": {
-    "en": "background agent",
-    "ko": [
-      "백그라운드 에이전트"
-    ]
-  },
-  "bypass permissions mode": {
-    "en": "bypass permissions mode",
-    "ko": [
-      "bypass 권한 모드"
-    ]
-  },
-  "channel": {
-    "en": "channel",
-    "ko": [
-      "channel"
-    ]
-  },
-  "cloud environment": {
-    "en": "cloud environment",
-    "ko": [
-      "클라우드 환경"
-    ]
-  },
-  "cloud session": {
-    "en": "cloud session",
-    "ko": [
-      "cloud 세션",
-      "클라우드 세션"
-    ]
-  },
-  "code tab": {
-    "en": "Code tab",
-    "ko": [
-      "Code 탭"
-    ]
-  },
-  "computer use": {
-    "en": "computer use",
-    "ko": [
-      "computer use"
-    ]
-  },
-  "content filter": {
-    "en": "content filter",
-    "ko": [
-      "콘텐츠 필터"
-    ]
-  },
-  "context window": {
-    "en": "context window",
-    "ko": [
-      "컨텍스트 창"
-    ]
-  },
-  "cryptanalysi": {
-    "en": "cryptanalysis",
-    "ko": [
-      "암호분석"
-    ]
-  },
-  "data retention": {
-    "en": "data retention",
-    "ko": [
-      "데이터 보존"
-    ]
-  },
-  "deny rule": {
-    "en": "deny rule",
-    "ko": [
-      "거부 규칙"
-    ]
-  },
-  "desktop app": {
-    "en": "desktop app",
-    "ko": [
-      "데스크톱 앱"
-    ]
-  },
-  "dictation": {
-    "en": "dictation",
-    "ko": [
-      "받아쓰기"
-    ]
-  },
-  "diff": {
-    "en": "diff",
-    "ko": [
-      "diff"
-    ]
-  },
-  "fallback model": {
-    "en": "fallback model",
-    "ko": [
-      "대체 모델"
-    ]
-  },
-  "fast mode": {
-    "en": "fast mode",
-    "ko": [
-      "fast 모드",
-      "Fast mode"
-    ]
-  },
-  "finding": {
-    "en": "finding",
-    "ko": [
-      "지적 사항"
-    ]
-  },
-  "folder trust": {
-    "en": "folder trust",
-    "ko": [
-      "폴더 신뢰"
-    ]
-  },
-  "form": {
-    "en": "form",
-    "ko": [
-      "양식"
-    ]
-  },
-  "glob": {
-    "en": "Glob",
-    "ko": [
-      "Glob"
-    ]
-  },
-  "grep": {
-    "en": "Grep",
-    "ko": [
-      "Grep"
-    ]
-  },
-  "headless": {
-    "en": "headless",
-    "ko": [
-      "headless"
-    ]
-  },
-  "identity provider": {
-    "en": "identity provider",
-    "ko": [
-      "identity provider"
-    ]
-  },
-  "keychain": {
-    "en": "keychain",
-    "ko": [
-      "키체인"
-    ]
-  },
-  "liveness probe": {
-    "en": "liveness probe",
-    "ko": [
-      "liveness probe"
-    ]
-  },
-  "managed agent": {
-    "en": "Managed Agent",
-    "ko": [
-      "Managed Agent"
-    ]
-  },
-  "managed hook": {
-    "en": "managed hook",
-    "ko": [
-      "관리형 hook"
-    ]
-  },
-  "managed preferences profile": {
-    "en": "managed preferences profile",
-    "ko": [
-      "관리 프로파일"
-    ]
-  },
-  "managed setting": {
-    "en": "managed setting",
-    "ko": [
-      "관리 설정"
-    ]
-  },
-  "manifest": {
-    "en": "manifest",
-    "ko": [
-      "매니페스트"
-    ]
-  },
-  "manual": {
-    "en": "Manual",
-    "ko": [
-      "Manual"
-    ]
-  },
-  "manual mode": {
-    "en": "manual mode",
-    "ko": [
-      "Manual 모드"
-    ]
-  },
-  "mcp server": {
-    "en": "MCP server",
-    "ko": [
-      "MCP 서버",
-      "MCP server"
-    ]
-  },
-  "mcp task": {
-    "en": "MCP task",
-    "ko": [
-      "MCP task"
-    ]
-  },
-  "memory": {
-    "en": "memory",
-    "ko": [
-      "메모리"
-    ]
-  },
-  "model alia": {
-    "en": "model alias",
-    "ko": [
-      "모델 별칭"
-    ]
-  },
-  "monitor": {
-    "en": "Monitor",
-    "ko": [
-      "Monitor"
-    ]
-  },
-  "monitor tool": {
-    "en": "Monitor tool",
-    "ko": [
-      "Monitor"
-    ]
-  },
-  "monorepo": {
-    "en": "monorepo",
-    "ko": [
-      "monorepo"
-    ]
-  },
-  "native install": {
-    "en": "native install",
-    "ko": [
-      "네이티브 설치"
-    ]
-  },
-  "new look": {
-    "en": "new look",
-    "ko": [
-      "새 디자인"
-    ]
-  },
-  "orchestrator": {
-    "en": "orchestrator",
-    "ko": [
-      "오케스트레이터"
-    ]
-  },
-  "output style": {
-    "en": "output style",
-    "ko": [
-      "output style"
-    ]
-  },
-  "pane": {
-    "en": "pane",
-    "ko": [
-      "패널"
-    ]
-  },
-  "permission mode": {
-    "en": "permission mode",
-    "ko": [
-      "권한 모드"
-    ]
-  },
-  "permission prompt": {
-    "en": "permission prompt",
-    "ko": [
-      "권한 프롬프트"
-    ]
-  },
-  "plan": {
-    "en": "plan",
-    "ko": [
-      "plan"
-    ]
-  },
-  "plan tab": {
-    "en": "plan tab",
-    "ko": [
-      "plan 탭"
-    ]
-  },
-  "profile": {
-    "en": "profile",
-    "ko": [
-      "프로파일"
-    ]
-  },
-  "prompt cache": {
-    "en": "prompt cache",
-    "ko": [
-      "prompt 캐시",
-      "프롬프트 캐시"
-    ]
-  },
-  "prompt caching": {
-    "en": "prompt caching",
-    "ko": [
-      "프롬프트 캐싱"
-    ]
-  },
-  "prompt suggestion": {
-    "en": "prompt suggestion",
-    "ko": [
-      "프롬프트 제안"
-    ]
-  },
-  "proposed edit": {
-    "en": "proposed edit",
-    "ko": [
-      "제안된 편집"
-    ]
-  },
-  "pull request": {
-    "en": "pull request",
-    "ko": [
-      "pull request",
-      "PR"
-    ]
-  },
-  "quota": {
-    "en": "quota",
-    "ko": [
-      "쿼터"
-    ]
-  },
-  "region": {
-    "en": "region",
-    "ko": [
-      "리전"
-    ]
-  },
-  "release channel": {
-    "en": "release channel",
-    "ko": [
-      "릴리스 채널"
-    ]
-  },
-  "reminder": {
-    "en": "reminder",
-    "ko": [
-      "리마인더"
-    ]
-  },
-  "remote control": {
-    "en": "Remote Control",
-    "ko": [
-      "Remote Control"
-    ]
-  },
-  "retirement": {
-    "en": "retirement",
-    "ko": [
-      "지원 종료"
-    ]
-  },
-  "review session change": {
-    "en": "Review Session Changes",
-    "ko": [
-      "Review Session Changes"
-    ]
-  },
-  "safeguard": {
-    "en": "safeguard",
-    "ko": [
-      "안전장치"
-    ]
-  },
-  "safety check": {
-    "en": "safety check",
-    "ko": [
-      "안전 점검"
-    ]
-  },
-  "scheduled task": {
-    "en": "scheduled task",
-    "ko": [
-      "예약 작업",
-      "scheduled task"
-    ]
-  },
-  "scope": {
-    "en": "scope",
-    "ko": [
-      "scope"
-    ]
-  },
-  "screen magnifier": {
-    "en": "screen magnifier",
-    "ko": [
-      "화면 확대기"
-    ]
-  },
-  "scroll acceleration": {
-    "en": "scroll acceleration",
-    "ko": [
-      "스크롤 가속"
-    ]
-  },
-  "scrollback": {
-    "en": "scrollback",
-    "ko": [
-      "스크롤백"
-    ]
-  },
-  "server managed setting": {
-    "en": "server-managed settings",
-    "ko": [
-      "서버 관리 설정"
-    ]
-  },
-  "session group": {
-    "en": "session group",
-    "ko": [
-      "세션 그룹"
-    ]
-  },
-  "session history": {
-    "en": "session history",
-    "ko": [
-      "세션 기록"
-    ]
-  },
-  "side bar": {
-    "en": "side bar",
-    "ko": [
-      "사이드바"
-    ]
-  },
-  "slash command": {
-    "en": "slash command",
-    "ko": [
-      "슬래시 명령"
-    ]
-  },
-  "span": {
-    "en": "span",
-    "ko": [
-      "span"
-    ]
-  },
-  "ssh agent": {
-    "en": "SSH agent",
-    "ko": [
-      "SSH agent"
-    ]
-  },
-  "stack": {
-    "en": "stack",
-    "ko": [
-      "스택"
-    ]
-  },
-  "status line": {
-    "en": "status line",
-    "ko": [
-      "상태줄",
-      "상태 표시줄",
-      "status line"
-    ]
-  },
-  "structured output": {
-    "en": "structured output",
-    "ko": [
-      "structured output"
-    ]
-  },
-  "subscription plan": {
-    "en": "subscription plan",
-    "ko": [
-      "구독 플랜"
-    ]
-  },
-  "system notification": {
-    "en": "system notification",
-    "ko": [
-      "시스템 알림"
-    ]
-  },
-  "telemetry": {
-    "en": "telemetry",
-    "ko": [
-      "텔레메트리"
-    ]
-  },
-  "thinking": {
-    "en": "thinking",
-    "ko": [
-      "thinking"
-    ]
-  },
-  "third party provider": {
-    "en": "third-party provider",
-    "ko": [
-      "타사 제공자"
-    ]
-  },
-  "thumbnail": {
-    "en": "thumbnail",
-    "ko": [
-      "미리보기"
-    ]
-  },
-  "to do list": {
-    "en": "to-do list",
-    "ko": [
-      "할 일 목록"
-    ]
-  },
-  "tool": {
-    "en": "tool",
-    "ko": [
-      "도구"
-    ]
-  },
-  "tooltip": {
-    "en": "tooltip",
-    "ko": [
-      "툴팁"
-    ]
-  },
-  "turn": {
-    "en": "turn",
-    "ko": [
-      "턴"
-    ]
-  },
-  "ultracode": {
-    "en": "Ultracode",
-    "ko": [
-      "Ultracode"
-    ]
-  },
-  "usage bar": {
-    "en": "usage bar",
-    "ko": [
-      "사용량 막대"
-    ]
-  },
-  "usage limit": {
-    "en": "usage limit",
-    "ko": [
-      "사용량 한도",
-      "사용 한도"
-    ]
-  },
-  "voice dictation": {
-    "en": "voice dictation",
-    "ko": [
-      "음성 입력"
-    ]
-  },
-  "wake up": {
-    "en": "wake-up",
-    "ko": [
-      "깨우기"
-    ]
-  },
-  "wakeup": {
-    "en": "wakeup",
-    "ko": [
-      "wakeup"
-    ]
-  },
-  "web fetch": {
-    "en": "web fetch",
-    "ko": [
-      "웹 가져오기"
-    ]
-  },
-  "web search": {
-    "en": "web search",
-    "ko": [
-      "웹 검색"
-    ]
-  },
-  "workforce identity": {
-    "en": "Workforce Identity",
-    "ko": [
-      "Workforce Identity"
-    ]
-  },
-  "working directory": {
-    "en": "working directory",
-    "ko": [
-      "작업 디렉터리"
-    ]
-  },
-  "workspace trust": {
-    "en": "workspace trust",
-    "ko": [
-      "작업 공간 신뢰",
-      "워크스페이스 신뢰",
-      "workspace 신뢰"
-    ]
-  }
+  "@-mention": [
+    "@-mention",
+    "@-멘션"
+  ],
+  "access bundle": [
+    "access bundle"
+  ],
+  "advisor": [
+    "advisor"
+  ],
+  "agent": [
+    "에이전트"
+  ],
+  "agent team": [
+    "agent team"
+  ],
+  "allow rule": [
+    "허용 규칙"
+  ],
+  "ask rule": [
+    "ask 규칙",
+    "확인 규칙"
+  ],
+  "auto-memory": [
+    "자동 메모리",
+    "auto memory",
+    "auto-memory"
+  ],
+  "Autosave": [
+    "Autosave"
+  ],
+  "background agent": [
+    "백그라운드 에이전트"
+  ],
+  "bypass permissions mode": [
+    "bypass 권한 모드"
+  ],
+  "channel": [
+    "channel"
+  ],
+  "cloud environment": [
+    "클라우드 환경"
+  ],
+  "cloud session": [
+    "cloud 세션",
+    "클라우드 세션"
+  ],
+  "Code tab": [
+    "Code 탭"
+  ],
+  "computer use": [
+    "computer use"
+  ],
+  "content filter": [
+    "콘텐츠 필터"
+  ],
+  "context window": [
+    "컨텍스트 창"
+  ],
+  "cryptanalysis": [
+    "암호분석"
+  ],
+  "data retention": [
+    "데이터 보존"
+  ],
+  "deny rule": [
+    "거부 규칙"
+  ],
+  "desktop app": [
+    "데스크톱 앱"
+  ],
+  "dictation": [
+    "받아쓰기"
+  ],
+  "diff": [
+    "diff"
+  ],
+  "fallback model": [
+    "대체 모델"
+  ],
+  "fast mode": [
+    "fast 모드",
+    "Fast mode"
+  ],
+  "finding": [
+    "지적 사항"
+  ],
+  "folder trust": [
+    "폴더 신뢰"
+  ],
+  "form": [
+    "양식"
+  ],
+  "Glob": [
+    "Glob"
+  ],
+  "Grep": [
+    "Grep"
+  ],
+  "headless": [
+    "headless"
+  ],
+  "identity provider": [
+    "identity provider"
+  ],
+  "keychain": [
+    "키체인"
+  ],
+  "liveness probe": [
+    "liveness probe"
+  ],
+  "Managed Agent": [
+    "Managed Agent"
+  ],
+  "managed hook": [
+    "관리형 hook"
+  ],
+  "managed preferences profile": [
+    "관리 프로파일"
+  ],
+  "managed setting": [
+    "관리 설정"
+  ],
+  "manifest": [
+    "매니페스트"
+  ],
+  "Manual": [
+    "Manual"
+  ],
+  "manual mode": [
+    "Manual 모드"
+  ],
+  "MCP server": [
+    "MCP 서버",
+    "MCP server"
+  ],
+  "MCP task": [
+    "MCP task"
+  ],
+  "memory": [
+    "메모리"
+  ],
+  "model alias": [
+    "모델 별칭"
+  ],
+  "Monitor": [
+    "Monitor"
+  ],
+  "Monitor tool": [
+    "Monitor"
+  ],
+  "monorepo": [
+    "monorepo"
+  ],
+  "native install": [
+    "네이티브 설치"
+  ],
+  "new look": [
+    "새 디자인"
+  ],
+  "orchestrator": [
+    "오케스트레이터"
+  ],
+  "output style": [
+    "output style"
+  ],
+  "pane": [
+    "패널"
+  ],
+  "permission mode": [
+    "권한 모드"
+  ],
+  "permission prompt": [
+    "권한 프롬프트"
+  ],
+  "plan": [
+    "plan"
+  ],
+  "plan tab": [
+    "plan 탭"
+  ],
+  "profile": [
+    "프로파일"
+  ],
+  "prompt cache": [
+    "prompt 캐시",
+    "프롬프트 캐시"
+  ],
+  "prompt caching": [
+    "프롬프트 캐싱"
+  ],
+  "prompt suggestion": [
+    "프롬프트 제안"
+  ],
+  "proposed edit": [
+    "제안된 편집"
+  ],
+  "pull request": [
+    "pull request",
+    "PR"
+  ],
+  "quota": [
+    "쿼터"
+  ],
+  "region": [
+    "리전"
+  ],
+  "release channel": [
+    "릴리스 채널"
+  ],
+  "reminder": [
+    "리마인더"
+  ],
+  "Remote Control": [
+    "Remote Control"
+  ],
+  "retirement": [
+    "지원 종료"
+  ],
+  "Review Session Changes": [
+    "Review Session Changes"
+  ],
+  "safeguard": [
+    "안전장치"
+  ],
+  "safety check": [
+    "안전 점검"
+  ],
+  "scheduled task": [
+    "예약 작업",
+    "scheduled task"
+  ],
+  "scope": [
+    "scope"
+  ],
+  "screen magnifier": [
+    "화면 확대기"
+  ],
+  "scroll acceleration": [
+    "스크롤 가속"
+  ],
+  "scrollback": [
+    "스크롤백"
+  ],
+  "server-managed settings": [
+    "서버 관리 설정"
+  ],
+  "session group": [
+    "세션 그룹"
+  ],
+  "session history": [
+    "세션 기록"
+  ],
+  "side bar": [
+    "사이드바"
+  ],
+  "slash command": [
+    "슬래시 명령"
+  ],
+  "span": [
+    "span"
+  ],
+  "SSH agent": [
+    "SSH agent"
+  ],
+  "stack": [
+    "스택"
+  ],
+  "status line": [
+    "상태줄",
+    "상태 표시줄",
+    "status line"
+  ],
+  "structured output": [
+    "structured output"
+  ],
+  "subscription plan": [
+    "구독 플랜"
+  ],
+  "system notification": [
+    "시스템 알림"
+  ],
+  "telemetry": [
+    "텔레메트리"
+  ],
+  "thinking": [
+    "thinking"
+  ],
+  "third-party provider": [
+    "타사 제공자"
+  ],
+  "thumbnail": [
+    "미리보기"
+  ],
+  "to-do list": [
+    "할 일 목록"
+  ],
+  "tool": [
+    "도구"
+  ],
+  "tooltip": [
+    "툴팁"
+  ],
+  "turn": [
+    "턴"
+  ],
+  "Ultracode": [
+    "Ultracode"
+  ],
+  "usage bar": [
+    "사용량 막대"
+  ],
+  "usage limit": [
+    "사용량 한도",
+    "사용 한도"
+  ],
+  "voice dictation": [
+    "음성 입력"
+  ],
+  "wake-up": [
+    "깨우기"
+  ],
+  "wakeup": [
+    "wakeup"
+  ],
+  "web fetch": [
+    "웹 가져오기"
+  ],
+  "web search": [
+    "웹 검색"
+  ],
+  "Workforce Identity": [
+    "Workforce Identity"
+  ],
+  "working directory": [
+    "작업 디렉터리"
+  ],
+  "workspace trust": [
+    "작업 공간 신뢰",
+    "워크스페이스 신뢰",
+    "workspace 신뢰"
+  ]
 }

@@ -39,7 +39,7 @@ case "${1:-}" in
     git -C "$ROOT" fetch -q origin "$BRANCH"
     git -C "$ROOT" show FETCH_HEAD:data/terms.json > "$TMP/terms.json"
     if python3 "$ROOT/scripts/new_terms.py" check "$TMP/terms.json"; then
-      cp "$TMP/terms.json" "$out"
+      python3 "$ROOT/scripts/new_terms.py" overlay --table "$TMP/terms.json" --out "$out"
       echo "PR $number 의 표기를 임시 기준으로 사용한다"
     else
       echo "::warning::PR $number 의 용어표에 오류가 있어 main 의 용어표를 사용한다"
@@ -57,10 +57,11 @@ case "${1:-}" in
     python3 "$ROOT/scripts/new_terms.py" check "$table"
     python3 "$ROOT/scripts/new_terms.py" propose --table "$table" --body "$TMP/body.md" > "$TMP/added"
     # 용어표에 추가하지 못한 용어의 경고도 표준 출력에 포함된다.
-    grep '^::' "$TMP/added" || true
+    skipped=0
+    if grep '^::' "$TMP/added"; then skipped=1; fi
     if ! grep -qv '^::' "$TMP/added"; then
       echo '추가할 용어가 없다'
-      exit 0
+      exit "$skipped"
     fi
     git -C "$TMP/tree" -c user.name='github-actions[bot]' \
       -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qam "$TITLE"
@@ -75,6 +76,8 @@ case "${1:-}" in
       git -C "$ROOT" push -q --force origin "$commit:refs/heads/$BRANCH"
       gh pr create --head "$BRANCH" --base "${BASE_BRANCH:-main}" --title "$TITLE" --body-file "$TMP/body.md"
     fi
+    # 나머지 용어를 제안한 뒤 실패로 끝내 추가하지 못한 용어가 있음을 통지한다.
+    exit "$skipped"
     ;;
   *)
     echo "사용법: $0 open | table <파일>" >&2

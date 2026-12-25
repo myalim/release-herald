@@ -193,8 +193,12 @@ def _chunks(release: dict) -> list:
 
 
 def _unique_keys(pairs: list) -> dict:
-    """같은 키가 두 번 나오면 거부한다 — json 은 앞의 값을 조용히 버려 다른 항목의 답이 남을 수 있다."""
+    """같은 키가 두 번 나오면 거부한다 — json 은 앞의 값을 조용히 버려 다른 항목의 답이 남을 수 있다.
+
+    새 용어(`new_terms` 의 en · ko)는 판정이 아닌 참고 자료이므로 예외다. 중복 때문에 릴리스를 거부하지 않는다."""
     obj = dict(pairs)
+    if set(obj) == {"en", "ko"}:
+        return obj
     if len(obj) != len(pairs):
         raise ValueError("같은 키가 두 번 나옴")
     return obj
