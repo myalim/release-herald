@@ -61,11 +61,24 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      # 새 용어 확인 PR 을 열고 고친다(scripts/propose-terms.sh).
+      pull-requests: write
     steps:
       - uses: actions/checkout@v6
 
       - name: Extract source items
         run: python3 scripts/build.py extract
+
+      # 확인 PR 이 열려 있으면 merge 전에도 그 표기를 판정기에게 알린다. 없거나 읽지 못하면 파일을 만들지 않고, 그때는
+      # main 의 용어표를 쓴다. 표기 때문에 요약이 멈추지 않도록 실패해도 이어 간다.
+      - name: Read proposed terms
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TABLE: ${{ runner.temp }}/proposed-terms.json
+        run: |
+          scripts/propose-terms.sh table "$TABLE"
+          if [ -s "$TABLE" ]; then echo "GLOSSARY_FILE=$TABLE" >> "$GITHUB_ENV"; fi
 
       # 이미 판정된 버전은 다시 묻지 않는다 — 재현성과 사용량 양쪽에 걸린다.
       - name: Collect unjudged releases
@@ -118,6 +131,13 @@ jobs:
           python3 scripts/build.py scope
           python3 scripts/build.py terms
 
+      # 기록은 아래 요약 커밋에 함께 싣는다. 실패해도 판정분은 커밋하고 마지막 게이트가 outcome 을 본다.
+      - name: Record new terms
+        id: record
+        if: steps.merge.outputs.merged != ''
+        continue-on-error: true
+        run: python3 scripts/new_terms.py record
+
       # **판정 결과는 영역 단계 앞에서 커밋한다** — 한 커밋으로 묶으면 영역 단계가 실패하거나 job 이
       # 시간 제한에 걸릴 때 이미 병합한 판정분까지 함께 버려지고, 다음 실행이 같은 릴리스를 다시 판정한다.
       # 커밋을 나누면 영역 단계가 잃을 수 있는 것은 자기 몫(다음 실행이 다시 묻는다)뿐이다.
@@ -130,11 +150,21 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/summaries.json
+          git add data/summaries.json data/term-log.json
           git diff --cached --quiet || git commit -m "$SUBJECT"
           # 겹친 실행이 먼저 밀어 넣었을 수 있다 — 거부되면 이 실행의 판정이 통째로 버려진다.
           git pull --rebase
           git push
+
+      # 새 릴리스가 없어도 실행한다 — 앞 실행이 PR 을 열지 못했으면 기록에 남은 용어로 다시 연다. main 에 등록된 뒤에는
+      # 더할 것이 없어 바로 끝난다. 다른 브랜치에서 시험할 때 실제 PR 을 열지 않도록 main 에서만 연다.
+      - name: Propose new terms
+        id: propose
+        if: github.ref_name == github.event.repository.default_branch
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/propose-terms.sh open
 
       # 영역은 판정과 호출을 나눠 따로 묻는다 — 한 프롬프트에 합치면 영역 표가 impact 판정에 섞였다.
       # 대상은 새 릴리스가 아니라 영역이 없는 릴리스 전부다. 한 번 실패해도 영역이 없는 동안 다음 실행이
@@ -183,11 +213,11 @@ jobs:
       # 거부된 릴리스가 있거나 판정 자체가 실패했으면 여기서 끝을 빨강으로 만든다. 통과분은 이미
       # 들어갔고, 실패한 run 이 저자에게 가는 유일한 신호다 — 사용자 화면의 침묵과 저자의 관측은
       # 분리한다. 판정 실패를 따로 보는 이유는 그것이 거부 수에 안 잡히는 경우가 있어서다.
-      - name: Fail on classify, area or terms failure or rejected releases
+      - name: Fail on classify, area, terms or proposal failure or rejected releases
         if: >-
-          steps.classify.outcome == 'failure' || steps.terms.outcome == 'failure' || steps.area.outcome == 'failure' || (steps.merge.outputs.rejected != '' && steps.merge.outputs.rejected != '0') || (steps.attach.outputs.missing != '' && steps.attach.outputs.missing != '0')
+          steps.classify.outcome == 'failure' || steps.terms.outcome == 'failure' || steps.record.outcome == 'failure' || steps.propose.outcome == 'failure' || steps.area.outcome == 'failure' || (steps.merge.outputs.rejected != '' && steps.merge.outputs.rejected != '0') || (steps.attach.outputs.missing != '' && steps.attach.outputs.missing != '0')
         run: |
-          echo "판정이나 머리말 · 용어 맞춤이 실패했거나 거부된 릴리스·영역을 못 붙인 릴리스가 있다 — 위 Classify·Merge·Normalize terms·Tag areas·Attach areas 단계 로그를 볼 것" >&2
+          echo "판정이나 머리말 · 용어 맞춤 · 새 용어 제안이 실패했거나 거부된 릴리스·영역을 못 붙인 릴리스가 있다 — 위 Classify·Merge·Normalize terms·Record new terms·Propose new terms·Tag areas·Attach areas 단계 로그를 볼 것" >&2
           exit 1
 
       - name: Upload judge logs

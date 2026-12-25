@@ -16,11 +16,15 @@
           search      false 면 검색어로는 잇지 않는다 — `플러그인` 으로 찾을 때 mod 항목이 모두 섞인다
   find  검색어로만 잇는 말 — 요약을 바꾸는 데는 쓰지 않는다
 
+term 을 `ko` 에 함께 적어도 된다 — 확인 PR(scripts/new_terms.py)은 나온 표기를 모두 적어 term 만 고쳐도 이전 표기가 남게 한다.
+표의 `ignored` 는 등록하지 않기로 한 용어의 원문 이름이다. 치환과 조회는 읽지 않는다.
+
 표는 위에서부터 적용한다 — mod 의 `플러그인` 은 plugin 을 먼저 바꾼 뒤 남은 것(원문에 plugin 이 없는 것)만 받는다.
 """
 
 import functools
 import json
+import os
 import re
 from pathlib import Path
 
@@ -75,20 +79,24 @@ def _pattern(text: str, stop: str, before: str = "", josa: str = "") -> re.Patte
 
 
 @functools.lru_cache(maxsize=None)
-def _terms() -> list:
+def _terms(table: Path = TERMS_FILE) -> list:
     """[(term, 원문 이름, 원문 정규식, [(한글 정규식, 바꿀 말, {조사: 바꿀 조사}, {활용 첫 글자: 바꿀 글자}, 원문에 있으면 안 되는 말)])]"""
     rows = []
-    for r in json.loads(TERMS_FILE.read_text(encoding="utf-8"))["terms"]:
+    for r in json.loads(table.read_text(encoding="utf-8"))["terms"]:
         names = [k if isinstance(k, dict) else {"text": k} for k in r["ko"]]
         korean = _is_korean(r["term"])
         # 복수형은 단수로 맞춘다. 뒤에 영어가 이어지면 화면 문구를 그대로 인용한 것이고("N hooks ran"),
         # `/skills` · `hooks.json` 은 사용자가 그대로 치는 이름이다.
         forms = [] if korean else [(_pattern(f"{r['term']}s", "[ .]?[A-Za-z]"), r["term"], {}, {}, None)]
+        # 영어 term 의 받침은 첫 한글 표기로 안다. 한글 표기가 없으면 조사를 고를 근거가 없어 그대로 둔다.
+        sound = next((k["text"] for k in names if _is_korean(k["text"])), None)
         for k in names:
+            if k["text"] == r["term"] and "to" not in k:
+                continue
             to = k.get("to", r["term"])
-            batchim = _has_batchim(to if korean else names[0]["text"])
+            batchim = _has_batchim(to) if korean else sound is not None and _has_batchim(sound)
             josa = {}
-            if korean or _has_batchim(k["text"]) != batchim:
+            if korean or (_is_korean(k["text"]) and _has_batchim(k["text"]) != batchim):
                 josa = {b: a for a, b in JOSA} if batchim else dict(JOSA)
                 # ㄹ 받침 뒤에는 `으로` 가 아니라 `로` 를 쓴다(`충돌로`).
                 if korean and (ord(to[-1]) - ord("가")) % 28 == 8:
@@ -108,8 +116,11 @@ def mentions(en: str) -> bool:
 
 
 def glossary(ens: list) -> dict:
-    """원문들에 나온 용어의 {원문 이름: 요약에 쓸 표기} — 판정기가 처음부터 같은 표기로 적게 한다."""
-    return {name: term for term, name, pattern, _ in _terms() if any(pattern.search(en) for en in ens)}
+    """원문들에 나온 용어의 {원문 이름: 요약에 쓸 표기} — 판정기가 처음부터 같은 표기로 적게 한다.
+
+    GLOSSARY_FILE 을 주면 그 표를 쓴다 — 확인 PR 이 열려 있는 동안 아직 merge 하지 않은 표기도 임시 기준으로 알린다."""
+    table = Path(os.environ.get("GLOSSARY_FILE") or TERMS_FILE)
+    return {name: term for term, name, pattern, _ in _terms(table) if any(pattern.search(en) for en in ens)}
 
 
 def _is_mode(before: str, ko: str, has_mode: bool) -> bool:
@@ -120,12 +131,12 @@ def _is_mode(before: str, ko: str, has_mode: bool) -> bool:
     return re.search(r"(?<![A-Za-z])mods?(?![A-Za-z])", ko) is not None or not NOT_AFTER_NAME.search(before)
 
 
-def normalize(ko: str, en: str) -> str:
+def normalize(ko: str, en: str, table: Path = TERMS_FILE) -> str:
     """`ko` 의 용어를 용어표의 표기로 바꾼다. 원문에 그 용어가 있을 때만 바꾼다."""
     if en.startswith(VSCODE) and not ko.startswith(VSCODE):
         ko = VSCODE + VSCODE_LEAD.sub("", ko)
     has_mode = re.search(r"\bmodes?\b", en, re.I) is not None
-    for term, _, pattern, forms in _terms():
+    for term, _, pattern, forms in _terms(table):
         if not pattern.search(en):
             continue
         for ko_pattern, to, josa, verb, not_en in forms:

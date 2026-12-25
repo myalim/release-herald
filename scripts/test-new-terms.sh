@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# 새 용어 회귀 테스트 — 판정기의 제출을 걸러 기록하는지, 갈린 용어만 PR 에 더하는지, 오너가 고친 줄을 지키는지.
+#
+#   사용법: ./scripts/test-new-terms.sh
+#   전제:   python3 · jq · git (gh 는 가짜로 바꾼다 · 네트워크·사용량 0)
+
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+
+PASS=0; FAIL=0
+chk() { # chk <이름> <실제> <기대>
+  if [ "$2" = "$3" ]; then PASS=$((PASS+1)); printf '  ✓ %s\n' "$1"
+  else FAIL=$((FAIL+1)); printf '  ✗ %s — 기대=%s 실제=%s\n' "$1" "$3" "$2"; fi
+}
+py() { PYTHONPATH="$HERE" python3 -c "import json, new_terms as n; $1"; }
+
+echo "── 같은 용어 ──"
+chk "대소문자 · 하이픈 · 복수형"   "$(py 'print({n.key_of(x) for x in ("Auto-Memory", "auto memory")}, n.key_of("usage limits"), n.key_of("access"))')" "{'auto memory'} usage limit access"
+chk "원문 정규식"                  "$(py 'print(*[bool(n._finder(n.pattern_of(a)).search(b)) for a, b in (("auto memory", "auto-memories"), ("status line", "status lines"), ("@-mention", "an @ mention"), ("MCP server", "MCP serverless"), ("a.b", "axb"), ("usage limits", "a usage limit"))])')" "True True True False False True"
+
+echo "── 저장소의 용어표와 기록 ──"
+chk "용어표에 오류 없음"           "$(python3 "$HERE/new_terms.py" check "$HERE/../data/terms.json" >/dev/null 2>&1; echo $?)" "0"
+chk "기록에 정한 용어가 없음"      "$(py 'from pathlib import Path as P; d = P("'"$HERE"'/../data"); f = n._decided(n._load(d / "terms.json")); print([v["en"] for v in n._load(d / "term-log.json").values() if f(v["en"])])')" "[]"
+
+echo "── 모으기 ──"
+W="$TMP/w"; mkdir -p "$W/scripts" "$W/data/judged" "$W/schema"
+cp "$HERE"/*.py "$HERE/propose-terms.sh" "$W/scripts/"; cp "$HERE/../schema/"* "$W/schema/"
+cat > "$W/data/terms.json" <<'EOF'
+{
+  "terms": [
+    { "term": "hook", "en": "hooks?", "ko": ["훅"] }
+  ],
+  "ignored": ["gateway"]
+}
+EOF
+item() { jq -nc --arg en "$1" --arg ko "$2" '{kind: "fixed", impact: "user", weight: 2, ko: $ko, en: $en}'; }
+{ item 'Fixed usage limits' '사용량 한도 수정'; item 'Fixed a usage limit' '사용량 한도 개선'; item 'usage limit' '사용 한도 수정'; item 'Fixed auto memory' '자동 메모리 수정'; } \
+  | jq -s '{releases: [{version: "v9.0.1", items: .}]}' > "$W/data/summaries.json"
+jq '{releases: [.releases[0] | .items |= [to_entries[] | {n: (.key + 1), en: .value.en}]]}' "$W/data/summaries.json" > "$W/data/pending.json"
+judged() { # judged <new_terms JSON>
+  jq --argjson t "$1" '{version: "v9.0.1", items: [.releases[0].items | to_entries[] | {n: (.key + 1), ko: .value.ko}], new_terms: $t}' "$W/data/summaries.json" > "$W/data/judged/v9.0.1.json"
+}
+record() { python3 "$W/scripts/new_terms.py" record > "$TMP/out" 2>&1; echo $?; }
+log() { jq -c 'map_values(.ko)' "$W/data/term-log.json"; }
+# shellcheck disable=SC2016  # 백틱은 제출한 글자 그대로다
+judged '[{"en":"usage limit","ko":"사용량 한도"},{"en":"auto memory","ko":"자동 메모리"},{"en":"hook","ko":"훅"},{"en":"gateways","ko":"게이트웨이"},
+  {"en":"auto memory","ko":"기억"},{"en":"no such","ko":"없음"},{"en":"a`b","ko":"수정"},{"en":"x"},"y",{"en":"","ko":"수정"}]'
+chk "종료코드 0"                   "$(record)" "0"
+chk "요약에 쓴 새 용어만 기록"     "$(log)" '{"auto memory":["자동 메모리"],"usage limit":["사용량 한도"]}'
+chk "버린 제출을 알림"             "$(grep -c '받지 않은 새 용어' "$TMP/out")" "8"
+judged '[{"en":"Usage limits","ko":"사용 한도"},{"en":"usage limit","ko":"사용량 한도"}]'; record >/dev/null
+chk "다른 표기를 같은 용어에 더함" "$(log)" '{"auto memory":["자동 메모리"],"usage limit":["사용량 한도","사용 한도"]}'
+judged '"틀린 형식"'
+chk "제출이 배열이 아니어도 이어 감" "$(record) $(log | cksum)" "0 $(printf '%s\n' '{"auto memory":["자동 메모리"],"usage limit":["사용량 한도","사용 한도"]}' | cksum)"
+cp "$W/data/pending.json" "$TMP/pending.json"; jq '.releases[0].version = "v9.0.2"' "$TMP/pending.json" > "$W/data/pending.json"
+chk "거부된 릴리스는 건너뜀"       "$(record)" "0"
+
+echo "── 확인 PR ──"
+# gh 를 가짜로 바꾼다 — PR 의 상태는 파일 하나이고 받은 명령을 남긴다. --jq 는 실제 jq 로 실행해 포크 거르기까지 본다.
+BIN="$TMP/bin"; mkdir -p "$BIN"
+cat > "$BIN/gh" <<EOF
+#!/usr/bin/env bash
+echo "\$2" >> "$TMP/gh.log"
+case "\$2" in
+  list) while [ "\$1" != --jq ]; do shift; done; jq -r "\$2" "$TMP/prs.json" ;;
+  create) echo '[{"number":7,"isCrossRepository":false}]' > "$TMP/prs.json" ;;
+esac
+while [ \$# -gt 0 ]; do [ "\$1" = --body-file ] && cp "\$2" "$TMP/body.md"; shift; done
+exit 0
+EOF
+chmod +x "$BIN/gh"
+export PATH="$BIN:$PATH"
+export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+git init -q --bare "$TMP/origin.git"
+git -C "$W" init -q -b main
+git -C "$W" remote add origin "$TMP/origin.git"
+save() { git -C "$W" add -A && git -C "$W" commit -qm x && git -C "$W" push -q origin main; }
+save
+run() { "$W/scripts/propose-terms.sh" "$@" > "$TMP/out" 2>&1; echo $?; }
+calls() { sort "$TMP/gh.log" | uniq -c | awk '{printf "%s%s ", $2, $1}'; : > "$TMP/gh.log"; }
+theirs() { git -C "$TMP/origin.git" show bot/new-terms:data/terms.json; }
+
+echo '[{"number":3,"isCrossRepository":true}]' > "$TMP/prs.json"
+chk "포크의 PR 은 열린 PR 로 보지 않음" "$(run open) $(calls)" "0 create1 list1 "
+chk "갈린 용어만 더함"             "$(theirs | jq -c '[.terms[].term]')" '["hook","사용량 한도"]'
+chk "더한 줄만 바뀜"               "$(git -C "$TMP/origin.git" diff --numstat main bot/new-terms | cut -f1-3 | tr '\t' ' ')" "2 1 data/terms.json"
+# shellcheck disable=SC2016  # 백틱은 본문의 글자 그대로다
+chk "본문에 표기와 항목 수"        "$(grep -c '^| `usage limit` | `사용량 한도` | `사용량 한도` 2 · `사용 한도` 1 · `usage limit` 0 |$' "$TMP/body.md")" "1"
+chk "작업 트리를 남기지 않음"      "$(git -C "$W" worktree list | wc -l | tr -d ' ')" "1"
+chk "더할 것이 없으면 그대로 끝남" "$(run open) $(calls)" "0 list1 "
+
+echo "── 임시 기준 ──"
+gloss() { GLOSSARY_FILE="$1" PYTHONPATH="$W/scripts" python3 -c 'import terms; print(terms.glossary(["a usage limit"]))'; }
+chk "열린 PR 의 표를 받음"         "$(run table "$TMP/t.json") $(gloss "$TMP/t.json")" "0 {'usage limit': '사용량 한도'}"
+chk "  주지 않으면 main 의 표"     "$(gloss '')" "{}"
+
+echo "── 오너가 고친 PR ──"
+owner() { # owner <jq 식> — PR 브랜치의 용어표를 고쳐 push 한다
+  rm -rf "$TMP/owner"; git clone -q -b bot/new-terms "$TMP/origin.git" "$TMP/owner"
+  jq "$1" "$TMP/owner/data/terms.json" > "$TMP/edit.json"; cp "$TMP/edit.json" "$TMP/owner/data/terms.json"
+  git -C "$TMP/owner" commit -qam edit; git -C "$TMP/owner" push -q
+}
+owner '.terms[1].term = "사용 한도"'
+theirs > "$TMP/chosen.json"
+chk "term 만 고치면 이전 표기가 바뀜" "$(PYTHONPATH="$W/scripts" python3 -c 'import sys, terms, pathlib; print(terms.normalize("사용량 한도를, 사용 한도를", "usage limit", pathlib.Path(sys.argv[1])))' "$TMP/chosen.json")" "사용 한도를, 사용 한도를"
+jq '."auto memory".ko += ["auto memory"]' "$W/data/term-log.json" > "$TMP/l.json"; cp "$TMP/l.json" "$W/data/term-log.json"; save
+: > "$TMP/gh.log"
+chk "열린 PR 에 더함"              "$(run open) $(calls)" "0 edit1 list1 "
+chk "  고친 줄은 그대로"           "$(theirs | jq -c '[.terms[].term]')" '["hook","사용 한도","자동 메모리"]'
+owner '.terms |= map(select(.name != "auto memory")) | .ignored += ["auto memory"]'
+chk "제외한 용어는 다시 올리지 않음" "$(run open) $(calls)" "0 list1 "
+owner '.terms[1].typo = 1'
+chk "표가 틀리면 실패로 알림"      "$(run open)" "1"
+chk "  임시 기준으로는 쓰지 않음"  "$(run table "$TMP/t.json") $([ -e "$TMP/t.json" ] && echo 있음 || echo 없음)" "0 없음"
+
+echo "── 닫은 PR ──"
+echo '[]' > "$TMP/prs.json"; : > "$TMP/gh.log"
+chk "남은 브랜치를 버리고 새로 엶" "$(run open) $(calls)$(theirs | jq -c '[.terms[].term]')" '0 create1 list1 ["hook","자동 메모리","사용량 한도"]'
+
+echo "── 표 검사 ──"
+bad() { jq -n "$1" > "$TMP/bad.json"; python3 "$HERE/new_terms.py" check "$TMP/bad.json" 2>&1 | head -1 | sed 's/^ *//'; }
+chk "모르는 필드"                  "$(bad '{terms: [{term: "a", en: "a", ko: ["가"], kr: 1}]}')" "a: 모르는 필드 kr"
+chk "정규식 오류"                  "$(bad '{terms: [{term: "a", en: "(", ko: ["가"]}]}' | cut -d' ' -f1-3)" "a: 정규식 오류"
+chk "겹친 이름"                    "$(bad '{terms: [{term: "a", en: "a", ko: ["가"]}, {term: "나", name: "A", en: "a", ko: ["다"]}]}')" "나: name 이 비었거나 겹침 'A'"
+chk "맞출 때마다 늘어나는 표기"    "$(bad '{terms: [{term: "일일 한도", name: "limit", en: "limit", ko: ["한도"]}]}')" "일일 한도: 다시 맞추면 '일일 일일 한도' 로 바뀜"
+echo '{' > "$TMP/bad.json"
+chk "JSON 오류"                    "$(python3 "$HERE/new_terms.py" check "$TMP/bad.json" >/dev/null 2>&1; echo $?)" "1"
+
+echo
+echo "통과 $PASS · 실패 $FAIL"
+[ "$FAIL" -eq 0 ]
