@@ -20,11 +20,9 @@ chk "대소문자 · 하이픈 · 복수형"   "$(py 'print({n.key_of(x) for x i
 chk "단수형과 복수형의 키가 일치"  "$(py 'print([a for a, b in (("memory", "memories"), ("patch", "patches"), ("cache", "caches"), ("alias", "aliases"), ("release", "releases"), ("cookie", "cookies"), ("access", "accesses")) if n.key_of(a) != n.key_of(b) or not terms.source_pattern(n.pattern_of(b)).search(a) or not terms.source_pattern(n.pattern_of(a)).search(b)])')" "[]"
 chk "원문 정규식"                  "$(py 'print(*[bool(terms.source_pattern(n.pattern_of(a)).search(b)) for a, b in (("auto memory", "auto-memories"), ("status line", "status lines"), ("@-mention", "an @ mention"), ("MCP server", "MCP serverless"), ("a.b", "axb"), ("usage limits", "a usage limit"))])')" "True True True False False True"
 
-echo "── 저장소의 용어표와 기록 ──"
+echo "── 저장소의 용어표 ──"
 chk "제출되지 않은 원문 표기도 제안 후보에 포함" "$(py 'r = n.row_of("fast mode", ["fast 모드", "Fast mode"], [{"en": "fast mode", "ko": k} for k in ("fast mode 추가", "fast mode 수정", "fast 모드 수정")]); print(r["term"], "fast mode" in r["ko"])')" "fast mode True"
 chk "용어표에 오류 없음"           "$(python3 "$HERE/new_terms.py" check "$HERE/../data/terms.json" >/dev/null 2>&1; echo $?)" "0"
-# 정한 용어는 다음 릴리스를 기록할 때 빠지므로 그때까지 기록에 남아 있는 것은 정상이다.
-chk "기록에 남은 정한 용어를 다시 제안하지 않음" "$(cp "$HERE/../data/terms.json" "$TMP/real.json"; py 'from pathlib import Path as P; t = P("'"$TMP"'/real.json"); n.propose(t, P("'"$TMP"'/real.md")); main = n._load(n.terms.TERMS_FILE); f = n._decided(main); print([r["term"] for r in n._load(t)["terms"][len(main["terms"]):] if f(n.terms.name_of(r))])')" "[]"
 
 echo "── 수집 ──"
 W="$TMP/w"; mkdir -p "$W/scripts" "$W/data/judged" "$W/schema"

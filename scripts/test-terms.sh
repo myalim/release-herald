@@ -88,6 +88,7 @@ chk "원문과 다른 말의 표시는 그대로" "$(norm '`$TMPDIR` 과 "전환
 chk "원문에 둘 다 있으면 붙이지 않음" "$(norm '`git` 래퍼와 git 명령' 'git commands and a `git` wrapper')" '`git` 래퍼와 git 명령'
 chk "더 긴 이름의 일부는 그대로"   "$(norm 'claude agents 와 my-claude 와 /claude' '`claude`')" 'claude agents 와 my-claude 와 /claude'
 chk "인용한 화면 문구의 용어는 그대로" "$(norm '"Open plugins dialog" 의 플러그인' 'plugins in "Open plugins dialog"')" '"Open plugins dialog" 의 plugin'
+chk "  원문에 없는 인용은 바꿈"     "$(norm '"훅 켜기" 안내' 'a hook tip')" '"hook 켜기" 안내'
 chk "따옴표 사이의 용어는 바꿈"    "$(norm '"가" 훅 "나"' 'hook')" '"가" hook "나"'
 chk "용어로 바뀐 말에도 백틱"      "$(norm '거부 규칙' 'a `deny` rule')" '`deny` 규칙'
 }
