@@ -171,6 +171,7 @@ chk "  한글로 찾아도 영어 표기가 나온다" "$(alias_find 훅)$(alias
 chk "  공백이 든 표기도 한 낱말로"     "$(alias_find '하위  에이전트')" "subagents 수정쀍 "
 chk "  조사를 붙여도, 에이전트로도"     "$(alias_find 훅부터)$(alias_find 에이전트)" "hook 수정쀍 subagents 수정쀍 "
 chk "  가운뎃점으로 이은 낱말은 둘 다"  "$(alias_find '훅·스킬')$(alias_find '훅·수정쀍')" "hook 수정쀍 "
+chk "  용어 안에 백틱이 있어도 찾는다" "$(jq '.releases[0].items[0].ko = "`deny` 규칙 수정쀍"' "$ALIAS" > "$TMP/alias3.json"; ALIAS="$TMP/alias3.json" alias_find '거부 규칙')" "\`deny\` 규칙 수정쀍 "
 chk "  흔한 낱말은 표기의 일부여도 안 잇는다" "$(jq '.releases[0].items[0].ko = "transcript 수정쀍"' "$ALIAS" > "$TMP/alias2.json"; ALIAS="$TMP/alias2.json" alias_find 대화)" ""
 chk "  모드는 mod 만 잇고 model 은 아니다" "$(alias_find 모드)" "mod 수정쀍 "
 GENERAL="$TMP/general.json"

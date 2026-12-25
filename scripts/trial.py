@@ -177,7 +177,7 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
     for (v, n), items in got.items():
         for en, i in items.items():
             termed += terms.mentions(en)
-            fixed = terms.normalize(i["ko"], en)
+            fixed = terms.normalize_terms(i["ko"], en)
             if fixed != i["ko"]:
                 korean.append([v, str(n), _cell(i["ko"]), _cell(fixed)])
     if korean:

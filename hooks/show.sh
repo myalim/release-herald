@@ -211,7 +211,8 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
     | .items[]
     | select($all or .impact == "user")
     | select($area == "" or ((.area // []) | index($area)))
-    | ((.ko + " " + .en) | ascii_downcase) as $text
+    # 용어 안의 백틱 · 따옴표(`deny` 규칙)가 검색을 막지 않게 표시를 뺀 요약도 함께 본다.
+    | ((.ko + " " + .en + " " + (.ko | gsub("[`\"]"; ""))) | ascii_downcase) as $text
     | select(all($words[]; . as $q | $text | contains($q.word) or ($q.terms != null and test($q.terms))))
     | "  " + ($rel.version | pad)
       + "[" + ((.area // ["영역 없음"]) | join(","))

@@ -20,10 +20,9 @@ chk "대소문자 · 하이픈 · 복수형"   "$(py 'print({n.key_of(x) for x i
 chk "단수형과 복수형의 키가 일치"  "$(py 'print([a for a, b in (("memory", "memories"), ("patch", "patches"), ("cache", "caches"), ("alias", "aliases"), ("release", "releases"), ("cookie", "cookies"), ("access", "accesses")) if n.key_of(a) != n.key_of(b) or not terms.source_pattern(n.pattern_of(b)).search(a) or not terms.source_pattern(n.pattern_of(a)).search(b)])')" "[]"
 chk "원문 정규식"                  "$(py 'print(*[bool(terms.source_pattern(n.pattern_of(a)).search(b)) for a, b in (("auto memory", "auto-memories"), ("status line", "status lines"), ("@-mention", "an @ mention"), ("MCP server", "MCP serverless"), ("a.b", "axb"), ("usage limits", "a usage limit"))])')" "True True True False False True"
 
-echo "── 저장소의 용어표와 기록 ──"
+echo "── 저장소의 용어표 ──"
 chk "제출되지 않은 원문 표기도 제안 후보에 포함" "$(py 'r = n.row_of("fast mode", ["fast 모드", "Fast mode"], [{"en": "fast mode", "ko": k} for k in ("fast mode 추가", "fast mode 수정", "fast 모드 수정")]); print(r["term"], "fast mode" in r["ko"])')" "fast mode True"
 chk "용어표에 오류 없음"           "$(python3 "$HERE/new_terms.py" check "$HERE/../data/terms.json" >/dev/null 2>&1; echo $?)" "0"
-chk "기록에 정한 용어가 없음"      "$(py 'from pathlib import Path as P; d = P("'"$HERE"'/../data"); f = n._decided(n._load(d / "terms.json")); print([en for en in n._load(d / "term-log.json") if f(en)])')" "[]"
 
 echo "── 수집 ──"
 W="$TMP/w"; mkdir -p "$W/scripts" "$W/data/judged" "$W/schema"
@@ -53,6 +52,8 @@ chk "요약에 쓴 새 용어만 기록"     "$(log)" '{"auto memory":["자동 �
 chk "제외한 제출을 기록"            "$(grep -c '제외한 새 용어' "$TMP/out")" "8"
 judged '[{"en":"Usage limits","ko":"사용 한도"},{"en":"usage limit","ko":"사용량 한도"}]'; record >/dev/null
 chk "다른 표기를 같은 용어에 추가" "$(log)" '{"auto memory":["자동 메모리"],"usage limit":["사용량 한도","사용 한도"]}'
+cp "$W/data/term-log.json" "$TMP/log.json"; jq '. + {hook: ["훅"], gateway: ["게이트웨이"]}' "$TMP/log.json" > "$W/data/term-log.json"; record >/dev/null
+chk "그 뒤에 정한 용어는 기록에서 제거" "$(log)" "$(jq -c . "$TMP/log.json")"
 judged '"틀린 형식"'
 chk "제출이 배열이 아니어도 계속 진행" "$(record) $(log | cksum)" "0 $(printf '%s\n' '{"auto memory":["자동 메모리"],"usage limit":["사용량 한도","사용 한도"]}' | cksum)"
 cp "$W/data/pending.json" "$TMP/pending.json"; jq '.releases[0].version = "v9.0.2"' "$TMP/pending.json" > "$W/data/pending.json"
