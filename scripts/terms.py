@@ -26,7 +26,6 @@
 
 import functools
 import json
-import os
 import re
 from pathlib import Path
 
@@ -66,66 +65,78 @@ VSCODE = "[VSCode] "
 VSCODE_LEAD = re.compile(rf"^(?:\[VS ?Code\] ?|VS ?Code(?:: ?| ?(?:에서|의) | (?!{JOSA_WORD}|용(?![가-힣])|\d)))")
 
 
-# 받침에 따라 달라지는 조사 전부.
-JOSA_ALL = {j for pair in JOSA for j in pair}
-
-
-def _inside(text: str, to: str) -> str:
-    """`to` 에 포함된 `text` 를 제외하는 정규식. 없으면 `한도` 를 `일일 한도` 로 바꿀 때마다 `일일` 이 추가된다."""
-    guards = []
-    for m in re.finditer(re.escape(text), to):
-        before, after = to[:m.start()], to[m.end():]
-        guards.append(f"(?<!{re.escape(before)})" if before else f"(?!{re.escape(text + after)})")
-    return "".join(guards)
-
-
 def _is_korean(word: str) -> bool:
     return "가" <= word[-1] <= "힣"
 
 
-def _pattern(text: str, stop: str, before: str = "", josa: str = "") -> re.Pattern:
+def _pattern(text: str, stop: str, before: str = "", josa: str = "", keep: str = "") -> re.Pattern:
     """`text` 와 뒤에 붙은 조사. 뒤에 `stop`, 앞에 `before`(전방 부정 정규식)가 있으면 맞지 않는다.
 
     앞에 한글이 붙은 것은 다른 낱말이다(웹훅). 영어 표기는 명령·경로의 일부일 수 있어 기호가 이어지면 그대로 둔다.
-    백틱 안은 사용자가 그대로 치는 문자열이라 통째로 먼저 걸러 낸다(그때 조사 묶음은 None 이다)."""
+    백틱 안은 사용자가 그대로 치는 문자열이라 통째로 먼저 걸러 낸다(그때 조사 묶음은 None 이다).
+    `keep` 도 같은 방식으로 제외한다. 제외하지 않으면 `한도` 를 `일일 한도` 로 바꿀 때마다 `일일` 이 추가된다."""
     if not _is_korean(text):
         before, stop = before + r"(?<![/._\-])", stop + r"|[/_-]|\.[A-Za-z]"
-    return re.compile(rf"`[^`]*`|(?<![가-힣A-Za-z]){before}{re.escape(text)}(?!{stop}){josa}([가-힣]*)")
+    skip = "`[^`]*`" + (f"|{re.escape(keep)}" if keep else "")
+    return re.compile(rf"{skip}|(?<![가-힣A-Za-z]){before}{re.escape(text)}(?!{stop}){josa}([가-힣]*)")
+
+
+def name_of(row: dict) -> str:
+    """용어표의 행이 가리키는 원문 이름."""
+    return row.get("name", row["term"])
+
+
+def source_pattern(en: str) -> re.Pattern:
+    """원문에서 용어를 찾는 정규식. 다른 낱말에 포함된 문자열은 제외한다."""
+    return re.compile(rf"(?<![A-Za-z])(?:{en})(?![A-Za-z])", re.I)
+
+
+def _ending(row: dict, to: str):
+    """조사를 결정하는 `to` 의 받침 — True · False · "ㄹ". 영어 표기의 받침을 아직 정하지 않았으면 None 이다."""
+    if _is_korean(to):
+        return "ㄹ" if (ord(to[-1]) - ord("가")) % 28 == 8 else _has_batchim(to)
+    if "batchim" in row:
+        return row["batchim"]
+    # 첫 한글 표기로 판단한다.
+    names = [k["text"] if isinstance(k, dict) else k for k in row["ko"]]
+    return next((_has_batchim(n) for n in names if _is_korean(n)), False)
 
 
 @functools.lru_cache(maxsize=None)
-def _terms(table: Path = TERMS_FILE) -> list:
+def _default() -> list:
+    return compile_terms(json.loads(TERMS_FILE.read_text(encoding="utf-8")))
+
+
+def compile_terms(table: dict) -> list:
     """[(term, 원문 이름, 원문 정규식, [(한글 정규식, 바꿀 말, {조사: 바꿀 조사}, {활용 첫 글자: 바꿀 글자}, 원문에 있으면 안 되는 말)])]"""
     rows = []
-    for r in json.loads(table.read_text(encoding="utf-8"))["terms"]:
+    for r in table["terms"]:
         names = [k if isinstance(k, dict) else {"text": k} for k in r["ko"]]
         korean = _is_korean(r["term"])
         # 복수형은 단수로 맞춘다. 뒤에 영어가 이어지면 화면 문구를 그대로 인용한 것이고("N hooks ran"),
         # `/skills` · `hooks.json` 은 사용자가 그대로 치는 이름이다.
         forms = [] if korean else [(_pattern(f"{r['term']}s", "[ .]?[A-Za-z]"), r["term"], {}, {}, None)]
-        # 영어 term 의 받침 유무는 첫 한글 표기로 판단한다. 한글 표기가 없으면 판단할 근거가 없으므로 조사를 변경하지 않는다.
-        sound = next((k["text"] for k in names if _is_korean(k["text"])), None)
+        # 받침을 직접 지정한 영어 term 은 바꾸기 전의 표기가 영어여도 조사를 맞춘다.
+        given = not korean and "batchim" in r
         for k in names:
             if k["text"] == r["term"] and "to" not in k:
                 continue
             to = k.get("to", r["term"])
-            given = not korean and "batchim" in r
-            batchim = _has_batchim(to) if korean else bool(r["batchim"]) if given else sound is not None and _has_batchim(sound)
-            rieul = (ord(to[-1]) - ord("가")) % 28 == 8 if korean else given and r["batchim"] == "ㄹ"
+            ending = _ending(r, to)
             josa = {}
-            if given and r["batchim"] is None:
-                josa = dict.fromkeys(JOSA_ALL)
-            elif korean or given or (_is_korean(k["text"]) and _has_batchim(k["text"]) != batchim):
-                josa = {b: a for a, b in JOSA} if batchim else dict(JOSA)
+            if ending is None:
+                josa = dict.fromkeys(j for pair in JOSA for j in pair)
+            elif korean or given or (_is_korean(k["text"]) and _has_batchim(k["text"]) != bool(ending)):
+                josa = {b: a for a, b in JOSA} if ending else dict(JOSA)
                 # ㄹ 받침 뒤에는 `으로` 가 아니라 `로` 를 쓴다(`충돌로`).
-                if rieul:
+                if ending == "ㄹ":
                     josa = {k: v for k, v in josa.items() if not k.startswith("로")} | {a: b for a, b in JOSA if a.startswith("으로")}
             stop = "|".join(["[A-Za-z]", *map(re.escape, k.get("not_before", []))])
             not_en = re.compile(k["not_en"], re.I) if "not_en" in k else None
             spaced = SPACED_JOSA if (korean or given) and not _is_korean(k["text"]) else ""
-            before = "".join(f"(?<!{re.escape(t)})" for t in k.get("not_after", [])) + (_inside(k["text"], to) if k["text"] != to else "")
-            forms.append((_pattern(k["text"], stop, before, spaced), to, josa, HADA if r.get("verb") else {}, not_en))
-        rows.append((r["term"], r.get("name", r["term"]), re.compile(rf"(?<![A-Za-z])(?:{r['en']})(?![A-Za-z])", re.I), forms))
+            before = "".join(f"(?<!{re.escape(t)})" for t in k.get("not_after", []))
+            forms.append((_pattern(k["text"], stop, before, spaced, to if k["text"] in to and k["text"] != to else ""), to, josa, HADA if r.get("verb") else {}, not_en))
+        rows.append((r["term"], name_of(r), source_pattern(r["en"]), forms))
     return rows
 
 
@@ -134,12 +145,11 @@ def mentions(en: str) -> bool:
     return bool(glossary([en]))
 
 
-def glossary(ens: list) -> dict:
+def glossary(ens: list, compiled: list = None) -> dict:
     """원문들에 나온 용어의 {원문 이름: 요약에 쓸 표기} — 판정기가 처음부터 같은 표기로 적게 한다.
 
-    GLOSSARY_FILE 을 지정하면 그 용어표를 사용한다. 확인 PR 이 열려 있는 동안 merge 전의 표기를 임시 기준으로 전달하기 위해서다."""
-    table = Path(os.environ.get("GLOSSARY_FILE") or TERMS_FILE)
-    return {name: term for term, name, pattern, _ in _terms(table) if any(pattern.search(en) for en in ens)}
+    `compiled`(`compile_terms` 의 결과)를 지정하면 저장소의 용어표 대신 사용한다."""
+    return {name: term for term, name, pattern, _ in compiled or _default() if any(pattern.search(en) for en in ens)}
 
 
 def _is_mode(before: str, ko: str, has_mode: bool) -> bool:
@@ -150,12 +160,12 @@ def _is_mode(before: str, ko: str, has_mode: bool) -> bool:
     return re.search(r"(?<![A-Za-z])mods?(?![A-Za-z])", ko) is not None or not NOT_AFTER_NAME.search(before)
 
 
-def normalize(ko: str, en: str, table: Path = TERMS_FILE) -> str:
+def normalize(ko: str, en: str, compiled: list = None) -> str:
     """`ko` 의 용어를 용어표의 표기로 바꾼다. 원문에 그 용어가 있을 때만 바꾼다."""
     if en.startswith(VSCODE) and not ko.startswith(VSCODE):
         ko = VSCODE + VSCODE_LEAD.sub("", ko)
     has_mode = re.search(r"\bmodes?\b", en, re.I) is not None
-    for term, _, pattern, forms in _terms(table):
+    for term, _, pattern, forms in compiled or _default():
         if not pattern.search(en):
             continue
         for ko_pattern, to, josa, verb, not_en in forms:

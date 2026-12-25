@@ -13,12 +13,12 @@ chk() { # chk <이름> <실제> <기대>
   if [ "$2" = "$3" ]; then PASS=$((PASS+1)); printf '  ✓ %s\n' "$1"
   else FAIL=$((FAIL+1)); printf '  ✗ %s — 기대=%s 실제=%s\n' "$1" "$3" "$2"; fi
 }
-py() { PYTHONPATH="$HERE" python3 -c "import json, new_terms as n; $1"; }
+py() { PYTHONPATH="$HERE" python3 -c "import json, terms, new_terms as n; $1"; }
 
 echo "── 같은 용어 ──"
 chk "대소문자 · 하이픈 · 복수형"   "$(py 'print({n.key_of(x) for x in ("Auto-Memory", "auto memory")}, n.key_of("usage limits"), n.key_of("access"))')" "{'auto memori'} usage limit access"
-chk "단수형과 복수형의 키가 일치"  "$(py 'print([a for a, b in (("memory", "memories"), ("patch", "patches"), ("cache", "caches"), ("alias", "aliases"), ("release", "releases"), ("cookie", "cookies"), ("access", "accesses")) if n.key_of(a) != n.key_of(b) or not n._finder(n.pattern_of(b)).search(a) or not n._finder(n.pattern_of(a)).search(b)])')" "[]"
-chk "원문 정규식"                  "$(py 'print(*[bool(n._finder(n.pattern_of(a)).search(b)) for a, b in (("auto memory", "auto-memories"), ("status line", "status lines"), ("@-mention", "an @ mention"), ("MCP server", "MCP serverless"), ("a.b", "axb"), ("usage limits", "a usage limit"))])')" "True True True False False True"
+chk "단수형과 복수형의 키가 일치"  "$(py 'print([a for a, b in (("memory", "memories"), ("patch", "patches"), ("cache", "caches"), ("alias", "aliases"), ("release", "releases"), ("cookie", "cookies"), ("access", "accesses")) if n.key_of(a) != n.key_of(b) or not terms.source_pattern(n.pattern_of(b)).search(a) or not terms.source_pattern(n.pattern_of(a)).search(b)])')" "[]"
+chk "원문 정규식"                  "$(py 'print(*[bool(terms.source_pattern(n.pattern_of(a)).search(b)) for a, b in (("auto memory", "auto-memories"), ("status line", "status lines"), ("@-mention", "an @ mention"), ("MCP server", "MCP serverless"), ("a.b", "axb"), ("usage limits", "a usage limit"))])')" "True True True False False True"
 
 echo "── 저장소의 용어표와 기록 ──"
 chk "용어표에 오류 없음"           "$(python3 "$HERE/new_terms.py" check "$HERE/../data/terms.json" >/dev/null 2>&1; echo $?)" "0"
@@ -92,13 +92,15 @@ chk "작업 트리를 남기지 않음"      "$(git -C "$W" worktree list | wc -
 chk "추가할 용어가 없으면 종료" "$(run open) $(calls)" "0 list1 "
 
 echo "── 임시 기준 ──"
-gloss() { GLOSSARY_FILE="$1" PYTHONPATH="$W/scripts" python3 -c 'import terms; print(terms.glossary(["a usage limit"]))'; }
-chk "열린 PR 의 용어표를 저장"         "$(run table "$TMP/t.json") $(gloss "$TMP/t.json")" "0 {'usage limit': '사용량 한도'}"
+# 판정 입력까지 전달되는지 검사한다.
+echo '{"releases":[{"version":"v9.9.9","date":"2026-12-25","url":"u","items":[{"kind":"fixed","en":"a usage limit"}]}]}' > "$W/data/extracted.json"
+gloss() { python3 "$W/scripts/build.py" pending --out "$TMP/p.json" --split-dir "$TMP/split" --glossary "$1" >/dev/null && jq -c .terms "$TMP/split/v9.9.9.json"; }
+chk "열린 PR 의 용어표를 저장"         "$(run table "$TMP/t.json") $(gloss "$TMP/t.json")" '0 {"usage limit":"사용량 한도"}'
 jq '.terms += [{term: "대화상자", name: "dialog", en: "dialogs?", ko: ["다이얼로그"]}]' "$W/data/terms.json" > "$TMP/m.json"
 cp "$W/data/terms.json" "$TMP/keep.json"; cp "$TMP/m.json" "$W/data/terms.json"
 chk "  이후 main 에 등록한 용어도 포함" "$(run table "$TMP/t.json") $(jq -c '[.terms[].term]' "$TMP/t.json")" '0 ["hook","대화상자","사용량 한도"]'
 cp "$TMP/keep.json" "$W/data/terms.json"
-chk "  지정하지 않으면 main 의 용어표"     "$(gloss '')" "{}"
+chk "  파일이 없으면 main 의 용어표"     "$(gloss "$TMP/none.json")" "{}"
 
 echo "── 오너가 고친 PR ──"
 owner() { # owner <jq 식> — PR 브랜치의 용어표를 수정하여 push 한다
@@ -108,7 +110,7 @@ owner() { # owner <jq 식> — PR 브랜치의 용어표를 수정하여 push �
 }
 owner '.terms[1].term = "사용 한도"'
 theirs > "$TMP/chosen.json"
-chk "term 만 수정하면 이전 표기를 치환" "$(PYTHONPATH="$W/scripts" python3 -c 'import sys, terms, pathlib; print(terms.normalize("사용량 한도를, 사용 한도를", "usage limit", pathlib.Path(sys.argv[1])))' "$TMP/chosen.json")" "사용 한도를, 사용 한도를"
+chk "term 만 수정하면 이전 표기를 치환" "$(PYTHONPATH="$W/scripts" python3 -c 'import sys, json, terms; print(terms.normalize("사용량 한도를, 사용 한도를", "usage limit", terms.compile_terms(json.load(open(sys.argv[1])))))' "$TMP/chosen.json")" "사용 한도를, 사용 한도를"
 jq '."auto memory" += ["auto memory"]' "$W/data/term-log.json" > "$TMP/l.json"; cp "$TMP/l.json" "$W/data/term-log.json"; save
 : > "$TMP/gh.log"
 chk "열린 PR 에 추가"              "$(run open) $(calls)" "0 edit1 list1 "
@@ -118,6 +120,13 @@ chk "제외한 용어는 다시 제안하지 않음" "$(run open) $(calls)" "0 l
 owner '.terms[1].typo = 1'
 chk "용어표에 오류가 있으면 실패"      "$(run open)" "1"
 chk "  임시 기준으로 사용하지 않음"  "$(run table "$TMP/t.json") $([ -e "$TMP/t.json" ] && echo 있음 || echo 없음)" "0 없음"
+
+owner 'del(.terms[1].typo)'
+# 두 행이 같은 표기를 서로 다른 용어로 바꾸면 치환이 안정되지 않으므로 추가할 수 없다.
+cp "$W/data/term-log.json" "$TMP/l.json"; cp "$W/data/terms.json" "$TMP/keep.json"
+jq '. + {"hooks usage": ["훅 사용", "훅"], "status line": ["상태줄", "상태 표시줄"]}' "$TMP/l.json" > "$W/data/term-log.json"; : > "$TMP/gh.log"
+chk "추가할 수 없는 용어를 제외하고 제안한 뒤 실패로 통지" "$(run open) $(calls)$(grep -c '추가하지 못한 용어 hooks usage' "$TMP/out") $(theirs | jq -r '.terms[-1].name')" "1 edit1 list1 1 status line"
+cp "$TMP/l.json" "$W/data/term-log.json"
 
 echo "── 닫은 PR ──"
 echo '[]' > "$TMP/prs.json"; : > "$TMP/gh.log"

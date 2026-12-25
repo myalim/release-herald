@@ -147,10 +147,11 @@ def judge_input(release: dict) -> dict:
     }
 
 
-def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None) -> int:
+def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None, glossary: Path = None) -> int:
     """summaries.json 에 없는 릴리스만 추려 낸다.
 
     무엇을 넘기는지는 `judge_input` 이, 함께 주는 용어 표기는 `_chunks` 가 갖는다. `out` 은 merge 가 원문을 가져오는 자리이고 판정기는 읽지 않는다.
+    `glossary` 는 확인 PR 의 표기까지 포함한 임시 용어표다. 열린 PR 이 없으면 파일이 없으므로 저장소의 용어표를 사용한다.
     """
     ext = json.loads(extracted.read_text(encoding="utf-8"))
     known = set()
@@ -168,20 +169,23 @@ def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None)
             for stale in split_dir.glob("*.json"):
                 stale.unlink()
         split_dir.mkdir(parents=True, exist_ok=True)
+        compiled = None
+        if glossary is not None and glossary.exists():
+            compiled = terms.compile_terms(json.loads(glossary.read_text(encoding="utf-8")))
         for r in fresh:
             if not VERSION_RE.fullmatch(r["version"]):
                 raise ValueError(f"파일명으로 쓸 수 없는 버전: {r['version']!r}")
-            for name, part in _chunks(r):
+            for name, part in _chunks(r, compiled):
                 _write_json_atomic(split_dir / f"{name}.json", part)
     return len(fresh)
 
 
-def _chunks(release: dict) -> list:
+def _chunks(release: dict, compiled: list = None) -> list:
     # 조각 번호를 0 으로 채운다 — 판정 루프가 파일 이름 정렬로 마지막 조각을 찾는다. 조각 판정을 릴리스 하나로
     # 잇는 것은 판정 루프(`classify-all.sh`)이고, merge 는 릴리스마다 판정 파일 하나를 받는다.
     def ask(items: list) -> dict:
         # 표기를 알려 주는 용어는 그 조각의 원문에 나온 것뿐이다 — 표 전체를 넘기면 판정과 무관한 글이 는다.
-        return dict(release, terms=terms.glossary([i["en"] for i in items]), items=items)
+        return dict(release, terms=terms.glossary([i["en"] for i in items], compiled), items=items)
 
     items = release["items"]
     if len(items) <= CHUNK_SIZE:
@@ -658,6 +662,7 @@ def main() -> int:
     pd.add_argument("--summaries", type=Path, default=ROOT / "data/summaries.json")
     pd.add_argument("--out", type=Path, default=ROOT / "data/pending.json")
     pd.add_argument("--split-dir", type=Path, default=None, help="릴리스마다 한 파일씩 더 쓴다")
+    pd.add_argument("--glossary", type=Path, default=None, help="판정기에 전달할 임시 용어표 (파일이 없으면 저장소의 용어표)")
 
     mg = sub.add_parser("merge", help="판정 결과를 summaries.json 에 병합한다")
     mg.add_argument("--pending", type=Path, default=ROOT / "data/pending.json")
@@ -698,7 +703,7 @@ def main() -> int:
         return 0
 
     if args.cmd == "pending":
-        n = pending(args.extracted, args.summaries, args.out, args.split_dir)
+        n = pending(args.extracted, args.summaries, args.out, args.split_dir, args.glossary)
         # 영역이 없는 릴리스 수도 함께 낸다 — 판정할 것이 없어도 영역을 채울 것이 있으면 판정기를
         # 설치해야 해서, 이 단계 하나가 "할 일이 있나" 를 다 답한다.
         untagged = 0

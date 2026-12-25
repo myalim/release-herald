@@ -75,15 +75,12 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-          TABLE: ${{ runner.temp }}/proposed-terms.json
-        run: |
-          scripts/propose-terms.sh table "$TABLE"
-          if [ -s "$TABLE" ]; then echo "GLOSSARY_FILE=$TABLE" >> "$GITHUB_ENV"; fi
+        run: scripts/propose-terms.sh table "$RUNNER_TEMP/proposed-terms.json"
 
       # 이미 판정된 버전은 다시 묻지 않는다 — 재현성과 사용량 양쪽에 걸린다.
       - name: Collect unjudged releases
         id: pending
-        run: python3 scripts/build.py pending --split-dir data/pending
+        run: python3 scripts/build.py pending --split-dir data/pending --glossary "$RUNNER_TEMP/proposed-terms.json"
 
       # 판정·영역 둘 다 할 일이 없으면 아래 전부를 건너뛴다. 빈 판정을 묻는 것은 사용량만 쓰고 아무것도
       # 바꾸지 않는다. 설치도 그 가드 뒤에 둔다 — 할 일이 없는 날에는 내려받지도 않는다.

@@ -55,11 +55,10 @@ case "${1:-}" in
     table="$TMP/tree/data/terms.json"
     # 오류가 있는 용어표에는 용어를 추가하지 않는다. 이 단계가 실패로 끝나야 오너에게 통지된다.
     python3 "$ROOT/scripts/new_terms.py" check "$table"
-    python3 "$ROOT/scripts/new_terms.py" propose --table "$table" --body "$TMP/body.md" > "$TMP/added"
-    # 용어표에 추가하지 못한 용어의 경고도 표준 출력에 포함된다.
+    python3 "$ROOT/scripts/new_terms.py" propose --table "$table" --body "$TMP/body.md" > "$TMP/warnings"
     skipped=0
-    if grep '^::' "$TMP/added"; then skipped=1; fi
-    if ! grep -qv '^::' "$TMP/added"; then
+    if [ -s "$TMP/warnings" ]; then cat "$TMP/warnings"; skipped=1; fi
+    if git -C "$TMP/tree" diff --quiet; then
       echo '추가할 용어가 없다'
       exit "$skipped"
     fi

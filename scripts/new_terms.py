@@ -24,6 +24,9 @@ from build import ROOT, _write_json_atomic
 FIELDS = {"term", "name", "verb", "en", "ko", "find", "batchim"}
 KO_FIELDS = {"text", "to", "not_after", "not_before", "not_en", "search"}
 MAX_LEN = 40
+DATA = ROOT / "data"
+SUMMARIES, LOG = DATA / "summaries.json", DATA / "term-log.json"
+PENDING, JUDGED_DIR = DATA / "pending.json", DATA / "judged"
 # 공개 PR 의 표에는 용어를 백틱으로 감싸 표시한다. 이 문자가 포함되면 코드 표기가 중단되어 멘션이나 링크로 해석될 수 있다.
 UNSAFE = re.compile(r"[`|<>\\\x00-\x1f\x7f]")
 
@@ -58,14 +61,10 @@ def pattern_of(name: str) -> str:
     return "[- ]".join([*words[:-1], last])
 
 
-def _finder(pattern: str) -> re.Pattern:
-    return re.compile(rf"(?<![A-Za-z])(?:{pattern})(?![A-Za-z])", re.I)
-
-
 def _decided(*tables: dict):
     """등록했거나 등록하지 않기로 한 용어인지 판별하는 함수를 반환한다."""
     ignored = {key_of(n) for t in tables for n in t.get("ignored", [])}
-    names = {key_of(r.get("name", r["term"])) for t in tables for r in t["terms"]}
+    names = {key_of(terms.name_of(r)) for t in tables for r in t["terms"]}
     patterns = [re.compile(r["en"], re.I) for t in tables for r in t["terms"]]
     return lambda name: key_of(name) in ignored | names or any(p.fullmatch(name) for p in patterns)
 
@@ -85,7 +84,7 @@ def read_submitted(asked: dict, answer: dict) -> tuple:
             bad.append(f"형식이 잘못됨: {t!r:.80}")
             continue
         en, to = (x.strip() for x in pair)
-        where = _finder(pattern_of(en))
+        where = terms.source_pattern(pattern_of(en))
         used = [ko[i["n"]] for i in asked["items"] if where.search(i["en"])]
         if any(to.lower() in k.lower() for k in used):
             good.append((en, to))
@@ -94,17 +93,17 @@ def read_submitted(asked: dict, answer: dict) -> tuple:
     return good, bad
 
 
-def record(pending: Path, judged_dir: Path, summaries: Path, table: Path, log_file: Path) -> int:
+def record() -> int:
     """병합한 릴리스의 새 용어를 기록에 추가한다. 용어표에서 이미 결정한 용어는 기록에서 제거한다."""
-    decided = _decided(_load(table))
-    log = _load(log_file) if log_file.exists() else {}
+    decided = _decided(_load(terms.TERMS_FILE))
+    log = _load(LOG) if LOG.exists() else {}
     new = {key_of(en): (en, list(ko)) for en, ko in log.items() if not decided(en)}
-    merged = {r["version"] for r in _load(summaries)["releases"]}
-    for asked in _load(pending)["releases"]:
+    merged = {r["version"] for r in _load(SUMMARIES)["releases"]}
+    for asked in _load(PENDING)["releases"]:
         # 거부된 릴리스는 다음 실행에서 다시 판정하므로 그때 기록한다.
         if asked["version"] not in merged:
             continue
-        good, bad = read_submitted(asked, _load(judged_dir / f"{asked['version']}.json"))
+        good, bad = read_submitted(asked, _load(JUDGED_DIR / f"{asked['version']}.json"))
         for reason in bad:
             print(f"  제외한 새 용어 {asked['version']}: {reason}", file=sys.stderr)
         for en, to in good:
@@ -115,7 +114,7 @@ def record(pending: Path, judged_dir: Path, summaries: Path, table: Path, log_fi
                 spellings.append(to)
     after = dict(sorted(new.values(), key=lambda x: x[0].lower()))
     if after != log:
-        _write_json_atomic(log_file, after)
+        _write_json_atomic(LOG, after)
     return len(new)
 
 
@@ -123,7 +122,7 @@ def record(pending: Path, judged_dir: Path, summaries: Path, table: Path, log_fi
 
 def usage(name: str, spellings: list, items: list) -> dict:
     """{표기: 기존 요약에서 쓴 항목 수}. 항목 수가 많은 순서로 정렬한다. 대소문자만 다른 표기도 구분하여 집계한다."""
-    where = _finder(pattern_of(name))
+    where = terms.source_pattern(pattern_of(name))
     kos = [i["ko"] for i in items if where.search(i["en"])]
     # 다른 표기에 포함된 문자열은 집계하지 않는다. `@-멘션` 은 `멘션` 이 아니다.
     longest = re.compile("|".join(re.escape(s) for s in sorted(spellings, key=len, reverse=True)))
@@ -182,25 +181,22 @@ def check(table: dict) -> list:
     return errs
 
 
-def unstable(path: Path) -> list:
-    """치환 결과에 치환을 다시 적용하면 값이 달라지는 용어. 예를 들어 `한도` 를 `사용 한도` 로 바꾸는 행은 실행할 때마다 `사용` 을 추가한다."""
-    # 같은 경로의 용어표가 수정된 뒤 다시 검사될 수 있으므로 캐시를 비운다.
-    terms._terms.cache_clear()
-    bad = []
-    for r in _load(path)["terms"]:
-        name = r.get("name", r["term"])
-        got = terms.normalize(r["term"], name, path)
-        if got != r["term"]:
-            bad.append(f"{r['term']}: 다시 맞추면 {got!r} 로 바뀜")
-    return bad
+def unstable(table: dict) -> list:
+    """치환 결과에 치환을 다시 적용하면 값이 달라지는 용어. 이런 용어가 있으면 요약이 실행할 때마다 바뀐다."""
+    compiled = terms.compile_terms(table)
+    again = ((r["term"], terms.normalize(r["term"], terms.name_of(r), compiled)) for r in table["terms"])
+    return [f"{term}: 다시 맞추면 {got!r} 로 바뀜" for term, got in again if got != term]
+
+
+def check_all(table: dict) -> list:
+    return check(table) or unstable(table)
 
 
 def check_file(path: Path) -> list:
     try:
-        table = _load(path)
+        return check_all(_load(path))
     except (OSError, ValueError) as e:
         return [f"읽지 못함 ({e})"]
-    return check(table) or unstable(path)
 
 
 def _add_rows(path: Path, new: list) -> None:
@@ -211,53 +207,47 @@ def _add_rows(path: Path, new: list) -> None:
     path.write_text(text[:body] + rows + text[body:], encoding="utf-8")
 
 
-def propose(log_file: Path, main_table: Path, table: Path, summaries: Path, body: Path) -> list:
-    """표기가 갈린 용어를 `table`(PR 의 용어표)에 추가하고 추가한 용어의 이름을 반환한다.
+def _added(main: dict, ours: dict) -> list:
+    """PR 의 용어표에만 있는 행."""
+    decided = _decided(main)
+    return [r for r in ours["terms"] if not decided(terms.name_of(r))]
+
+
+def propose(table: Path, body: Path) -> None:
+    """표기가 갈린 용어를 `table`(PR 의 용어표)에 추가하고 PR 본문을 작성한다. 추가할 용어가 없으면 파일을 변경하지 않는다.
 
     열린 PR 에 이미 있는 용어는 변경하지 않는다. 오너가 수정한 행을 보존하기 위해서다.
     """
-    main, ours = _load(main_table), _load(table)
+    main, ours = _load(terms.TERMS_FILE), _load(table)
     decided = _decided(main, ours)
-    items = [i for r in _load(summaries)["releases"] for i in r["items"]]
-    rows = [row_of(en, ko, items) for en, ko in _load(log_file).items() if is_split(ko) and not decided(en)]
-    if not rows:
-        return []
-    before = table.read_text(encoding="utf-8")
-    _add_rows(table, rows)
-    # 안전하게 치환할 수 없는 용어가 있어도 나머지 용어는 제안한다. 추가하지 못한 용어는 propose-terms.sh 가 실패로 통지한다.
-    broken = check_file(table)
-    if broken:
-        table.write_text(before, encoding="utf-8")
-        kept = []
-        for r in rows:
-            last = table.read_text(encoding="utf-8")
-            _add_rows(table, [r])
-            why = check_file(table)
-            if why:
-                table.write_text(last, encoding="utf-8")
-                print(f"::warning::용어표에 추가하지 못한 용어 {r['name']} — {why[0]}")
-            else:
-                kept.append(r)
-        rows = kept
-    if rows:
-        in_main = _decided(main)
-        added = [r for r in _load(table)["terms"] if not in_main(r.get("name", r["term"]))]
-        body.write_text(body_of(added, items), encoding="utf-8")
-    return [r["name"] for r in rows]
+    items = [i for r in _load(SUMMARIES)["releases"] for i in r["items"]]
+    kept = []
+    for en, ko in _load(LOG).items():
+        if not is_split(ko) or decided(en):
+            continue
+        row = row_of(en, ko, items)
+        errs = check_all(dict(ours, terms=[*ours["terms"], row]))
+        if errs:
+            # 안전하게 치환할 수 없는 용어가 있어도 나머지 용어는 제안한다. propose-terms.sh 가 이 경고를 실패로 통지한다.
+            print(f"::warning::용어표에 추가하지 못한 용어 {en} — {errs[0]}")
+            continue
+        ours["terms"].append(row)
+        kept.append(row)
+    if kept:
+        _add_rows(table, kept)
+        body.write_text(body_of(_added(main, ours), items), encoding="utf-8")
 
 
-def overlay(main_table: Path, table: Path, out: Path) -> None:
+def overlay(table: Path, out: Path) -> None:
     """main 의 용어표에 PR 이 추가한 행을 더한 임시 기준을 쓴다. PR 의 용어표만 사용하면 이후 main 에 등록한 용어가 누락된다."""
-    main = _load(main_table)
-    decided = _decided(main)
-    extra = [r for r in _load(table)["terms"] if not decided(r.get("name", r["term"]))]
-    _write_json_atomic(out, dict(main, terms=main["terms"] + extra))
+    main = _load(terms.TERMS_FILE)
+    _write_json_atomic(out, dict(main, terms=main["terms"] + _added(main, _load(table))))
 
 
 def body_of(rows: list, items: list) -> str:
     lines = []
     for r in rows:
-        name = r.get("name", r["term"])
+        name = terms.name_of(r)
         spellings = [k["text"] if isinstance(k, dict) else k for k in r["ko"]]
         # 사용된 적이 없는 원문 표기도 표시한다. 공식 기능 이름은 번역하지 않는 것이 원칙이므로 항상 선택할 수 있어야 한다.
         if name.lower() not in {s.lower() for s in spellings}:
@@ -285,36 +275,25 @@ def main() -> int:
         stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    data = ROOT / "data"
 
-    rc = sub.add_parser("record")
-    rc.add_argument("--pending", type=Path, default=data / "pending.json")
-    rc.add_argument("--judged-dir", type=Path, default=data / "judged")
+    sub.add_parser("record")
     pr = sub.add_parser("propose")
-    pr.add_argument("--table", type=Path, required=True, help="PR 브랜치의 용어표")
     pr.add_argument("--body", type=Path, required=True)
     ov = sub.add_parser("overlay")
-    ov.add_argument("--table", type=Path, required=True, help="PR 브랜치의 용어표")
     ov.add_argument("--out", type=Path, required=True)
-    for p in (rc, pr, ov):
-        p.add_argument("--main-table", type=Path, default=terms.TERMS_FILE)
-    for p in (rc, pr):
-        p.add_argument("--summaries", type=Path, default=data / "summaries.json")
-        p.add_argument("--log", type=Path, default=data / "term-log.json")
+    for p in (pr, ov):
+        p.add_argument("--table", type=Path, required=True, help="PR 브랜치의 용어표")
     sub.add_parser("check").add_argument("file", type=Path)
     a = ap.parse_args()
 
     if a.cmd == "record":
-        n = record(a.pending, a.judged_dir, a.summaries, a.main_table, a.log)
-        print(f"✓ {a.log.name} — 기록한 용어 {n}")
+        print(f"✓ {LOG.name} — 기록한 용어 {record()}")
         return 0
     if a.cmd == "propose":
-        # 표준 출력에는 추가한 용어와 경고만 출력한다. propose-terms.sh 가 이 출력으로 추가 여부를 판단한다.
-        for name in propose(a.log, a.main_table, a.table, a.summaries, a.body):
-            print(name)
+        propose(a.table, a.body)
         return 0
     if a.cmd == "overlay":
-        overlay(a.main_table, a.table, a.out)
+        overlay(a.table, a.out)
         return 0
     errs = check_file(a.file)
     for m in errs:
