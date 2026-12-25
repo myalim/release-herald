@@ -499,10 +499,11 @@ def normalize_terms(summaries: Path) -> tuple:
     for r in data["releases"]:
         for it in r["items"]:
             ko = terms.normalize(it["ko"], it["en"])
-            if ko == it["ko"]:
-                continue
             if len(ko) > limit:
                 too_long.append(f"{r['version']}: {it['ko']}")
+                # 백틱 · 따옴표를 붙여 넘친 것이면 용어만이라도 맞춘다.
+                ko = terms.normalize_terms(it["ko"], it["en"])
+            if ko == it["ko"] or len(ko) > limit:
                 continue
             it["ko"] = ko
             changed += 1

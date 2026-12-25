@@ -188,8 +188,9 @@ def follow_marks(ko: str, en: str) -> str:
         return text if re.search(_bare(text), rest) else m[0]
 
     ko = MARKED.sub(fix, ko)
-    # 원문이 같은 말을 표시 없이도 적었으면 요약의 말이 어느 쪽인지 알 수 없어 그대로 둔다.
-    todo = [t for t in mark if len(t) > 1 and re.search("[A-Za-z]", t) and not re.search(_bare(t), rest)]
+    # 원문이 같은 말을 표시 없이도 적었으면 요약의 말이 어느 쪽인지 알 수 없어 그대로 둔다. 요약은 용어를 단수로
+    # 적으므로 원문의 복수형(hooks)도 `hook` 과 같은 말로 본다.
+    todo = [t for t in mark if len(t) > 1 and re.search("[A-Za-z]", t) and not re.search(f"{_bare(t)}|(?i:{_bare(t + 's')})", rest)]
     if not todo:
         return ko
     # 앞뒤에 영어가 이어지면 더 긴 이름의 일부다(`claude` 와 claude agents).

@@ -86,6 +86,7 @@ chk "문장부호 하나도"              "$(norm '`/` 메뉴' 'the "/" menu')" 
 chk "표시 사이의 구분 기호는 무시" "$(norm '`/`·`?` 처리' 'a trailing slash or `?`/`#`')" '`/`·`?` 처리'
 chk "원문과 다른 말의 표시는 그대로" "$(norm '`$TMPDIR` 과 "전환" 안내' 'writes to `$TMPDIR/x`')" '`$TMPDIR` 과 "전환" 안내'
 chk "원문에 둘 다 있으면 붙이지 않음" "$(norm '`git` 래퍼와 git 명령' 'git commands and a `git` wrapper')" '`git` 래퍼와 git 명령'
+chk "  복수형으로 적은 것도"        "$(norm 'hook 이 두 번 실행되던 문제' 'Hooks running twice and a `hook` field')" 'hook 이 두 번 실행되던 문제'
 chk "더 긴 이름의 일부는 그대로"   "$(norm 'claude agents 와 my-claude 와 /claude' '`claude`')" 'claude agents 와 my-claude 와 /claude'
 chk "인용한 화면 문구의 용어는 그대로" "$(norm '"Open plugins dialog" 의 플러그인' 'plugins in "Open plugins dialog"')" '"Open plugins dialog" 의 plugin'
 chk "  원문에 없는 인용은 바꿈"     "$(norm '"훅 켜기" 안내' 'a hook tip')" '"hook 켜기" 안내'
@@ -110,14 +111,16 @@ echo "── 데이터 ──"
 S="$TMP/summaries.json"
 LONG="훅 $(printf '가%.0s' $(seq 1 77))"
 # 최신 릴리스는 항목을 고정하고 나머지는 실제 데이터로 둔다 — 전체를 바꿔도 다른 필드가 그대로인지 본다.
-jq --arg long "$LONG" '.releases[0].items = [
+jq --arg long "$LONG" --arg marked "훅 --x $(printf '가%.0s' $(seq 1 71))" '.releases[0].items = [
     {kind: "fixed", impact: "user", weight: 1, ko: "훅 수정", en: "Fixed a hook", area: ["hooks"]},
-    {kind: "fixed", impact: "user", weight: 2, ko: $long, en: "Fixed a long hook"}]' "$HERE/../data/summaries.json" > "$S"
+    {kind: "fixed", impact: "user", weight: 2, ko: $long, en: "Fixed a long hook"},
+    {kind: "fixed", impact: "user", weight: 2, ko: $marked, en: "Fixed a hook with `--x`"}]' "$HERE/../data/summaries.json" > "$S"
 cp "$S" "$TMP/orig.json"
 run() { python3 "$HERE/build.py" terms --summaries "$S" > "$TMP/out" 2>&1; echo $?; }
 chk "종료코드 0"                   "$(run)" "0"
 chk "새 표기로 바꿈"               "$(jq -r '.releases[0].items[0].ko' "$S")" "hook 수정"
 chk "80자를 넘으면 그대로 두고 알림" "$(jq -r '.releases[0].items[1].ko' "$S")$(grep -c '80자를 넘어' "$TMP/out" | sed 's/[1-9][0-9]*/ 알림/')" "$LONG 알림"
+chk "표시 때문에 넘치면 용어만 맞춤" "$(jq -r '.releases[0].items[2].ko' "$S")" "hook --x $(printf '가%.0s' $(seq 1 71))"
 chk "요약 말고는 그대로"           "$(jq -c 'del(.releases[].items[].ko)' "$S" | cksum)" "$(jq -c 'del(.releases[].items[].ko)' "$TMP/orig.json" | cksum)"
 chk "계약 통과"                    "$(python3 "$HERE/build.py" validate "$S" >/dev/null 2>&1; echo $?)" "0"
 cp "$S" "$TMP/once.json"
