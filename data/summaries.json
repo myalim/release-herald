@@ -799,7 +799,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "적용되지 않는 MCP 거부·확인 규칙에 경고가 표시되지 않던 문제 수정",
+          "ko": "적용되지 않는 MCP deny·ask 규칙에 경고가 표시되지 않던 문제 수정",
           "en": "Fixed a missing warning for MCP deny and ask rules with a `C:/` path and no parameter name, and Claude not being told when a rule it saves, such as a `Write(path)` deny rule, won't work",
           "area": [
             "permissions"
@@ -1119,7 +1119,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "API 오류나 사용 한도 후 세션이 유휴 상태로 표시되던 문제 수정",
+          "ko": "API 오류나 사용량 한도 후 세션이 유휴 상태로 표시되던 문제 수정",
           "en": "Remote Control: Fixed sessions looking idle in the Claude apps after an API error or usage limit, or appearing to keep working after Claude Code couldn't load your organization's required settings",
           "area": [
             "remote-control"
@@ -1159,7 +1159,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "Windows 에서 상대 경로 `Read` 거부 규칙에 Grep·Glob 검색이 실패하던 문제 수정",
+          "ko": "Windows 에서 상대 경로 `Read` deny 규칙에 Grep·Glob 검색이 실패하던 문제 수정",
           "en": "Windows: Fixed some Grep and Glob searches, mostly in subagents, failing with \"Refusing to search\" when a relative `Read` deny rule is set",
           "area": [
             "permissions"
@@ -1219,7 +1219,7 @@
           "kind": "improved",
           "impact": "user",
           "weight": 2,
-          "ko": "사용 한도 후 재개된 subagent 가 사용자 편집을 덮어쓰는 빈도 감소",
+          "ko": "사용량 한도 후 재개된 subagent 가 사용자 편집을 덮어쓰는 빈도 감소",
           "en": "Improved subagents resumed after your plan's usage limit: they're now told that files may have changed, so they're less likely to overwrite edits you made during the wait",
           "area": [
             "agents"
@@ -1409,7 +1409,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "@-mention 이 프로젝트 밖의 심볼릭 링크 일부를 첨부에서 제외 (`Read` 허용 규칙 필요)",
+          "ko": "@-mention 이 프로젝트 밖의 심볼릭 링크 일부를 첨부에서 제외 (`Read` allow 규칙 필요)",
           "en": "Changed @-mentions to leave out some symlinks that lead outside the project; to attach one, add a `Read` allow rule for the file that it leads to",
           "area": [
             "memory-context"
@@ -3683,7 +3683,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "자동 메모리를 끈 뒤 재개한 대화에서 메모리가 계속 저장되던 문제 수정",
+          "ko": "auto memory 를 끈 뒤 재개한 대화에서 메모리가 계속 저장되던 문제 수정",
           "en": "Fixed Claude still saving memories in a conversation resumed with auto-memory turned off by `CLAUDE_CODE_DISABLE_AUTO_MEMORY` or `--safe-mode`",
           "area": [
             "memory-context"
@@ -4173,7 +4173,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 2,
-          "ko": "알림 누락으로 리뷰가 없던 새 pull request 를 라벨·수정으로 시작하도록 수정",
+          "ko": "알림 누락으로 리뷰가 없던 새 PR 을 라벨·수정으로 시작하도록 수정",
           "en": "[Code Review] Fixed some new pull requests never getting a review when Claude didn't receive the notice that they opened; a label, reviewer or edit soon after can now start one",
           "area": [
             "code-review"
@@ -5931,7 +5931,7 @@
           "kind": "other",
           "impact": "internal",
           "weight": 2,
-          "ko": "자체 호스팅 러너: workspace trust 없는 git 읽기가 clone 필터를 건너뛰어 diff 오류 가능",
+          "ko": "자체 호스팅 러너: 작업 공간 신뢰 없는 git 읽기가 clone 필터를 건너뛰어 diff 오류 가능",
           "en": "Self-hosted runner: Changed (breaking) git reads without workspace trust to skip most of a clone's filters, not plain Git LFS: diffs can fail or show false edits. Partial clones may need a full fetch",
           "area": [
             "cloud-sessions"
@@ -6298,7 +6298,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "subagent 가 읽는 페이지에 `WebFetch` 허용 규칙이 적용되지 않던 문제 수정",
+          "ko": "subagent 가 읽는 페이지에 `WebFetch` allow 규칙이 적용되지 않던 문제 수정",
           "en": "Fixed `WebFetch` allow rules not covering pages that Claude reads through a subagent: auto mode reviewed each one, and an `ask` rule for `Agent` made them ask, or fail in `claude -p`",
           "area": [
             "permissions"
@@ -6648,7 +6648,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "macOS: 와일드카드 `Read` 거부 규칙에서 sandbox 명령 시작이 수 분 걸리던 문제 수정",
+          "ko": "macOS: 와일드카드 `Read` deny 규칙에서 sandbox 명령 시작이 수 분 걸리던 문제 수정",
           "en": "macOS: Fixed sandboxed commands taking minutes to start on network and cloud drives when a wildcard `Read` deny rule is set (regression in 2.1.346)",
           "area": [
             "sandbox"
@@ -6778,7 +6778,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "`xargs` 가 실행하는 명령에는 `Bash` 허용 규칙이 적용되지 않도록 변경",
+          "ko": "`xargs` 가 실행하는 명령에는 `Bash` allow 규칙이 적용되지 않도록 변경",
           "en": "Changed (breaking) Bash allow rules such as `Bash(rm *)` and `Bash(sed *)` to no longer cover those commands when `xargs` runs them: they now ask, or are refused in `claude -p`",
           "area": [
             "permissions"
@@ -7218,7 +7218,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 2,
-          "ko": "[Claude Code on the web] 질문으로 끝난 scheduled task 를 완료로 표시하던 문제 수정",
+          "ko": "[Claude Code on the web] 질문으로 끝난 예약 작업을 완료로 표시하던 문제 수정",
           "en": "[Claude Code on the web] Fixed scheduled tasks showing a run as completed when it had ended with a question from Claude",
           "area": [
             "cloud-sessions"
@@ -8102,7 +8102,7 @@
           "kind": "added",
           "impact": "user",
           "weight": 2,
-          "ko": "fast mode 가 사용량 크레딧을 쓴다는 구독자 안내 추가",
+          "ko": "fast 모드가 사용량 크레딧을 쓴다는 구독자 안내 추가",
           "en": "Added a notice for subscribers that fast mode draws from usage credits: at startup when it's on, and in `/fast`",
           "area": [
             "models-usage"
@@ -8442,7 +8442,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "자동 메모리를 끈 뒤에도 대화에서 메모리가 저장되던 문제 수정",
+          "ko": "auto memory 를 끈 뒤에도 대화에서 메모리가 저장되던 문제 수정",
           "en": "Fixed Claude still saving memories in an open conversation after you turn auto-memory off",
           "area": [
             "memory-context"
@@ -8642,7 +8642,7 @@
           "kind": "improved",
           "impact": "internal",
           "weight": 3,
-          "ko": "`ANTHROPIC_BASE_URL` 프록시 환경에서 subagent 상태줄 토큰 사용량 감소",
+          "ko": "`ANTHROPIC_BASE_URL` 프록시 환경에서 subagent 상태 표시줄 토큰 사용량 감소",
           "en": "Improved costs behind an `ANTHROPIC_BASE_URL` proxy: status lines of subagents now use far fewer tokens",
           "area": [
             "agents"
@@ -9112,7 +9112,7 @@
           "kind": "added",
           "impact": "user",
           "weight": 2,
-          "ko": "[Remote Control] claude.ai/code 모델 메뉴에 Fast mode 전환 추가 (v2.1.340 이상)",
+          "ko": "[Remote Control] claude.ai/code 모델 메뉴에 fast 모드 전환 추가 (v2.1.340 이상)",
           "en": "[Remote Control] Added the Fast mode switch to the model menu at claude.ai/code, shown in sessions where fast mode is available (requires Claude Code v2.1.340 or later)",
           "area": [
             "remote-control"
@@ -10456,7 +10456,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "accept edits 모드가 모든 `mv` 앞에서 확인 — 무인 실행은 `Bash(mv *)` 허용 규칙 필요",
+          "ko": "accept edits 모드가 모든 `mv` 앞에서 확인 — 무인 실행은 `Bash(mv *)` allow 규칙 필요",
           "en": "Changed accept edits mode to ask before every `mv`; headless, background and scheduled runs in that mode now need an allow rule such as `Bash(mv *)`",
           "area": [
             "permissions"
@@ -11243,7 +11243,7 @@
           "kind": "other",
           "impact": "user",
           "weight": 1,
-          "ko": "2.1.337 의 cloud 세션 반복 거부 수정 되돌림 — Stop 후 재시작 때문",
+          "ko": "2.1.337 의 클라우드 세션 반복 거부 수정 되돌림 — Stop 후 재시작 때문",
           "en": "Reverted the 2.1.337 fix for repeated refused requests in cloud sessions at a usage limit, because it could make Claude start again after you pressed Stop",
           "area": [
             "cloud-sessions"
@@ -12250,7 +12250,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "사용 한도에 걸린 클라우드 세션이 알림마다 요청을 보내던 문제 수정",
+          "ko": "사용량 한도에 걸린 클라우드 세션이 알림마다 요청을 보내던 문제 수정",
           "en": "Fixed cloud sessions at a usage limit sending a refused request for every new notification",
           "area": [
             "cloud-sessions"
@@ -12910,7 +12910,7 @@
           "kind": "changed",
           "impact": "internal",
           "weight": 3,
-          "ko": "Enterprise Admin Console 조직 로그인 시 컴퓨터의 관리 허용 규칙·기본 모드 유지",
+          "ko": "Enterprise Admin Console 조직 로그인 시 컴퓨터의 관리 allow 규칙·기본 모드 유지",
           "en": "Changed sign-in to an Enterprise Admin Console organization to keep the computer's managed allow rules and default mode, and its status line and MCP server list unless the console has its own",
           "area": [
             "settings"
@@ -13247,7 +13247,7 @@
           "kind": "added",
           "impact": "internal",
           "weight": 3,
-          "ko": "Enterprise Admin Console 조직 설정에 hook·상태줄 추가",
+          "ko": "Enterprise Admin Console 조직 설정에 hook·상태 표시줄 추가",
           "en": "Added hooks and a status line to the settings that Claude Code applies from an organization managed in Anthropic's Enterprise Admin Console, including hooks already saved in the console",
           "area": [
             "settings"
@@ -17451,7 +17451,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "`Cd(...)` 거부 규칙에 \"알 수 없는 도구\" 경고가 잘못 표시되던 문제 수정",
+          "ko": "`Cd(...)` deny 규칙에 \"알 수 없는 도구\" 경고가 잘못 표시되던 문제 수정",
           "en": "Fixed a false \"matches no known tool\" warning for `Cd(...)` deny rules (#104546)",
           "area": [
             "permissions"
@@ -20338,7 +20338,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "Read 거부 규칙이 있을 때 Grep 다중 일치에서 멈추던 문제 수정",
+          "ko": "Read deny 규칙이 있을 때 Grep 다중 일치에서 멈추던 문제 수정",
           "en": "Fixed a freeze when Grep matched many files while Read deny rules were set",
           "area": [
             "permissions"
@@ -21318,7 +21318,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
-          "ko": "[VSCode] plugin 창·팝업의 상태줄 뒤바뀜, 창 가림, 제목 잘림 수정",
+          "ko": "[VSCode] plugin 창·팝업의 상태 표시줄 뒤바뀜, 창 가림, 제목 잘림 수정",
           "en": "[VSCode] Fixed plugin panes and pop-ups: status lines changing places at each update, a new pane opening behind one whose pressed control went away, and tall pop-ups opening past their title",
           "area": [
             "ide-desktop"
@@ -22055,7 +22055,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "이미 초기화된 사용 한도를 Remote Control·IDE·SDK 에 도달로 보고하던 문제 수정",
+          "ko": "이미 초기화된 사용량 한도를 Remote Control·IDE·SDK 에 도달로 보고하던 문제 수정",
           "en": "Fixed a usage limit being reported as reached to Remote Control, IDE and SDK clients after it had already reset",
           "area": [
             "models-usage"
@@ -23682,7 +23682,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "PermissionRequest hook 이 `Skill(name:*)` 허용 규칙을 저장하지 못하던 문제 수정",
+          "ko": "PermissionRequest hook 이 `Skill(name:*)` allow 규칙을 저장하지 못하던 문제 수정",
           "en": "Fixed PermissionRequest hooks not saving `Skill(name:*)` allow rules outside local settings",
           "area": [
             "hooks"
@@ -24252,7 +24252,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 2,
-          "ko": "[VSCode] Claude 가 `cd` 로 폴더를 바꾼 뒤 @-멘션이 잘못된 파일을 첨부하던 문제 수정",
+          "ko": "[VSCode] Claude 가 `cd` 로 폴더를 바꾼 뒤 @-mention 이 잘못된 파일을 첨부하던 문제 수정",
           "en": "[VSCode] Fixed @-mentions attaching nothing, or another file of the same name, after Claude changed folders with `cd`",
           "area": [
             "ide-desktop"
@@ -24272,7 +24272,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
-          "ko": "[VSCode] 권한 프롬프트가 열린 동안 추가한 @-멘션이 유실되던 문제 수정",
+          "ko": "[VSCode] 권한 프롬프트가 열린 동안 추가한 @-mention 이 유실되던 문제 수정",
           "en": "[VSCode] Fixed an @-mention added while a permission prompt was open being lost",
           "area": [
             "ide-desktop"
@@ -25009,7 +25009,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "경로·Read 거부 규칙이 있는 프로젝트에서 Code Mode 가 길게 멈추던 문제 수정",
+          "ko": "경로·Read deny 규칙이 있는 프로젝트에서 Code Mode 가 길게 멈추던 문제 수정",
           "en": "Fixed a long pause in Code Mode after code that read hundreds of files in projects with path-scoped rules or Read deny rules",
           "area": [
             "tools"
@@ -26286,7 +26286,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "끝없이 출력하는 상태줄 스크립트의 프롬프트 멈춤·메모리 폭증 수정",
+          "ko": "끝없이 출력하는 상태 표시줄 스크립트의 프롬프트 멈춤·메모리 폭증 수정",
           "en": "Fixed a status line script that prints without end freezing the prompt and using gigabytes of memory",
           "area": [
             "terminal-ui"
@@ -26576,7 +26576,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`/auto-mode-setup` 의 허용 규칙 제안에 최근 auto 모드 거부 반영 — 건별 확인 후 저장",
+          "ko": "`/auto-mode-setup` 의 allow 규칙 제안에 최근 auto 모드 거부 반영 — 건별 확인 후 저장",
           "en": "Fixed `/auto-mode-setup` ignoring recent auto mode denials when it scans a project for rules to suggest; it may now offer allow rules from them, and you review each before it's saved",
           "area": [
             "permissions"
@@ -29070,7 +29070,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "auto 모드가 `.\\` 로 시작하는 PowerShell 허용 규칙을 무시하던 문제 수정",
+          "ko": "auto 모드가 `.\\` 로 시작하는 PowerShell allow 규칙을 무시하던 문제 수정",
           "en": "Fixed auto mode ignoring some wildcard PowerShell allow rules that name a script with `.\\`, such as `PowerShell(.\\scripts\\build.ps1 *)`",
           "area": [
             "permissions"
@@ -29100,7 +29100,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 2,
-          "ko": "사용 한도로 멈춘 작업이 로그인 후에도 멈춘 상태로 유지되도록 변경",
+          "ko": "사용량 한도로 멈춘 작업이 로그인 후에도 멈춘 상태로 유지되도록 변경",
           "en": "Changed a workflow paused at a usage limit in the terminal to stay paused after a login, until the earlier login returns or you type a prompt",
           "area": [
             "agents"
@@ -29280,7 +29280,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "`$.model.complete`·`classify` 가 사용 한도에서 멈추던 문제 수정",
+          "ko": "`$.model.complete`·`classify` 가 사용량 한도에서 멈추던 문제 수정",
           "en": "Fixed a turn hanging when a mod's `$.model.complete` or `$.model.classify` call met a usage limit: the call now gets the API's error at once; mods should handle that error",
           "area": [
             "plugins"
@@ -30260,7 +30260,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 2,
-          "ko": "`permissions.blockReadsOutsideWorkingDirectories` 가 거부 규칙 경로 Bash 명령을 거부",
+          "ko": "`permissions.blockReadsOutsideWorkingDirectories` 가 deny 규칙 경로 Bash 명령을 거부",
           "en": "Changed `permissions.blockReadsOutsideWorkingDirectories` to refuse more Bash commands that name a path under a Read or Edit deny rule, where it used to ask",
           "area": [
             "permissions"
@@ -30280,7 +30280,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "auto 모드가 `Bash(pnpm dlx *)` 같은 임의 패키지 실행 허용 규칙을 더 무시",
+          "ko": "auto 모드가 `Bash(pnpm dlx *)` 같은 임의 패키지 실행 allow 규칙을 더 무시",
           "en": "Changed auto mode to ignore more allow rules that run any package, like `Bash(pnpm dlx *)`, and path or version forms of ones it already ignored (`/usr/bin/npm run:*`); the safety check decides those",
           "area": [
             "permissions"
@@ -30400,7 +30400,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "`claude plugin eval` 이 plugin 권한 hook 보다 거부 규칙을 우선하도록 변경",
+          "ko": "`claude plugin eval` 이 plugin 권한 hook 보다 deny 규칙을 우선하도록 변경",
           "en": "Changed `claude plugin eval` to keep its deny rules over a plugin's permission hook, and to flag calls the hook let through",
           "area": [
             "plugins"
@@ -30590,7 +30590,7 @@
           "kind": "improved",
           "impact": "internal",
           "weight": 3,
-          "ko": "[VSCode] `rg` 가 `PATH` 에 있을 때 VS Code 대규모 워크스페이스 @-멘션 검색 속도 개선",
+          "ko": "[VSCode] `rg` 가 `PATH` 에 있을 때 VS Code 대규모 워크스페이스 @-mention 검색 속도 개선",
           "en": "[VSCode] Improved @-mention file search speed in large workspaces when `rg` is on your `PATH`; results now rank much as in the terminal, with less tolerance for typos",
           "area": [
             "ide-desktop"
@@ -30737,7 +30737,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "원본만 `Edit` 거부 규칙에 걸린 파일의 `cp` 가 거부되던 문제 수정",
+          "ko": "원본만 `Edit` deny 규칙에 걸린 파일의 `cp` 가 거부되던 문제 수정",
           "en": "Fixed `cp` of a file being refused when only its source was covered by an `Edit` deny rule",
           "area": [
             "permissions"
@@ -32617,7 +32617,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "Ctrl+C·`!` 모드·이미지 붙여넣기에서 상태줄이 사라지던 문제 수정",
+          "ko": "Ctrl+C·`!` 모드·이미지 붙여넣기에서 상태 표시줄이 사라지던 문제 수정",
           "en": "Fixed the custom status line disappearing and the screen jumping on Ctrl+C, in `!` shell mode and while pasting an image",
           "area": [
             "terminal-ui"
@@ -32627,7 +32627,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "터미널 크기 변경·`/cd`·`/rename` 뒤 상태줄이 옛 정보를 유지하던 문제 수정",
+          "ko": "터미널 크기 변경·`/cd`·`/rename` 뒤 상태 표시줄이 옛 정보를 유지하던 문제 수정",
           "en": "Fixed a custom status line keeping its old width, folder and session name after a terminal resize, `/cd` or `/rename` (#107291)",
           "area": [
             "terminal-ui"
@@ -32637,7 +32637,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "커스텀 상태줄 옆 \"esc to interrupt\" 누락 및 Esc 가 패널·푸터로 가는 상황에서 표시되던 문제 수정",
+          "ko": "커스텀 상태 표시줄 옆 \"esc to interrupt\" 누락 및 Esc 가 패널·푸터로 가는 상황에서 표시되던 문제 수정",
           "en": "Fixed \"esc to interrupt\" missing beside a custom status line and showing while Esc would go to a panel or footer item",
           "area": [
             "terminal-ui"
@@ -33827,7 +33827,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "auto 모드가 프로그램 미지정·`$HOME` 시작 와일드카드 허용 규칙을 무시",
+          "ko": "auto 모드가 프로그램 미지정·`$HOME` 시작 와일드카드 allow 규칙을 무시",
           "en": "Changed auto mode to ignore some wildcard shell allow rules, such as ones that name no program or that start with `$HOME`, so the safety check decides those commands",
           "area": [
             "permissions"
@@ -33837,7 +33837,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "auto 모드가 Windows 역슬래시 경로 와일드카드 허용 규칙을 판정해 차단하도록 변경",
+          "ko": "auto 모드가 Windows 역슬래시 경로 와일드카드 allow 규칙을 판정해 차단하도록 변경",
           "en": "Changed auto mode to judge wildcard allow rules whose program is a Windows backslash path, so those calls can be blocked; exact rules keep their allow; we plan to restore rules that start with `.\\`",
           "area": [
             "permissions"
@@ -34864,7 +34864,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "일부 클라우드 세션에서 Artifact 도구의 거부·확인 규칙과 hook 이 적용되지 않던 문제 수정",
+          "ko": "일부 클라우드 세션에서 Artifact 도구의 deny·ask 규칙과 hook 이 적용되지 않던 문제 수정",
           "en": "Fixed deny and ask permission rules and hooks for the Artifact tool not applying in some cloud sessions",
           "area": [
             "permissions"
@@ -34944,7 +34944,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`cd` 후 상대 경로 거부·확인 규칙이 프로젝트에 적용되지 않던 문제 수정",
+          "ko": "`cd` 후 상대 경로 deny·ask 규칙이 프로젝트에 적용되지 않던 문제 수정",
           "en": "Fixed relative deny and ask permission rules (e.g. `Read(./.env)`) no longer covering the project after a `cd`; they now also apply in added directories",
           "area": [
             "permissions"
@@ -34954,7 +34954,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`mcp__plugin_*_` 거부·확인 규칙이 대소문자 차이를 놓치던 문제 수정",
+          "ko": "`mcp__plugin_*_` deny·ask 규칙이 대소문자 차이를 놓치던 문제 수정",
           "en": "Fixed deny and ask permission rules starting with `mcp__plugin_*_` missing a plugin's MCP server or tool spelled in another letter case",
           "area": [
             "permissions"
@@ -34964,7 +34964,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "재시작 뒤 도착한 승인에 거부 규칙이 적용되지 않던 문제 수정",
+          "ko": "재시작 뒤 도착한 승인에 deny 규칙이 적용되지 않던 문제 수정",
           "en": "Fixed deny rules not being applied to a permission approval that arrives after Claude Code restarts, in self-hosted runner and `claude remote-control` sessions",
           "area": [
             "permissions"
@@ -34984,7 +34984,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "일부 Bash 명령에 거부·확인 규칙이 적용되지 않던 문제 수정",
+          "ko": "일부 Bash 명령에 deny·ask 규칙이 적용되지 않던 문제 수정",
           "en": "Fixed some deny and ask rules not applying to certain Bash commands",
           "area": [
             "permissions"
@@ -35004,7 +35004,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "Bash 허용 규칙이 다른 프로그램을 실행할 수 있던 문제 수정",
+          "ko": "Bash allow 규칙이 다른 프로그램을 실행할 수 있던 문제 수정",
           "en": "Fixed a case where a Bash allow rule could run a different program than the one it names",
           "area": [
             "permissions"
@@ -35534,7 +35534,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "컨테이너 마운트 시 `settings.local.json` 허용 규칙을 신뢰 후에만 적용",
+          "ko": "컨테이너 마운트 시 `settings.local.json` allow 규칙을 신뢰 후에만 적용",
           "en": "Changed `-p` and SDK runs in a worktree or submodule mounted into a container to apply `.claude/settings.local.json` allow rules only once the folder is trusted",
           "area": [
             "settings"
@@ -35801,7 +35801,7 @@
           "kind": "added",
           "impact": "user",
           "weight": 2,
-          "ko": "변수 값에 `*` 가 든 Bash 허용 규칙에 시작 경고 추가",
+          "ko": "변수 값에 `*` 가 든 Bash allow 규칙에 시작 경고 추가",
           "en": "Added a start-up warning for Bash allow rules with a `*` in a variable's value, such as `Bash(PORT=* npm run dev)`",
           "area": [
             "permissions"
@@ -36251,7 +36251,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`Bash(ls*)` 같은 와일드카드 허용 규칙이 권한 프롬프트를 건너뛰던 문제 수정",
+          "ko": "`Bash(ls*)` 같은 와일드카드 allow 규칙이 권한 프롬프트를 건너뛰던 문제 수정",
           "en": "Fixed Bash allow rules with an attached wildcard, such as `Bash(ls*)`, skipping the permission prompt in some cases; a rule that names a variable, such as `Bash(NODE_ENV*)`, now asks",
           "area": [
             "permissions"
@@ -36271,7 +36271,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`sudo`·`env` 래퍼로 실행한 명령을 Bash 거부·확인 규칙이 놓치던 문제 수정",
+          "ko": "`sudo`·`env` 래퍼로 실행한 명령을 Bash deny·ask 규칙이 놓치던 문제 수정",
           "en": "Fixed Bash deny and ask rules missing some commands run through `sudo`, `env` and similar wrappers",
           "area": [
             "permissions"
@@ -36281,7 +36281,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`sudo` 플래그를 붙여 쓴 Bash 허용 규칙이 권한 프롬프트를 건너뛰던 문제 수정",
+          "ko": "`sudo` 플래그를 붙여 쓴 Bash allow 규칙이 권한 프롬프트를 건너뛰던 문제 수정",
           "en": "Fixed Bash allow rules written with combined `sudo` flags skipping the permission prompt in some cases",
           "area": [
             "permissions"
@@ -36301,7 +36301,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "Write·Edit 가 `Read` 거부 규칙에 걸린 경로에 쓸 수 있던 문제 수정",
+          "ko": "Write·Edit 가 `Read` deny 규칙에 걸린 경로에 쓸 수 있던 문제 수정",
           "en": "Fixed a case where the Write and Edit tools could write to a path covered by a `Read` deny rule",
           "area": [
             "permissions"
@@ -36741,7 +36741,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "전체 화면에서 긴 프롬프트가 여러 줄 상태줄을 밀어내던 문제 수정",
+          "ko": "전체 화면에서 긴 프롬프트가 여러 줄 상태 표시줄을 밀어내던 문제 수정",
           "en": "Fixed a multi-row status line being pushed off screen by a long prompt in the fullscreen renderer",
           "area": [
             "terminal-ui"
@@ -37801,7 +37801,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "외부에 공개된 artifact 수정은 허용 규칙이 있어도 먼저 묻도록 변경",
+          "ko": "외부에 공개된 artifact 수정은 allow 규칙이 있어도 먼저 묻도록 변경",
           "en": "Changed artifact updates to ask first, even under an allow rule, when people outside your organization can see the artifact or Claude can't check who can",
           "area": [
             "permissions"
@@ -37831,7 +37831,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "비밀처럼 보이거나 git 추적 파일에 저장될 허용 규칙은 세션 한정으로 변경",
+          "ko": "비밀처럼 보이거나 git 추적 파일에 저장될 allow 규칙은 세션 한정으로 변경",
           "en": "Changed \"don't ask again\" so an allow rule that looks like it holds a secret, or would be saved to a `settings.local.json` that git tracks, lasts for the session only and isn't saved",
           "area": [
             "permissions"
@@ -38161,7 +38161,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 3,
-          "ko": "`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` 가 자동 메모리 추출에 적용되지 않도록 변경",
+          "ko": "`CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` 가 auto memory 추출에 적용되지 않도록 변경",
           "en": "Changed `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` in Anthropic-hosted cloud sessions to stop applying to auto-memory extraction and, in some sessions, to `/btw`; the main conversation still follows it",
           "area": [
             "cloud-sessions"
@@ -38658,7 +38658,7 @@
           "kind": "added",
           "impact": "internal",
           "weight": 3,
-          "ko": "Vertex 의 `global`·`us`·`eu` 리전에서 fast mode 지원 추가",
+          "ko": "Vertex 의 `global`·`us`·`eu` 리전에서 fast 모드 지원 추가",
           "en": "Added fast mode on Vertex in the global, us and eu regions, falling back to standard speed if Vertex refuses it",
           "area": [
             "providers"
@@ -38725,7 +38725,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`cp`·`mv` 가 디렉터리에 쓰는 파일에 거부 규칙·보호 파일 승인이 빠지던 것 수정",
+          "ko": "`cp`·`mv` 가 디렉터리에 쓰는 파일에 deny 규칙·보호 파일 승인이 빠지던 것 수정",
           "en": "Fixed deny rules and protected-file prompts not applying to the file that a `cp` or `mv` into a directory writes",
           "area": [
             "permissions"
@@ -40182,7 +40182,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "따옴표가 섞인 명령에 Bash 거부·확인 규칙이 적용되지 않던 문제 수정",
+          "ko": "따옴표가 섞인 명령에 Bash deny·ask 규칙이 적용되지 않던 문제 수정",
           "en": "Fixed a case where Bash deny and ask rules missed commands written with quoted words",
           "area": [
             "permissions"
@@ -40582,7 +40582,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "워커 이동 시 클라우드 세션의 세션 범위 거부·확인 규칙이 사라지던 문제 수정",
+          "ko": "워커 이동 시 클라우드 세션의 세션 범위 deny·ask 규칙이 사라지던 문제 수정",
           "en": "Fixed cloud sessions losing session-scoped deny and ask permission rules, such as those a PermissionRequest hook adds, when the session moves to a new worker",
           "area": [
             "permissions"
@@ -40662,7 +40662,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "Claude Desktop 에서 connector 터미널 이름의 거부·확인 규칙이 무시되던 문제 수정",
+          "ko": "Claude Desktop 에서 connector 터미널 이름의 deny·ask 규칙이 무시되던 문제 수정",
           "en": "Fixed a case where deny and ask rules, hook matchers and `disallowedTools` entries written with a claude.ai connector's terminal name (`mcp__claude_ai_Slack`) were ignored in Claude Desktop (takes effect once Claude Desktop includes this version)",
           "area": [
             "mcp"
@@ -40942,7 +40942,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "Monitor WebSocket 감시가 모든 Bash 명령에 거부·확인 규칙을 따르도록 변경",
+          "ko": "Monitor WebSocket 감시가 모든 Bash 명령에 deny·ask 규칙을 따르도록 변경",
           "en": "Changed Monitor's WebSocket watch to follow a rule on every Bash command: a deny refuses it, and under an ask rule an allow on Monitor, bypass mode or auto mode no longer skips the prompt",
           "area": [
             "permissions"
@@ -40962,7 +40962,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "넓은 거부 규칙이 덮는 명령은 세션의 확인 규칙보다 거부가 우선하도록 변경",
+          "ko": "넓은 deny 규칙이 덮는 명령은 세션의 ask 규칙보다 거부가 우선하도록 변경",
           "en": "Changed a session's exact Bash or PowerShell ask rule to be refused, not asked about, when a broader deny rule covers the command",
           "area": [
             "permissions"
@@ -41032,7 +41032,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 2,
-          "ko": "워커 이동 시 거부·확인 규칙을 모두 지키지 못하면 세션 허용 규칙을 버리도록 변경",
+          "ko": "워커 이동 시 deny·ask 규칙을 모두 지키지 못하면 세션 allow 규칙을 버리도록 변경",
           "en": "Changed cloud sessions to drop session-scoped allow rules at a move to a new worker when their deny and ask rules can't all be kept, so you may be asked again",
           "area": [
             "permissions"
@@ -41312,7 +41312,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 2,
-          "ko": "[Claude Tag] auto 모드 허용 규칙 저장이 다른 관리자 변경을 덮어쓰던 문제 수정",
+          "ko": "[Claude Tag] auto 모드 allow 규칙 저장이 다른 관리자 변경을 덮어쓰던 문제 수정",
           "en": "[Claude Tag] Fixed saving auto mode allow rules in Claude Tag admin settings overwriting another admin's changes; the save is now refused with a message",
           "area": [
             "claude-tag"
@@ -41659,7 +41659,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "사용 한도 후 재개한 workflow 가 끝난 에이전트를 다시 실행하던 문제 수정",
+          "ko": "사용량 한도 후 재개한 workflow 가 끝난 에이전트를 다시 실행하던 문제 수정",
           "en": "Fixed workflows re-running finished agents when resumed after a usage limit",
           "area": [
             "agents"
@@ -41829,7 +41829,7 @@
           "kind": "improved",
           "impact": "user",
           "weight": 3,
-          "ko": "사용 한도 메뉴의 관리자 사용량 요청을 한 단계로 개선",
+          "ko": "사용량 한도 메뉴의 관리자 사용량 요청을 한 단계로 개선",
           "en": "Improved \"Ask your admin for more usage\" in the usage limit menu to send the request in one step",
           "area": [
             "models-usage"
@@ -43113,7 +43113,7 @@
           "kind": "other",
           "impact": "user",
           "weight": 1,
-          "ko": "Opus 4.8 fast mode 지원 중단 — 2026-11-30 제거, Opus 5.5 로 이전 필요",
+          "ko": "Opus 4.8 fast 모드 지원 중단 — 2026-11-30 제거, Opus 5.5 로 이전 필요",
           "en": "Deprecated fast mode for Opus 4.8 as of October 30, 2026; it will be removed on November 30, 2026. After removal, fast mode requests on Opus 4.8 return an error and do not fall back to standard Opus 4.8. Migrate to Opus 5.5 to keep the speedup",
           "area": [
             "models-usage"
@@ -45644,7 +45644,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "링크를 지원하는 터미널에서 연 백그라운드 세션의 상태줄 링크가 평문으로 남던 문제 수정",
+          "ko": "링크를 지원하는 터미널에서 연 백그라운드 세션의 상태 표시줄 링크가 평문으로 남던 문제 수정",
           "en": "Fixed status line links staying plain text in background sessions after you open them from a terminal that supports links",
           "area": [
             "terminal-ui"
@@ -46458,7 +46458,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "서브셸 포함 명령에서 `Edit(path)` 거부 규칙이 Bash 리다이렉트를 막지 못한 문제 수정",
+          "ko": "서브셸 포함 명령에서 `Edit(path)` deny 규칙이 Bash 리다이렉트를 막지 못한 문제 수정",
           "en": "Fixed an `Edit(path)` deny rule not blocking a Bash redirect to that path in some commands that also held a subshell",
           "area": [
             "permissions"
@@ -46588,7 +46588,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "git 저장소 아닌 폴더에서 `claude remote-control` 상태줄이 `HEAD` 를 표시하던 문제 수정",
+          "ko": "git 저장소 아닌 폴더에서 `claude remote-control` 상태 표시줄이 `HEAD` 를 표시하던 문제 수정",
           "en": "Fixed the `claude remote-control` status line showing `HEAD` as the branch for a folder that is not in a git repository",
           "area": [
             "remote-control"
@@ -49484,7 +49484,7 @@
           "kind": "added",
           "impact": "user",
           "weight": 2,
-          "ko": "무인 재시도 모드의 사용 한도 대기 상한 `CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS` 추가",
+          "ko": "무인 재시도 모드의 사용량 한도 대기 상한 `CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS` 추가",
           "en": "Added `CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS` so unattended retry mode (`CLAUDE_CODE_RETRY_WATCHDOG`) ends a request at a usage limit that resets too far away instead of waiting",
           "area": [
             "runtime"
@@ -49944,7 +49944,7 @@
           "kind": "added",
           "impact": "internal",
           "weight": 3,
-          "ko": "[VSCode] 사용 한도 배너에 \"Get more usage\" 링크 추가",
+          "ko": "[VSCode] 사용량 한도 배너에 \"Get more usage\" 링크 추가",
           "en": "[VSCode] Added a \"Get more usage\" link to the usage-limit banner for Pro and Max plans in the VS Code and JetBrains panels",
           "area": [
             "ide-desktop"
@@ -50671,7 +50671,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
-          "ko": "[VSCode] 크레딧 소진 후에도 fast mode 가 켜진 채 요청이 거부되던 문제 수정",
+          "ko": "[VSCode] 크레딧 소진 후에도 fast 모드가 켜진 채 요청이 거부되던 문제 수정",
           "en": "[VSCode] Fixed fast mode staying on after usage credits ran out, which made each request be refused and re-sent; it now turns off until you turn it back on, with an error notice",
           "area": [
             "ide-desktop"
@@ -51478,7 +51478,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "`/usage`·한도 임박 경고·상태줄이 100% 초과로 표시되던 문제 수정 (#92238)",
+          "ko": "`/usage`·한도 임박 경고·상태 표시줄이 100% 초과로 표시되던 문제 수정 (#92238)",
           "en": "Fixed `/usage`, the approaching-limit warning (terminal and VS Code) and the status line sometimes showing more than 100% used (#92238)",
           "area": [
             "models-usage"
@@ -51528,7 +51528,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "서버 이름에 `__` 가 있으면 MCP 거부·확인 규칙이 적용되지 않던 문제 수정",
+          "ko": "서버 이름에 `__` 가 있으면 MCP deny·ask 규칙이 적용되지 않던 문제 수정",
           "en": "Fixed deny and ask rules for an MCP server (`mcp__<server>`) not applying when the server's normalized name contains a double underscore",
           "area": [
             "permissions"
@@ -52368,7 +52368,7 @@
           "kind": "improved",
           "impact": "user",
           "weight": 2,
-          "ko": "백그라운드 에이전트 알림 개선 — 자체 대기·늦은 메시지·사용 한도 중단 명시",
+          "ko": "백그라운드 에이전트 알림 개선 — 자체 대기·늦은 메시지·사용량 한도 중단 명시",
           "en": "Improved background agent notifications: they now say when an agent is only waiting on its own background work, got a message too late for its result, or was stopped by a usage limit",
           "area": [
             "agents"
@@ -52458,7 +52458,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "MCP 허용 규칙이 이름이 정확히 같은 서버만 포함하도록 변경 — `mcp__<server>__*`",
+          "ko": "MCP allow 규칙이 이름이 정확히 같은 서버만 포함하도록 변경 — `mcp__<server>__*`",
           "en": "Changed MCP allow rules to reach only the server they name: `mcp__a` no longer allows a server named `a__b` or `a_`; write `mcp__<server>__*` with the server's whole normalized name",
           "area": [
             "permissions"
@@ -53255,7 +53255,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "Windows: 1KB 넘는 PowerShell 명령에 허용 규칙이 적용되지 않던 문제 수정",
+          "ko": "Windows: 1KB 넘는 PowerShell 명령에 allow 규칙이 적용되지 않던 문제 수정",
           "en": "Windows: Fixed PowerShell commands longer than about 1 KB always asking for permission, so allow rules and read-only detection now apply up to 32 KB",
           "area": [
             "permissions"
@@ -53812,7 +53812,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "Claude in Chrome 이 `host:80` 차단 규칙을 `http://` 페이지에 적용하지 않던 문제 수정",
+          "ko": "Claude in Chrome 이 `host:80` deny 규칙을 `http://` 페이지에 적용하지 않던 문제 수정",
           "en": "Fixed Claude in Chrome not applying a site deny rule written with port 80 (`host:80`) to plain `http://` pages on that host",
           "area": [
             "permissions"
@@ -56797,7 +56797,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "작업 디렉터리 밖으로 링크된 `CLAUDE.md`·`AGENTS.md` 가 차단 규칙을 무시하던 문제 수정",
+          "ko": "작업 디렉터리 밖으로 링크된 `CLAUDE.md`·`AGENTS.md` 가 deny 규칙을 무시하던 문제 수정",
           "en": "Fixed a project `CLAUDE.md`, rule or `AGENTS.md` symlinked outside the working directories loading under `permissions.blockReadsOutsideWorkingDirectories` or a `Read` deny rule",
           "area": [
             "memory-context"
@@ -57087,7 +57087,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`declare`·`export` 접두 변수로 만든 이름을 거부·확인 규칙이 놓치던 문제 수정",
+          "ko": "`declare`·`export` 접두 변수로 만든 이름을 deny·ask 규칙이 놓치던 문제 수정",
           "en": "Fixed a deny or ask rule missing a command or path whose name came from a variable set as a prefix on `declare`, `typeset`, `export` or `readonly`",
           "area": [
             "permissions"
@@ -57097,7 +57097,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "붙여넣은 이미지 경로에 Read 거부 규칙이 적용되지 않던 문제 수정",
+          "ko": "붙여넣은 이미지 경로에 Read deny 규칙이 적용되지 않던 문제 수정",
           "en": "Fixed Read deny rules not applying to image paths pasted or dragged into the prompt, or to file names listed for an @-mentioned folder",
           "area": [
             "permissions"
@@ -57607,7 +57607,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "읽기 전용 명령 옵션 값의 와일드카드에 Read 거부 규칙이 빠지던 문제 수정",
+          "ko": "읽기 전용 명령 옵션 값의 와일드카드에 Read deny 규칙이 빠지던 문제 수정",
           "en": "Fixed Bash permission checks not applying Read deny rules or the outside-directory read block to a wildcard in some option values of read-only commands",
           "area": [
             "permissions"
@@ -59728,7 +59728,7 @@
           "kind": "fixed",
           "impact": "internal",
           "weight": 3,
-          "ko": "사용자 계정 없는 에이전트의 원격 세션에서 fast mode 가 꺼져 있던 문제 수정",
+          "ko": "사용자 계정 없는 에이전트의 원격 세션에서 fast 모드가 꺼져 있던 문제 수정",
           "en": "Fixed fast mode staying off in remote sessions owned by an agent with no user account, even when the organization allows it",
           "area": [
             "models-usage"
@@ -61972,7 +61972,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`Artifact` 허용 규칙이 작업 디렉터리 밖 파일을 승인 없이 게시하던 문제 수정",
+          "ko": "`Artifact` allow 규칙이 작업 디렉터리 밖 파일을 승인 없이 게시하던 문제 수정",
           "en": "Fixed an `Artifact` allow rule (\"don't ask again\") letting the Artifact tool publish a file outside the working directories without asking; add the file's folder with `--add-dir` for the rule to cover it",
           "area": [
             "permissions"
@@ -62222,7 +62222,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "git trace2 설정 시 저장소 밖에서 로컬 설정 허용 규칙이 막히던 문제 수정",
+          "ko": "git trace2 설정 시 저장소 밖에서 로컬 설정 allow 규칙이 막히던 문제 수정",
           "en": "Fixed `.claude/settings.local.json` allow rules being held back outside a git repository when git's trace2 output is configured",
           "area": [
             "settings"
@@ -62412,7 +62412,7 @@
           "kind": "improved",
           "impact": "internal",
           "weight": 3,
-          "ko": "거부 규칙·MCP 도구가 많을 때의 턴당 성능 개선",
+          "ko": "deny 규칙·MCP 도구가 많을 때의 턴당 성능 개선",
           "en": "Improved per-turn performance when many permission deny rules and MCP tools are configured",
           "area": [
             "permissions"
@@ -64656,7 +64656,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "`Skill(...)` 거부 규칙이 Desktop plugin skill·별칭에도 적용되도록 변경",
+          "ko": "`Skill(...)` deny 규칙이 Desktop plugin skill·별칭에도 적용되도록 변경",
           "en": "Changed `Skill(anthropic-skills:<name>)` deny rules to also block that skill when Claude Desktop delivers it as a plugin, and `Skill(skill:<name>)` denies to match the skill's alias and display name",
           "area": [
             "permissions"
@@ -65543,7 +65543,7 @@
           "kind": "changed",
           "impact": "user",
           "weight": 1,
-          "ko": "`Skill(anthropic-skills:*)` 허용 규칙이 claude.ai 동기화 skill 만 포함하도록 변경",
+          "ko": "`Skill(anthropic-skills:*)` allow 규칙이 claude.ai 동기화 skill 만 포함하도록 변경",
           "en": "Changed `Skill(anthropic-skills:*)` and `Skill(claude-ai:*)` allow rules to cover only skills synced from claude.ai, not plugins or other skills that merely use such a name",
           "area": [
             "permissions"
@@ -67607,7 +67607,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "심볼릭 링크 밖에 떨어지는 쓰기가 `acceptEdits`·허용 규칙으로 승인되던 문제 수정",
+          "ko": "심볼릭 링크 밖에 떨어지는 쓰기가 `acceptEdits`·allow 규칙으로 승인되던 문제 수정",
           "en": "Fixed writes through a symlinked path being judged by their in-tree spelling: the prompt names where the write lands, and `acceptEdits`, allow rules and auto mode no longer approve one landing outside",
           "area": [
             "permissions"
@@ -71909,7 +71909,7 @@
           "kind": "other",
           "impact": "user",
           "weight": 1,
-          "ko": "2.1.268 의 분석 불가 Bash 줄 거부 규칙 검사 되돌림",
+          "ko": "2.1.268 의 분석 불가 Bash 줄 deny 규칙 검사 되돌림",
           "en": "Reverted a 2.1.268 change that checked Read and Edit deny rules on Bash lines the permission checker can't analyze (`eval`, `env -C`); commands like `time -p make build` prompt again instead of being denied",
           "area": [
             "permissions"
@@ -72353,7 +72353,7 @@
           "kind": "added",
           "impact": "user",
           "weight": 2,
-          "ko": "Remote 세션(클라우드·자체 호스팅 러너)에서 fast mode 지원 추가",
+          "ko": "Remote 세션(클라우드·자체 호스팅 러너)에서 fast 모드 지원 추가",
           "en": "Added fast mode in Claude Code Remote sessions (cloud and self-hosted runners): the host's fast-mode setting or `/fast` typed in the session applies where your organization allows it",
           "area": [
             "cloud-sessions"
@@ -72483,7 +72483,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "조직이 fast mode 를 끈 경우 `/fast off` 가 동작하지 않던 문제 수정",
+          "ko": "조직이 fast 모드를 끈 경우 `/fast off` 가 동작하지 않던 문제 수정",
           "en": "Fixed `/fast off` answering \"Fast mode unavailable\" instead of turning fast mode off when the organization has fast mode disabled",
           "area": [
             "models-usage"
@@ -72503,7 +72503,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "`CLAUDE_CODE_RETRY_WATCHDOG` 에서 fast mode 폴백이 되지 않던 문제 수정",
+          "ko": "`CLAUDE_CODE_RETRY_WATCHDOG` 에서 fast 모드 폴백이 되지 않던 문제 수정",
           "en": "Fixed fast mode under `CLAUDE_CODE_RETRY_WATCHDOG` failing the turn on a usage-credits limit, or retrying an overload at fast speed, instead of falling back to standard speed",
           "area": [
             "models-usage"
@@ -75044,7 +75044,7 @@
           "kind": "added",
           "impact": "internal",
           "weight": 3,
-          "ko": "[VSCode] 항상 허용 규칙의 저장 위치를 ←·→ 로 바꾸는 조작 추가",
+          "ko": "[VSCode] always-allow 규칙의 저장 위치를 ←·→ 로 바꾸는 조작 추가",
           "en": "[VSCode] Added Left and Right arrow keys to change where an always-allow permission rule is saved, for keyboard and screen reader users",
           "area": [
             "ide-desktop"
@@ -77056,7 +77056,7 @@
           "kind": "added",
           "impact": "user",
           "weight": 2,
-          "ko": "`/cost` 와 상태줄 `prompt_cache` 에 프롬프트 캐시 미스 추정 원인 추가",
+          "ko": "`/cost` 와 상태 표시줄 `prompt_cache` 에 프롬프트 캐시 미스 추정 원인 추가",
           "en": "Added a likely cause for prompt-cache misses (e.g. tool definitions or system prompt changed, idle past the TTL) to `/cost` and the status line's `prompt_cache` field",
           "area": [
             "models-usage"
@@ -77176,7 +77176,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 2,
-          "ko": "별칭 기반 `skillOverrides` 와 중첩 skill `Skill(name)` 거부 규칙이 적용되지 않던 문제 수정",
+          "ko": "별칭 기반 `skillOverrides` 와 중첩 skill `Skill(name)` deny 규칙이 적용되지 않던 문제 수정",
           "en": "Fixed managed `skillOverrides` entries keyed on a bundled skill's alias (e.g. `checkup` for `/doctor`) not applying, and `Skill(name)` deny rules not covering a nested skill listed as `<dir>:name`",
           "area": [
             "skills-commands"
@@ -77436,7 +77436,7 @@
           "kind": "other",
           "impact": "user",
           "weight": 1,
-          "ko": "`Read()` 거부 규칙을 Bash 인자에 적용하던 2.1.259 변경 되돌림",
+          "ko": "`Read()` deny 규칙을 Bash 인자에 적용하던 2.1.259 변경 되돌림",
           "en": "Reverted the 2.1.259 change applying `Read()` deny rules to Bash arguments; it denied `npm run build` under a `Read(./**/build/**)` rule in every mode and made `cd … && grep` prompt even in auto mode",
           "area": [
             "permissions"
@@ -77773,7 +77773,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "옵션 값·`git` 피연산자 경로가 Bash `Read()` 거부 규칙을 우회하던 문제 수정",
+          "ko": "옵션 값·`git` 피연산자 경로가 Bash `Read()` deny 규칙을 우회하던 문제 수정",
           "en": "Fixed Bash `Read()` deny rules not covering files given as option values (`--ignore-revs-file=.env`, `-f.env`, `@file`), `git diff`/`git grep` file operands, or `cd DIR && cat FILE` compounds; `grep -r`/`cp -r` over a directory holding a denied file now asks",
           "area": [
             "permissions"
@@ -78627,7 +78627,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "`< file` 리다이렉트와 `tac`·`egrep` 에 Bash 거부 규칙이 적용되지 않던 문제 수정",
+          "ko": "`< file` 리다이렉트와 `tac`·`egrep` 에 Bash deny 규칙이 적용되지 않던 문제 수정",
           "en": "Fixed Bash `Read()`/`Edit()` deny rules not applying to `< file` redirects and reader commands like `tac` and `egrep`; a deny rule on any argument or redirect target now refuses the command",
           "area": [
             "permissions"
@@ -79231,7 +79231,7 @@
           "kind": "added",
           "impact": "internal",
           "weight": 3,
-          "ko": "Claude apps gateway 사용자용 지출 한도 표시를 /usage 와 상태줄에 추가",
+          "ko": "Claude apps gateway 사용자용 지출 한도 표시를 /usage 와 상태 표시줄에 추가",
           "en": "Added a Spend limit bar to `/usage` and a `rate_limits.spend_limit` status line field for developers behind a Claude apps gateway with spend limits",
           "area": [
             "models-usage"
@@ -79301,7 +79301,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 1,
-          "ko": "Grep·Glob 이 심볼릭 링크 경로로 닿은 파일에 Read 거부 규칙을 적용하지 않던 문제 수정",
+          "ko": "Grep·Glob 이 심볼릭 링크 경로로 닿은 파일에 Read deny 규칙을 적용하지 않던 문제 수정",
           "en": "Fixed Grep and Glob not applying `Read(...)` deny rules to files reached through a symlinked search path",
           "area": [
             "permissions"
@@ -80295,7 +80295,7 @@
           "kind": "fixed",
           "impact": "user",
           "weight": 3,
-          "ko": "비라틴 문자(IME 입력 한글 등) 세션 이름의 @-멘션이 매칭되지 않던 문제 수정",
+          "ko": "비라틴 문자(IME 입력 한글 등) 세션 이름의 @-mention 이 매칭되지 않던 문제 수정",
           "en": "Fixed @-mentions of other sessions not matching names typed with non-Latin characters (for example Korean entered through an IME)",
           "area": [
             "agents"
