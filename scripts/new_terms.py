@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""표에 없는 새 용어를 모으고, 표기가 갈린 것만 용어표에 더한다 — 확인 PR(propose-terms.sh)이 그 변경을 오너에게 보인다.
+"""용어표에 없는 새 용어를 수집하고 표기가 갈린 용어만 용어표에 추가한다. 확인 PR(propose-terms.sh)이 그 변경을 제시한다.
 
-판정기는 요약과 함께 새 용어와 그때 쓴 표기(`new_terms`)를 낸다. 모두 등록하면 릴리스 8개에 112개가 쌓이고 표기가 둘 이상으로
-갈린 것은 13개였다(2026-12-24 실측). 그래서 나온 표기를 기록(data/term-log.json)해 두고 갈린 것만 올린다.
+판정기는 요약과 함께 새 용어와 사용한 표기(`new_terms`)를 제출한다. 릴리스 8개에서 새 용어는 모두 112개였고 표기가 둘 이상으로
+갈린 용어는 13개였다(2026-12-24 실측). 따라서 제출된 표기를 data/term-log.json 에 기록하고 표기가 갈린 용어만 제안한다.
 
-  record   판정 결과의 새 용어를 기록에 더한다 (요약 데이터는 바꾸지 않는다)
-  propose  기록에서 표기가 갈린 용어를 용어표에 더하고 PR 본문을 쓴다
-  check    용어표가 읽을 수 있는 형태인가
+  record   판정 결과의 새 용어를 기록에 추가한다 (요약 데이터는 바꾸지 않는다)
+  propose  기록에서 표기가 갈린 용어를 용어표에 추가하고 PR 본문을 작성한다
+  check    용어표의 형식을 검사한다
 
-판정기의 제출은 참고 자료다 — 형식이 틀린 제출은 버리고 알릴 뿐 릴리스를 거부하지 않는다.
+판정기의 제출은 참고 자료다. 형식이 잘못된 제출은 제외하고 로그에 남기며 릴리스는 거부하지 않는다.
 """
 
 import argparse
@@ -23,7 +23,7 @@ from build import ROOT, _write_json_atomic
 FIELDS = {"term", "name", "verb", "en", "ko", "find"}
 KO_FIELDS = {"text", "to", "not_after", "not_before", "not_en", "search"}
 MAX_LEN = 40
-# 공개 PR 의 표에 백틱으로 감싸 싣는다. 이 글자가 있으면 감싼 것이 풀려 멘션이나 링크가 될 수 있다.
+# 공개 PR 의 표에는 용어를 백틱으로 감싸 표시한다. 이 문자가 포함되면 코드 표기가 중단되어 멘션이나 링크로 해석될 수 있다.
 UNSAFE = re.compile(r"[`|<>\\\x00-\x1f\x7f]")
 
 
@@ -32,19 +32,19 @@ def _load(path: Path) -> dict:
 
 
 def key_of(name: str) -> str:
-    """같은 용어인지 가르는 이름 — 대소문자 · 하이픈 · 끝 낱말의 복수형을 구별하지 않는다."""
+    """같은 용어인지 판별하는 키. 대소문자 · 하이픈 · 끝 낱말의 복수형을 구별하지 않는다."""
     key = re.sub(r"[\s-]+", " ", name.strip().lower())
     return key[:-1] if re.search(r"[^s]s$", key) else key
 
 
 def pattern_of(name: str) -> str:
-    """원문에서 그 용어를 알아보는 정규식 — 띄어쓰기와 하이픈, 단수와 복수를 함께 본다."""
+    """원문에서 그 용어를 식별하는 정규식. 띄어쓰기와 하이픈, 단수형과 복수형을 모두 인식한다."""
     words = [re.escape(w) for w in re.split(r"[\s-]+", name.strip())]
     last = words[-1]
     if re.search(r"[^aeiou]y$", last):
         last = last[:-1] + "(y|ies)"
     elif re.search(r"(s|x|ch|sh)$", last):
-        # 복수형으로 낸 용어(`usage limits`)는 단수형 원문도 찾는다.
+        # 복수형으로 제출된 용어(`usage limits`)는 단수형 원문과도 일치해야 한다.
         last += "?" if re.search(r"[^s]s$", last) else "(es)?"
     else:
         last += "s?"
@@ -56,17 +56,17 @@ def _finder(pattern: str) -> re.Pattern:
 
 
 def _decided(*tables: dict):
-    """등록했거나 등록하지 않기로 한 용어인가를 답하는 함수."""
+    """등록했거나 등록하지 않기로 한 용어인지 판별하는 함수를 반환한다."""
     ignored = {key_of(n) for t in tables for n in t.get("ignored", [])}
     names = {key_of(r.get("name", r["term"])) for t in tables for r in t["terms"]}
     patterns = [re.compile(r["en"], re.I) for t in tables for r in t["terms"]]
     return lambda name: key_of(name) in ignored | names or any(p.fullmatch(name) for p in patterns)
 
 
-# ── 모으기 ────────────────────────────────────────────────────────────────
+# ── 수집 ──────────────────────────────────────────────────────────────────
 
 def read_submitted(asked: dict, answer: dict) -> tuple:
-    """([(원문 이름, 표기)], [버린 제출과 이유]). 실제 요약에 쓴 표기만 받는다."""
+    """([(원문 이름, 표기)], [제외한 제출과 이유]). 실제 요약에 사용한 표기만 인정한다."""
     said = answer.get("new_terms", [])
     if not isinstance(said, list):
         return [], ["배열이 아님"]
@@ -75,7 +75,7 @@ def read_submitted(asked: dict, answer: dict) -> tuple:
     for t in said:
         pair = (t.get("en"), t.get("ko")) if isinstance(t, dict) else (None, None)
         if not all(isinstance(x, str) and 0 < len(x.strip()) <= MAX_LEN and not UNSAFE.search(x) for x in pair):
-            bad.append(f"형식이 틀림: {t!r:.80}")
+            bad.append(f"형식이 잘못됨: {t!r:.80}")
             continue
         en, to = (x.strip() for x in pair)
         where = _finder(pattern_of(en))
@@ -88,19 +88,19 @@ def read_submitted(asked: dict, answer: dict) -> tuple:
 
 
 def record(pending: Path, judged_dir: Path, summaries: Path, table: Path, log_file: Path) -> int:
-    """병합한 릴리스의 새 용어를 기록에 더한다. 표가 이미 정한 용어는 기록에서도 뺀다."""
+    """병합한 릴리스의 새 용어를 기록에 추가한다. 용어표에서 이미 결정한 용어는 기록에서 제거한다."""
     decided = _decided(_load(table))
     log = _load(log_file) if log_file.exists() else {}
     merged = {r["version"] for r in _load(summaries)["releases"]}
-    # 표기 목록은 복사한다 — 그대로 쓰면 더한 표기가 log 에도 생겨, 아래 비교가 바뀐 것이 없다고 본다.
+    # 표기 목록을 복사한다. 원본을 공유하면 추가한 표기가 log 에도 반영되어 아래 비교에서 변경을 감지하지 못한다.
     new = {k: dict(v, ko=list(v["ko"])) for k, v in log.items() if not decided(v["en"])}
     for asked in _load(pending)["releases"]:
-        # 거부된 릴리스는 다음 실행이 다시 판정하므로 그때 기록한다.
+        # 거부된 릴리스는 다음 실행에서 다시 판정하므로 그때 기록한다.
         if asked["version"] not in merged:
             continue
         good, bad = read_submitted(asked, _load(judged_dir / f"{asked['version']}.json"))
         for reason in bad:
-            print(f"  받지 않은 새 용어 {asked['version']}: {reason}", file=sys.stderr)
+            print(f"  제외한 새 용어 {asked['version']}: {reason}", file=sys.stderr)
         for en, to in good:
             if decided(en):
                 continue
@@ -113,13 +113,13 @@ def record(pending: Path, judged_dir: Path, summaries: Path, table: Path, log_fi
     return len(new)
 
 
-# ── 올리기 ────────────────────────────────────────────────────────────────
+# ── 제안 ──────────────────────────────────────────────────────────────────
 
 def usage(name: str, spellings: list, items: list) -> dict:
-    """{표기: 기존 요약에서 쓴 항목 수}. 많이 쓴 것부터. 대소문자만 다른 표기는 각각 센다."""
+    """{표기: 기존 요약에서 쓴 항목 수}. 항목 수가 많은 순서로 정렬한다. 대소문자만 다른 표기도 구분하여 집계한다."""
     where = _finder(pattern_of(name))
     kos = [i["ko"] for i in items if where.search(i["en"])]
-    # 다른 표기의 일부로 든 것은 세지 않는다 — `@-멘션` 은 `멘션` 이 아니다.
+    # 다른 표기에 포함된 문자열은 집계하지 않는다. `@-멘션` 은 `멘션` 이 아니다.
     longest = re.compile("|".join(re.escape(s) for s in sorted(spellings, key=len, reverse=True)))
     count = dict.fromkeys(spellings, 0)
     for ko in kos:
@@ -129,7 +129,7 @@ def usage(name: str, spellings: list, items: list) -> dict:
 
 
 def row_of(entry: dict, items: list) -> dict:
-    """용어표에 더할 줄. 나온 표기를 모두 `ko` 에 적어, 오너가 `term` 만 고쳐도 나머지가 그 표기로 바뀐다."""
+    """용어표에 추가할 행. 제출된 표기를 모두 `ko` 에 기재하므로 `term` 만 수정해도 나머지 표기가 새 `term` 으로 통일된다."""
     name = entry["en"]
     count = usage(name, entry["ko"], items)
     return {"term": next(iter(count)), "name": name, "en": pattern_of(name),
@@ -141,7 +141,7 @@ def is_split(entry: dict) -> bool:
 
 
 def check(table: dict) -> list:
-    """용어표의 오류. 확인 PR 은 테스트가 실행되지 않으므로 열거나 임시 기준으로 쓰기 전에 본다."""
+    """용어표의 오류 목록. 확인 PR 에서는 테스트가 실행되지 않으므로 PR 생성과 임시 기준 적용 전에 검사한다."""
     errs, seen = [], set()
     if not isinstance(table, dict) or not isinstance(table.get("terms"), list):
         return ["terms 배열이 없음"]
@@ -176,8 +176,8 @@ def check(table: dict) -> list:
 
 
 def unstable(path: Path) -> list:
-    """맞춘 표기를 다시 맞추면 또 바뀌는 용어 — `한도` 를 `사용 한도` 로 바꾸는 줄은 실행할 때마다 `사용` 을 덧붙인다."""
-    # 같은 자리의 표를 고쳐 가며 다시 볼 수 있어 앞서 읽은 것을 버린다.
+    """치환 결과에 치환을 다시 적용하면 값이 달라지는 용어. 예를 들어 `한도` 를 `사용 한도` 로 바꾸는 행은 실행할 때마다 `사용` 을 추가한다."""
+    # 같은 경로의 용어표가 수정된 뒤 다시 검사될 수 있으므로 캐시를 비운다.
     terms._terms.cache_clear()
     bad = []
     for r in _load(path)["terms"]:
@@ -197,7 +197,7 @@ def check_file(path: Path) -> list:
 
 
 def _add_rows(path: Path, new: list) -> None:
-    """용어표의 모양(용어마다 한 줄)을 지킨다 — PR 에서 더한 줄만 보이게 한다."""
+    """용어마다 한 줄인 용어표의 형식을 유지하며 행을 추가한다. PR 에는 추가한 행만 변경으로 표시된다."""
     text = path.read_text(encoding="utf-8")
     body = text.index('\n  ],', text.index('"terms"'))
     rows = "".join(f",\n    {{ {json.dumps(r, ensure_ascii=False)[1:-1]} }}" for r in new)
@@ -205,9 +205,9 @@ def _add_rows(path: Path, new: list) -> None:
 
 
 def propose(log_file: Path, main_table: Path, table: Path, summaries: Path, body: Path) -> list:
-    """표기가 갈린 용어를 `table`(PR 의 용어표)에 더한다. 더한 용어의 이름을 돌려준다.
+    """표기가 갈린 용어를 `table`(PR 의 용어표)에 추가하고 추가한 용어의 이름을 반환한다.
 
-    이미 열린 PR 에 있는 용어는 건드리지 않는다 — 오너가 고친 줄을 되돌리지 않기 위해서다.
+    열린 PR 에 이미 있는 용어는 변경하지 않는다. 오너가 수정한 행을 보존하기 위해서다.
     """
     main, ours = _load(main_table), _load(table)
     decided = _decided(main, ours)
@@ -217,7 +217,7 @@ def propose(log_file: Path, main_table: Path, table: Path, summaries: Path, body
         return []
     before = table.read_text(encoding="utf-8")
     _add_rows(table, rows)
-    # 스스로를 품은 표기처럼 안전하게 바꿀 수 없는 용어 하나가 나머지까지 막지 않게 한다.
+    # 안전하게 치환할 수 없는 용어가 있어도 나머지 용어는 제안한다. 치환할 표기가 `term` 에 포함된 경우가 그 예다.
     broken = check_file(table)
     if broken:
         table.write_text(before, encoding="utf-8")
@@ -228,7 +228,7 @@ def propose(log_file: Path, main_table: Path, table: Path, summaries: Path, body
             why = check_file(table)
             if why:
                 table.write_text(last, encoding="utf-8")
-                print(f"::warning::용어표에 더하지 못한 용어 {r['name']} — {why[0]}")
+                print(f"::warning::용어표에 추가하지 못한 용어 {r['name']} — {why[0]}")
             else:
                 kept.append(r)
         rows = kept
@@ -244,23 +244,23 @@ def body_of(rows: list, items: list) -> str:
     for r in rows:
         name = r.get("name", r["term"])
         spellings = [k["text"] if isinstance(k, dict) else k for k in r["ko"]]
-        # 원문 표기는 쓰인 적이 없어도 보인다 — 공식 기능 이름은 번역하지 않는 것이 원칙이라 늘 고를 수 있어야 한다.
+        # 사용된 적이 없는 원문 표기도 표시한다. 공식 기능 이름은 번역하지 않는 것이 원칙이므로 항상 선택할 수 있어야 한다.
         if name.lower() not in {s.lower() for s in spellings}:
             spellings.append(name)
         count = usage(name, list(dict.fromkeys([r["term"], *spellings])), items)
         lines.append(f"| `{name}` | `{r['term']}` | {' · '.join(f'`{s}` {n}' for s, n in count.items())} |")
     return "\n".join([
-        "요약마다 표기가 갈린 용어를 용어표에 더하는 PR", "",
+        "요약마다 표기가 갈린 용어를 용어표에 추가하는 PR", "",
         "## 정할 용어", "",
         "| 원문 | 제안 | 기존 요약의 표기와 항목 수 |", "| --- | --- | --- |", *lines, "",
-        "제안은 기존 요약에서 가장 많이 쓴 표기다. 공식 기능 이름이면 원문 표기가 맞는지 확인이 필요하다.", "",
+        "제안은 기존 요약에서 가장 많이 사용한 표기다. 공식 기능 이름이면 원문 표기가 맞는지 확인이 필요하다.", "",
         "## 처리 방법", "",
-        "- 제안대로 쓰려면 그대로 merge 한다. 다음 요약 갱신에서 예전 요약까지 그 표기로 바뀐다",
-        "- 다른 표기를 쓰려면 `data/terms.json` 에서 그 줄의 `term` 만 고친다",
-        "- 영어 표기를 고르면 `ko` 의 첫 한글 표기를 받침 유무가 같은 말로 둔다. 조사를 고르는 기준이다",
-        "- 등록하지 않으려면 그 줄을 지우고 원문 이름을 `ignored` 에 적는다. 다시 올라오지 않는다",
-        "- merge 하지 않고 닫기만 하면 다음 실행에서 다시 열린다", "",
-        "merge 하기 전에도 새 요약은 이 PR 의 표기를 임시로 따른다.", "",
+        "- 제안을 승인하려면 그대로 merge 한다. 다음 요약 갱신에서 기존 요약에도 그 표기가 적용된다",
+        "- 다른 표기를 사용하려면 `data/terms.json` 에서 해당 행의 `term` 만 수정한다",
+        "- 영어 표기를 선택하면 `ko` 의 첫 한글 표기를 받침 유무가 같은 표기로 지정한다. 조사를 결정하는 기준이다",
+        "- 등록하지 않으려면 해당 행을 삭제하고 원문 이름을 `ignored` 에 추가한다. 이후에는 제안되지 않는다",
+        "- merge 하지 않고 닫으면 다음 실행에서 PR 이 다시 생성된다", "",
+        "merge 하기 전에도 새 요약에는 이 PR 의 표기가 임시로 적용된다.", "",
     ])
 
 
@@ -289,7 +289,7 @@ def main() -> int:
         print(f"✓ {a.log.name} — 기록한 용어 {n}")
         return 0
     if a.cmd == "propose":
-        # 더한 용어만 표준 출력에 낸다 — propose-terms.sh 가 비었는지를 본다.
+        # 표준 출력에는 추가한 용어와 경고만 출력한다. propose-terms.sh 가 이 출력으로 추가 여부를 판단한다.
         for name in propose(a.log, a.main_table, a.table, a.summaries, a.body):
             print(name)
         return 0

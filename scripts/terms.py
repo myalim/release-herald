@@ -16,8 +16,8 @@
           search      false 면 검색어로는 잇지 않는다 — `플러그인` 으로 찾을 때 mod 항목이 모두 섞인다
   find  검색어로만 잇는 말 — 요약을 바꾸는 데는 쓰지 않는다
 
-term 을 `ko` 에 함께 적어도 된다 — 확인 PR(scripts/new_terms.py)은 나온 표기를 모두 적어 term 만 고쳐도 이전 표기가 남게 한다.
-표의 `ignored` 는 등록하지 않기로 한 용어의 원문 이름이다. 치환과 조회는 읽지 않는다.
+`ko` 에는 term 과 같은 표기를 포함할 수 있다. 확인 PR(scripts/new_terms.py)은 제출된 표기를 모두 기재하여 term 만 수정해도 이전 표기가 보존되게 한다.
+표의 `ignored` 는 등록하지 않기로 한 용어의 원문 이름이며 치환과 조회에는 사용하지 않는다.
 
 표는 위에서부터 적용한다 — mod 의 `플러그인` 은 plugin 을 먼저 바꾼 뒤 남은 것(원문에 plugin 이 없는 것)만 받는다.
 """
@@ -88,7 +88,7 @@ def _terms(table: Path = TERMS_FILE) -> list:
         # 복수형은 단수로 맞춘다. 뒤에 영어가 이어지면 화면 문구를 그대로 인용한 것이고("N hooks ran"),
         # `/skills` · `hooks.json` 은 사용자가 그대로 치는 이름이다.
         forms = [] if korean else [(_pattern(f"{r['term']}s", "[ .]?[A-Za-z]"), r["term"], {}, {}, None)]
-        # 영어 term 의 받침은 첫 한글 표기로 안다. 한글 표기가 없으면 조사를 고를 근거가 없어 그대로 둔다.
+        # 영어 term 의 받침 유무는 첫 한글 표기로 판단한다. 한글 표기가 없으면 판단할 근거가 없으므로 조사를 변경하지 않는다.
         sound = next((k["text"] for k in names if _is_korean(k["text"])), None)
         for k in names:
             if k["text"] == r["term"] and "to" not in k:
@@ -118,7 +118,7 @@ def mentions(en: str) -> bool:
 def glossary(ens: list) -> dict:
     """원문들에 나온 용어의 {원문 이름: 요약에 쓸 표기} — 판정기가 처음부터 같은 표기로 적게 한다.
 
-    GLOSSARY_FILE 을 주면 그 표를 쓴다 — 확인 PR 이 열려 있는 동안 아직 merge 하지 않은 표기도 임시 기준으로 알린다."""
+    GLOSSARY_FILE 을 지정하면 그 용어표를 사용한다. 확인 PR 이 열려 있는 동안 merge 전의 표기를 임시 기준으로 전달하기 위해서다."""
     table = Path(os.environ.get("GLOSSARY_FILE") or TERMS_FILE)
     return {name: term for term, name, pattern, _ in _terms(table) if any(pattern.search(en) for en in ens)}
 

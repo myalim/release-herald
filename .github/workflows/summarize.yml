@@ -61,7 +61,7 @@ jobs:
     permissions:
       contents: write
       id-token: write
-      # 새 용어 확인 PR 을 열고 고친다(scripts/propose-terms.sh).
+      # 새 용어 확인 PR 을 생성하고 수정한다(scripts/propose-terms.sh).
       pull-requests: write
     steps:
       - uses: actions/checkout@v6
@@ -69,8 +69,8 @@ jobs:
       - name: Extract source items
         run: python3 scripts/build.py extract
 
-      # 확인 PR 이 열려 있으면 merge 전에도 그 표기를 판정기에게 알린다. 없거나 읽지 못하면 파일을 만들지 않고, 그때는
-      # main 의 용어표를 쓴다. 표기 때문에 요약이 멈추지 않도록 실패해도 이어 간다.
+      # 확인 PR 이 열려 있으면 merge 전에도 그 표기를 판정기에 전달한다. PR 이 없거나 용어표에 오류가 있으면
+      # main 의 용어표를 사용한다. 표기 문제로 요약이 중단되지 않도록 실패해도 계속 진행한다.
       - name: Read proposed terms
         continue-on-error: true
         env:
@@ -131,7 +131,7 @@ jobs:
           python3 scripts/build.py scope
           python3 scripts/build.py terms
 
-      # 기록은 아래 요약 커밋에 함께 싣는다. 실패해도 판정분은 커밋하고 마지막 게이트가 outcome 을 본다.
+      # 기록은 아래 요약 커밋에 포함한다. 실패해도 판정 결과는 커밋하고 마지막 단계에서 outcome 을 확인한다.
       - name: Record new terms
         id: record
         if: steps.merge.outputs.merged != ''
@@ -156,8 +156,8 @@ jobs:
           git pull --rebase
           git push
 
-      # 새 릴리스가 없어도 실행한다 — 앞 실행이 PR 을 열지 못했으면 기록에 남은 용어로 다시 연다. main 에 등록된 뒤에는
-      # 더할 것이 없어 바로 끝난다. 다른 브랜치에서 시험할 때 실제 PR 을 열지 않도록 main 에서만 연다.
+      # 새 릴리스가 없어도 실행한다. 이전 실행에서 PR 을 생성하지 못했으면 기록을 바탕으로 다시 시도한다. 추가할 용어가 없으면
+      # 바로 종료한다. 다른 브랜치에서 시험할 때 실제 PR 이 생성되지 않도록 main 에서만 실행한다.
       - name: Propose new terms
         id: propose
         if: github.ref_name == github.event.repository.default_branch

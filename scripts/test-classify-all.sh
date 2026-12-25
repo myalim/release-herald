@@ -188,7 +188,7 @@ JOIN="$TMP/join.sh"
 cat > "$JOIN" <<'EOF'
 #!/bin/sh
 [ "$(basename "$1" .json)" = "${FAIL_PART:-}" ] && exit 1
-# 새 용어는 참고 자료라 형식이 틀려도(002) 판정을 잇는 데 걸리지 않아야 한다.
+# 새 용어는 참고 자료이므로 형식이 잘못되어도(002) 조각 판정의 결합을 막지 않아야 한다.
 jq --arg f "$(basename "$1" .json)" '{version, items: (.items | map({n, impact: "user", weight: 3, ko: "수정"}))}
   + (if $f | endswith("@002") then {new_terms: "x"} else {new_terms: [{en: $f, ko: "가"}]} end)' "$1" > "$2"
 [ "$(basename "$1" .json)" = "${WRONG_PART:-}" ] && { jq '.version = "v0.0.0"' "$2" > "$2.tmp" && mv "$2.tmp" "$2"; }
