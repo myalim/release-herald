@@ -137,6 +137,7 @@ owner 'del(.terms[1].typo)'
 cp "$W/data/term-log.json" "$TMP/l.json"; cp "$W/data/terms.json" "$TMP/keep.json"
 jq '. + {"hooks usage": ["훅 사용", "훅"], "status line": ["상태줄", "상태 표시줄"]}' "$TMP/l.json" > "$W/data/term-log.json"; : > "$TMP/gh.log"
 chk "추가할 수 없는 용어를 제외하고 제안한 뒤 실패로 통지" "$(run open) $(calls)$(grep -c '추가하지 못한 용어 hooks usage' "$TMP/out") $(theirs | jq -r '.terms[-1].name')" "1 comment1 list1 1 status line"
+chk "  추가할 수 없는 용어는 모델에 묻지 않음" "$(: > "$TMP/gho"; GITHUB_OUTPUT="$TMP/gho" run ask "$TMP/q.json") $(cat "$TMP/gho")" "0 count=0"
 cp "$TMP/l.json" "$W/data/term-log.json"
 
 echo "── 닫은 PR ──"
@@ -158,7 +159,7 @@ out="\${2##*출력은 }"; cp "$TMP/said.json" "\${out%% 이다.*}"
 EOF
 chmod +x "$BIN/claude"
 say() { jq -nc "{terms: [$1]}" > "$TMP/said.json"; }
-advise() { : > "$TMP/gh.log"; env -u ANTHROPIC_FEDERATION_RULE_ID -u GITHUB_ACTIONS -u JUDGE_LOG_DIR -u ADVISE_CMD "$W/scripts/advise-terms.sh" "$Q" "$A" > "$TMP/out" 2>&1; echo $?; }
+advise() { : > "$TMP/gh.log"; env -u ANTHROPIC_FEDERATION_RULE_ID -u GITHUB_ACTIONS -u JUDGE_LOG_DIR "$W/scripts/advise-terms.sh" "$Q" "$A" > "$TMP/out" 2>&1; echo $?; }
 row() { theirs | jq -c ".terms[] | select(.name == \"$1\") | [.term, .batchim, .undecided]"; }
 cells() { grep "^| \`$1\`" "$TMP/comment.md" | awk -F' [|] ' '{print $3 " / " $4}'; }
 GOOD='{name: "auto memory", term: "auto memory", sure: true, basis: "official", batchim: false, reason: "공식 기능의 이름"}'

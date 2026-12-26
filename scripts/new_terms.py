@@ -142,33 +142,34 @@ def record() -> int:
 
 # ── 제안 ──────────────────────────────────────────────────────────────────
 
-def usage(name: str, spellings: list, items: list) -> dict:
-    """{표기: 기존 요약에서 쓴 항목 수}. 항목 수가 많은 순서로 정렬한다. 대소문자만 다른 표기도 구분하여 집계한다."""
+def uses(name: str, spellings: list, items: list) -> list:
+    """[(항목, {그 요약에 쓴 표기})]. 원문에 용어가 있는 항목만 반환한다. 대소문자만 다른 표기도 구분한다."""
     where = terms.source_pattern(pattern_of(name))
-    kos = [i["ko"] for i in items if where.search(i["en"])]
-    # 다른 표기에 포함된 문자열은 집계하지 않는다. `@-멘션` 은 `멘션` 이 아니다.
+    # 다른 표기에 포함된 문자열은 제외한다. `@-멘션` 은 `멘션` 이 아니다.
     longest = re.compile("|".join(re.escape(s) for s in sorted(spellings, key=len, reverse=True)))
-    count = dict.fromkeys(spellings, 0)
-    for ko in kos:
-        for s in set(longest.findall(ko)):
+    return [(i, set(longest.findall(i["ko"]))) for i in items if where.search(i["en"])]
+
+
+def candidates(name: str, spellings: list, items: list) -> dict:
+    """{표기: 기존 요약에서 쓴 항목 수}. 항목 수가 많은 순서로 정렬한다.
+
+    판정기는 원문을 그대로 쓴 표기를 제출하지 않을 수 있어 원문 이름을 항상 포함한다."""
+    count = dict.fromkeys([*spellings, name], 0)
+    for _, used in uses(name, list(count), items):
+        for s in used:
             count[s] += 1
     return dict(sorted(count.items(), key=lambda x: -x[1]))
 
 
-def candidates(name: str, spellings: list, items: list) -> dict:
-    """제출된 표기와 원문 이름의 `usage`. 판정기는 원문을 그대로 쓴 표기를 제출하지 않을 수 있어 원문 이름을 항상 포함한다."""
-    return usage(name, list(dict.fromkeys([*spellings, name])), items)
-
-
 def row_of(name: str, spellings: list, items: list, advice: dict = None) -> dict:
-    """용어표에 추가할 미정 행. 제출된 표기와 원문 이름을 모두 `ko` 에 기재하므로 `term` 만 수정해도 나머지 표기가 새 `term` 으로 통일된다.
+    """용어표에 추가할 행. 미정 표시는 파일에 쓸 때 `_add_rows` 가 붙인다.
 
-    모델이 확신한 권장안이 없으면 `term` 은 가장 많이 사용한 표기를 기재한 임시값이다."""
+    제출된 표기와 원문 이름을 모두 `ko` 에 기재하므로 `term` 만 수정해도 나머지 표기가 새 `term` 으로 통일된다. 모델이 확신한 권장안이 없으면 `term` 은 가장 많이 사용한 표기를 기재한 임시값이다."""
     count = candidates(name, spellings, items)
     sure = advice is not None and advice["sure"]
     term = advice["term"] if sure else next(iter(count))
     return {"term": term, "name": name, "en": pattern_of(name), "ko": sorted(count, key=len, reverse=True),
-            "batchim": advice["batchim"] if sure and not terms.is_korean(term) else None, "undecided": True}
+            "batchim": advice["batchim"] if sure and not terms.is_korean(term) else None}
 
 
 def is_split(spellings: list) -> bool:
@@ -226,10 +227,10 @@ def check_file(path: Path) -> list:
 
 
 def _add_rows(path: Path, new: list) -> None:
-    """용어마다 한 줄인 용어표의 형식을 유지하며 행을 추가한다. PR 에는 추가한 행만 변경으로 표시된다."""
+    """용어마다 한 줄인 용어표의 형식을 유지하며 행을 미정으로 추가한다. PR 에는 추가한 행만 변경으로 표시된다."""
     text = path.read_text(encoding="utf-8")
     body = text.index('\n  ],', text.index('"terms"'))
-    rows = "".join(f",\n    {{ {json.dumps(r, ensure_ascii=False)[1:-1]} }}" for r in new)
+    rows = "".join(f",\n    {{ {json.dumps(dict(r, undecided=True), ensure_ascii=False)[1:-1]} }}" for r in new)
     path.write_text(text[:body] + rows + text[body:], encoding="utf-8")
 
 
@@ -258,13 +259,16 @@ def _items() -> list:
 def ask(table: Path, out: Path) -> int:
     """모델에 물을 용어를 `out` 에 쓰고 그 수를 반환한다. 물을 용어가 없으면 파일을 쓰지 않는다."""
     main, ours = _load(terms.TERMS_FILE), _load(table)
-    items, asked = _items(), []
+    items, asked, errors = _items(), [], _checker(ours)[1]
     for en, ko in _split(main, ours):
+        # 용어표에 추가할 수 없는 용어는 실행할 때마다 다시 수집된다. 3시간마다 모델을 호출하지 않도록 묻지 않는다.
+        # 제안 단계가 오너에게 통지한다.
+        if errors(row_of(en, ko, items)):
+            continue
         count = {s: n for s, n in candidates(en, ko, items).items() if n or s == en}
-        where = terms.source_pattern(pattern_of(en))
-        hit = [i for i in items if where.search(i["en"])]
+        hit = uses(en, list(count), items)
         # 표기마다 예를 둘까지 싣는다. 시험에서 사용한 입력과 같은 분량이다.
-        examples = [{"en": i["en"][:300], "ko": i["ko"]} for s in count for i in [i for i in hit if s in i["ko"]][:2]]
+        examples = [{"en": i["en"][:300], "ko": i["ko"]} for s in count for i in [i for i, used in hit if s in used][:2]]
         asked.append({"name": en, "candidates": count, "examples": examples[:6]})
     if asked:
         decided = {terms.name_of(r): r["term"] for r in terms.decided_rows(_overlay(main, ours))}
@@ -314,6 +318,19 @@ def read_advice(path: Path, asked: set) -> dict:
     return good
 
 
+def _checker(ours: dict) -> tuple:
+    """(미정 표시를 모두 제거한 행, 그 뒤에 행을 추가할 때의 오류를 반환하는 함수). 확정한 뒤에도 안전한지 검사하기 위한 것이다."""
+    lifted = [{k: v for k, v in r.items() if k != "undecided"} for r in ours["terms"]]
+    # 이미 있는 행의 오류는 새 용어의 오류로 보지 않는다.
+    known = set(terms.unstable({"terms": lifted}))
+
+    def errors(row: dict) -> list:
+        after = {"terms": [*lifted, row]}
+        return check(after) or [e for e in terms.unstable(after) if e not in known]
+
+    return lifted, errors
+
+
 def propose(table: Path, body: Path, comment: Path, advice: Path = None) -> None:
     """표기가 갈린 용어를 `table`(PR 의 용어표)에 미정으로 추가하고 PR 본문과 코멘트를 작성한다. 추가할 용어가 없으면 파일을 변경하지 않는다.
 
@@ -322,15 +339,8 @@ def propose(table: Path, body: Path, comment: Path, advice: Path = None) -> None
     main, ours = _load(terms.TERMS_FILE), _load(table)
     split, items = _split(main, ours), _items()
     said = read_advice(advice, {en for en, _ in split})
-    # 미정 표시를 모두 제거해도 안전한지 검사한다. 이미 있는 행의 오류는 새 용어의 오류로 보지 않는다.
-    lifted = [{k: v for k, v in r.items() if k != "undecided"} for r in ours["terms"]]
-    known = set(terms.unstable({"terms": lifted}))
+    lifted, errors = _checker(ours)
     kept, lines = [], []
-
-    def errors(row: dict) -> list:
-        plain = {k: v for k, v in row.items() if k != "undecided"}
-        after = {"terms": [*lifted, plain]}
-        return check(after) or [e for e in terms.unstable(after) if e not in known]
 
     for en, ko in split:
         said_en = said.get(en)
@@ -345,7 +355,7 @@ def propose(table: Path, body: Path, comment: Path, advice: Path = None) -> None
             # 안전하게 치환할 수 없는 용어가 있어도 나머지 용어는 제안한다. propose-terms.sh 가 이 경고를 실패로 통지한다.
             print(f"::warning::용어표에 추가하지 못한 용어 {en} — {errs[0]}")
             continue
-        lifted.append({k: v for k, v in row.items() if k != "undecided"})
+        lifted.append(row)
         kept.append(row)
         lines.append(_comment_line(en, candidates(en, ko, items), said_en))
     if kept:

@@ -47,8 +47,8 @@ case "${1:-}" in
     out="${2:?저장할 파일을 지정해야 합니다}"
     rm -f "$out"
     [ -n "$number" ] || exit 0
-    git -C "$ROOT" fetch -q origin "$BRANCH"
-    git -C "$ROOT" show FETCH_HEAD:data/terms.json > "$TMP/terms.json"
+    fetch_base
+    git -C "$ROOT" show "$base:data/terms.json" > "$TMP/terms.json"
     if python3 "$ROOT/scripts/new_terms.py" check "$TMP/terms.json"; then
       python3 "$ROOT/scripts/new_terms.py" overlay --table "$TMP/terms.json" --out "$out"
       echo "PR $number 의 표기를 임시 기준으로 사용한다"
