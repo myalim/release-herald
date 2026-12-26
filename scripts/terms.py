@@ -80,15 +80,15 @@ def is_korean(word: str) -> bool:
     return "가" <= word[-1] <= "힣"
 
 
-def _pattern(text: str, stop: str, before: str = "", josa: str = "", keep: str = "") -> re.Pattern:
+def _pattern(text: str, stop: str, before: str = "", josa: str = "", keep: tuple = ()) -> re.Pattern:
     """`text` 와 뒤에 붙은 조사. 뒤에 `stop`, 앞에 `before`(전방 부정 정규식)가 있으면 맞지 않는다.
 
     앞에 한글이 붙은 것은 다른 낱말이다(웹훅). 영어 표기는 명령·경로의 일부일 수 있어 기호가 이어지면 그대로 둔다.
     백틱 안은 사용자가 그대로 치는 문자열이라 통째로 먼저 걸러 낸다(그때 조사 묶음은 None 이다).
-    `keep` 도 같은 방식으로 제외한다. 제외하지 않으면 `한도` 를 `일일 한도` 로 바꿀 때마다 `일일` 이 추가된다."""
+    `keep` 의 말도 같은 방식으로 제외한다. 제외하지 않으면 `한도` 를 `일일 한도` 로 바꿀 때마다 `일일` 이 추가된다."""
     if not is_korean(text):
         before, stop = before + r"(?<![/._\-])", stop + r"|[/_-]|\.[A-Za-z]"
-    skip = "`[^`]*`" + (f"|{re.escape(keep)}" if keep else "")
+    skip = "|".join(["`[^`]*`", *map(re.escape, keep)])
     return re.compile(rf"{skip}|(?<![가-힣A-Za-z]){before}{re.escape(text)}(?!{stop}){josa}([가-힣]*)")
 
 
@@ -142,7 +142,9 @@ def unlisted(row: dict, spellings: list) -> list:
 def with_log(table: dict, log: dict) -> tuple:
     """(확정한 행에 기록의 표기를 더한 용어표, [더하지 못한 표기와 이유]).
 
-    행을 추가한 뒤에 나온 표기는 `ko` 에 없다. 오너가 수정할 수 있는 행을 봇이 변경하지 않도록 치환할 때만 더한다."""
+    행을 추가한 뒤에 나온 표기는 `ko` 에 없다. 오너가 수정할 수 있는 행을 봇이 변경하지 않도록 치환할 때만 더한다.
+    행의 표기에 포함되는 짧은 표기는 더하지 않는다. `사용량 한도` 의 `한도` 를 바꾸면 `컨텍스트 한도` 까지 바뀌고, 오너가 PR 에서
+    확인하지 않은 표기라 잘못 바뀐 것을 알 수 없다."""
     rows, skipped = list(table["terms"]), []
     known = set(unstable(table))
     for name, spellings in log.items():
@@ -152,6 +154,10 @@ def with_log(table: dict, log: dict) -> tuple:
         at = rows.index(found)
         for s in unlisted(rows[at], spellings):
             ko = rows[at]["ko"]
+            longer = next((k for k in [rows[at]["term"], *spellings_of(rows[at])] if s.lower() in k.lower()), None)
+            if longer and s.lower() != longer.lower():
+                skipped.append(f"{name}→{s}: {longer!r} 에 포함되는 표기")
+                continue
             # 긴 표기를 먼저 바꿔야 하므로 이 표기에 포함되는 표기의 앞에 둔다.
             where = next((n for n, k in enumerate(spellings_of(rows[at])) if k in s), len(ko))
             row = dict(rows[at], ko=[*ko[:where], s, *ko[where:]])
@@ -188,6 +194,8 @@ def compile_terms(table: dict) -> list:
         forms = [] if korean else [(_pattern(f"{r['term']}s", "[ .]?[A-Za-z]"), r["term"], {}, {}, None)]
         # 받침을 직접 지정한 영어 term 은 바꾸기 전의 표기가 영어여도 조사를 맞춘다.
         given = not korean and "batchim" in r
+        # 자신으로 바꾸도록 적은 표기는 바꾸지 않는다. 그 안에 든 짧은 표기(`이용 한도` 의 `한도`)도 제외해야 한다.
+        fixed = [k["text"] for k in names if k.get("to") == k["text"]]
         for k in names:
             if k["text"] == r["term"] and "to" not in k:
                 continue
@@ -205,7 +213,7 @@ def compile_terms(table: dict) -> list:
             not_en = re.compile(k["not_en"], re.I) if "not_en" in k else None
             spaced = SPACED_JOSA if (korean or given) and not is_korean(k["text"]) else ""
             before = "".join(f"(?<!{re.escape(t)})" for t in k.get("not_after", []))
-            forms.append((_pattern(k["text"], stop, before, spaced, to if k["text"] in to and k["text"] != to else ""), to, josa, HADA if r.get("verb") else {}, not_en))
+            forms.append((_pattern(k["text"], stop, before, spaced, tuple(w for w in (to, *fixed) if k["text"] in w and k["text"] != w)), to, josa, HADA if r.get("verb") else {}, not_en))
         rows.append((r["term"], name_of(r), source_pattern(r["en"]), forms))
     return rows
 

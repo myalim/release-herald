@@ -164,11 +164,11 @@ def candidates(name: str, spellings: list, items: list) -> dict:
 def row_of(name: str, spellings: list, items: list, advice: dict = None) -> dict:
     """용어표에 추가할 행. 미정 표시는 파일에 쓸 때 `_add_rows` 가 붙인다.
 
-    제출된 표기와 원문 이름을 모두 `ko` 에 기재하므로 `term` 만 수정해도 나머지 표기가 새 `term` 으로 통일된다. 모델이 확신한 권장안이 없으면 `term` 은 가장 많이 사용한 표기를 기재한 임시값이다."""
+    제출된 표기와 원문 이름, 권장 표기를 모두 `ko` 에 기재하므로 `term` 만 수정해도 나머지 표기가 새 `term` 으로 통일된다. 모델이 확신한 권장안이 없으면 `term` 은 가장 많이 사용한 표기를 기재한 임시값이다."""
     count = candidates(name, spellings, items)
     sure = advice is not None and advice["sure"]
     term = advice["term"] if sure else next(iter(count))
-    return {"term": term, "name": name, "en": pattern_of(name), "ko": sorted(count, key=len, reverse=True),
+    return {"term": term, "name": name, "en": pattern_of(name), "ko": sorted({**count, term: 0}, key=len, reverse=True),
             "batchim": advice["batchim"] if sure and not terms.is_korean(term) else None}
 
 

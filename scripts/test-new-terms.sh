@@ -222,6 +222,20 @@ owner '(.terms[] | select(.name == "usage limit")) |= del(.undecided)'
 chk "main 에서 미정인 용어도 PR 의 확정을 임시로 적용" "$(run table "$TMP/t.json") $(gloss "$TMP/t.json")" '0 {"usage limit":"사용 제한"}'
 cp "$TMP/keep.json" "$W/data/terms.json"; cp "$TMP/l.json" "$W/data/term-log.json"; cp "$TMP/s.json" "$W/data/summaries.json"
 
+echo "── 확정한 뒤의 치환 ──"
+# 행 하나로 요약 문장 하나를 맞춘다. 기록의 표기를 더하는 과정까지 거친다.
+fix() { # fix <행 JSON> <기록의 표기 JSON> <원문> <요약>
+  PYTHONPATH="$HERE" python3 -c 'import json, sys, terms
+row, said, en, ko = json.loads(sys.argv[1]), json.loads(sys.argv[2]), *sys.argv[3:]
+table, skipped = terms.with_log({"terms": [row]}, {terms.name_of(row): said})
+print(terms.normalize(ko, en, terms.compile_terms(table)), len(skipped))' "$@"
+}
+KEEP='{"term":"사용 제한","name":"usage limit","en":"usage limits?","ko":[{"text":"이용 한도","to":"이용 한도"},"사용 한도","한도"]}'
+chk "유지하기로 한 표기는 그 안의 짧은 표기도 유지" "$(fix "$KEEP" '[]' 'usage limit' '이용 한도를 수정, 사용 한도를 수정')" "이용 한도를 수정, 사용 제한을 수정 0"
+LATE='{"term":"사용량 한도","name":"usage limit","en":"usage limits?","ko":["usage limit","사용량 한도","사용 한도"]}'
+chk "행의 표기에 포함되는 기록의 표기는 적용하지 않고 알림" "$(fix "$LATE" '["한도","이용 한도"]' 'usage limit and context limit' '사용량 한도와 컨텍스트 한도, 이용 한도 표시')" "사용량 한도와 컨텍스트 한도, 사용량 한도 표시 1"
+chk "후보에 없던 권장 표기도 다시 바꿀 수 있음" "$(py 'r = n.row_of("web search", ["웹검색"], [], {"term": "웹 검색", "sure": True, "batchim": None}); print(r["term"], terms.normalize("웹 검색 수정", "web search", terms.compile_terms({"terms": [dict(r, term="web search")]})))')" "웹 검색 web search 수정"
+
 echo "── 표 검사 ──"
 bad() { jq -n "$1" > "$TMP/bad.json"; python3 "$HERE/new_terms.py" check "$TMP/bad.json" 2>&1 | head -1 | sed 's/^ *//'; }
 chk "모르는 필드"                  "$(bad '{terms: [{term: "a", en: "a", ko: ["가"], kr: 1}]}')" "a: 모르는 필드 kr"
