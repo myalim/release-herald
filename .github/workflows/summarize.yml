@@ -54,8 +54,8 @@ concurrency:
 jobs:
   summarize:
     runs-on: ubuntu-latest
-    # 판정(50) + 영역(20) 단계 제한에 설치·병합·커밋 여유를 더한 값이다.
-    timeout-minutes: 80
+    # 판정(50) + 표기 권장(15) + 영역(20) 단계 제한에 설치·병합·커밋 여유를 더한 값이다.
+    timeout-minutes: 95
     # id-token 은 판정 호출이 월간 API 크레딧을 쓰려고 워크로드 ID 로 인증할 때 필요하다(scripts/judge.sh).
     # Console 의 규칙이 main 만 허용하므로 다른 브랜치에서 실행하면 구독으로 전환된다.
     permissions:
@@ -153,6 +153,40 @@ jobs:
           git pull --rebase
           git push
 
+      # 표기가 새로 갈린 용어를 모은다. 새 릴리스가 없어도 실행하는 이유와 main 에서만 실행하는 이유는 아래 제안 단계와 같다.
+      # 여기부터 모델 호출까지는 실패해도 계속 진행한다. 제안 단계가 권장안 없이 PR 을 생성하고 코멘트에 그 사실을 표시한다.
+      - name: Collect split terms
+        id: split
+        if: github.ref_name == github.event.repository.default_branch
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/propose-terms.sh ask data/term-question.json
+
+      # 판정할 릴리스가 없는 실행에서는 위의 설치 단계를 건너뛰므로 CLI 가 없다.
+      - name: Install Claude Code for term advice
+        if: steps.split.outputs.count != '' && steps.split.outputs.count != '0'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          if command -v claude >/dev/null; then exit 0; fi
+          curl -fsSL https://claude.ai/install.sh | bash -s stable
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      # 이 단계에는 GitHub 토큰을 주지 않는다. 시험에서 용어 12개 안팎을 한 번 묻는 데 3~6분이 걸렸다.
+      - name: Advise on term spellings
+        if: steps.split.outputs.count != '' && steps.split.outputs.count != '0'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ secrets.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ secrets.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          JUDGE_LOG_DIR: ${{ runner.temp }}/judge-logs
+        run: scripts/advise-terms.sh data/term-question.json data/term-advice.json
+
       # 새 릴리스가 없어도 실행한다. 이전 실행에서 PR 을 생성하지 못했으면 기록을 바탕으로 다시 시도한다. 추가할 용어가 없으면
       # 바로 종료한다. 다른 브랜치에서 시험할 때 실제 PR 이 생성되지 않도록 main 에서만 실행한다.
       - name: Propose new terms
@@ -161,7 +195,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/propose-terms.sh open
+        run: scripts/propose-terms.sh open data/term-advice.json
 
       # 영역은 판정과 호출을 나눠 따로 묻는다 — 한 프롬프트에 합치면 영역 표가 impact 판정에 섞였다.
       # 대상은 새 릴리스가 아니라 영역이 없는 릴리스 전부다. 한 번 실패해도 영역이 없는 동안 다음 실행이

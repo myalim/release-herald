@@ -183,6 +183,8 @@ jq '.terms += [{term: "Autosave", en: "autosave", ko: ["자동저장", "Auto저�
 jq '.releases[0].items = [{kind: "fixed", impact: "user", weight: 1, ko: "Autosave 수정쀍", en: "x"}]' "$CACHE" > "$TMP/upper.json"
 upper_find() { RELEASE_HERALD_CACHE="$TMP/upper.json" RELEASE_HERALD_STATE="$STATE" "$TMP/pkg/hooks/show.sh" --find "$1" 2>/dev/null | grep -c 'Autosave 수정쀍'; }
 chk "  대문자가 있는 용어도 이전 표기로 검색" "$(upper_find 자동저장)$(upper_find auto저장)" "11"
+jq '.terms[-1].undecided = true' "$TMP/pkg/data/terms.json" > "$TMP/undecided.json"; cp "$TMP/undecided.json" "$TMP/pkg/data/terms.json"
+chk "  미정 용어는 잇지 않는다"       "$(upper_find 자동저장)$(upper_find autosave)" "01"
 chk "  앞 낱말만으로도 찾는다"        "$(general_find 노력)" "effort 수정쀍 "
 chk "  다른 뜻이 있는 낱말은 안 잇는다" "$(general_find 충돌)" ""
 INTWORD="$(jq -r --arg v "$INT" '.releases[]|select(.version==$v)|.items[]|select(.impact=="internal")|.en' "$CACHE" | head -1)"
