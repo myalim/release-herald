@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# classify-all.sh 회귀 테스트 — 판정 루프가 실패를 어떻게 다루나.
+# classify-all.sh 회귀 테스트 — 판정 실패의 처리, 판정 로그, API 크레딧과 구독의 전환, 조각의 결합을 검사한다.
 #
-# **이 네 경로가 이 테스트의 존재 이유다** — 루프가 워크플로 `run:` 안에 있을 때는
-# 17분짜리 CI 실행 말고는 밟아볼 방법이 없었고, 그중 "0 으로 끝났는데 출력이 없다" 는
-# 실제로 일어나야만 관측됐다. 판정기를 가짜로 바꾸면 넷 다 즉시 재현된다.
+# 판정기를 모의 명령으로 대체하여 0 으로 끝났으나 출력이 없는 경우처럼 실제로는 재현하기 어려운 실패를 만든다.
 #
 #   사용법: ./scripts/test-classify-all.sh
-#   전제:   없음 (판정기를 부르지 않으므로 네트워크·사용량 0)
+#   전제:   python3 · jq (네트워크·사용량 0)
 
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -21,64 +19,61 @@ chk() { # chk <이름> <실제> <기대>
   else FAIL=$((FAIL+1)); printf '  ✗ %s — 기대=%s 실제=%s\n' "$1" "$3" "$2"; fi
 }
 
-# 대기 디렉터리를 새로 짓는다. 내용은 루프가 안 보므로 버전 이름만 맞으면 된다.
+# 대기 디렉터리를 새로 만든다. 모의 판정기는 입력의 내용을 읽지 않으므로 파일 이름만 지정한다.
 seed() { # seed <버전...>
   PEND="$TMP/pending"; JUDGED="$TMP/judged"
   rm -rf "$PEND"; mkdir -p "$PEND"
   for v in "$@"; do echo '{"releases":[]}' > "$PEND/$v.json"; done
 }
 
-# 가짜 판정기 — 이름에 따라 성공·침묵·실패를 갈라 낸다. 실제 CLI 자리에 그대로 꽂힌다.
+# 모의 판정기. 버전 이름에 따라 성공 · 출력 없음 · 실패로 끝난다.
 FAKE="$TMP/fake.sh"
 cat > "$FAKE" <<'EOF'
 #!/bin/sh
 # $1 입력 · $2 출력
 case "$(basename "$1" .json)" in
-  *-silent) exit 0 ;;                 # 0 으로 끝나는데 아무것도 안 쓴다
-  *-fail)   exit 1 ;;                 # 판정 자체가 실패
+  *-silent) exit 0 ;;                 # 0 으로 끝나지만 파일을 쓰지 않는다
+  *-fail)   exit 1 ;;                 # 판정 실패
   *)        echo '{"version":"x"}' > "$2" ;;
 esac
 EOF
 chmod +x "$FAKE"
 
-# CMD 로 판정기를 바꾼다 — 빈 값이면 CLASSIFY_CMD 없이 judge_call(가짜 claude) 경로를 밟는다.
+# CMD 로 판정기를 지정한다. 빈 값이면 CLASSIFY_CMD 없이 judge_call(모의 claude)을 실행한다.
 run() { CLASSIFY_CMD="${CMD-$FAKE}" "$RUN" "$PEND" "$JUDGED" >"$TMP/out" 2>&1; echo $?; }
 
-echo "── 전부 성공 ──"
+echo "── 모두 성공 ──"
 seed v2.1.301 v2.1.302
 chk "종료코드 0"           "$(run)" "0"
 chk "판정 파일이 둘"       "$(find "$JUDGED" -name '*.json' | wc -l | tr -d ' ')" "2"
-chk "판정한 개수를 알린다" "$(grep -c '판정 호출 2 ' "$TMP/out")" "1"
+chk "판정한 개수를 출력" "$(grep -c '판정 호출 2 ' "$TMP/out")" "1"
 
-echo "── 0 으로 끝났는데 출력이 없다 ──"
+echo "── 0 으로 끝났으나 출력 없음 ──"
 seed v2.1.303-silent
 chk "종료코드 1"       "$(run)" "1"
-chk "침묵을 짚는다"    "$(grep -c '출력 파일이 없다' "$TMP/out")" "1"
+chk "출력이 없음을 경고"    "$(grep -c '출력 파일이 없다' "$TMP/out")" "1"
 
-echo "── 판정기가 실패로 끝난다 ──"
+echo "── 판정기 실패 ──"
 seed v2.1.304-fail
 chk "종료코드 1"       "$(run)" "1"
-chk "실패를 짚는다"    "$(grep -c '판정이 실패로 끝났다' "$TMP/out")" "1"
+chk "실패를 경고"    "$(grep -c '판정이 실패로 끝났다' "$TMP/out")" "1"
 
 echo "── 일부만 실패 ──"
-# **루프가 멈추면 안 되는 자리다** — 한 건이 어긋났다고 뒤 릴리스를 통째로 버리면 정체가 생긴다.
 seed v2.1.305 v2.1.306-fail v2.1.307
 chk "종료코드 1"                 "$(run)" "1"
-chk "성공분은 그대로 남는다"     "$(find "$JUDGED" -name '*.json' | wc -l | tr -d ' ')" "2"
-chk "실패한 버전만 보고한다"     "$(grep -c '판정 실패: v2.1.306-fail$' "$TMP/out")" "1"
+chk "성공한 판정은 유지"     "$(find "$JUDGED" -name '*.json' | wc -l | tr -d ' ')" "2"
+chk "실패한 버전만 출력"     "$(grep -c '판정 실패: v2.1.306-fail$' "$TMP/out")" "1"
 
-echo "── 앞선 실행분 ──"
-# 지난 실행의 판정이 남아 있으면 이번 실패가 그것에 가려진다.
+echo "── 이전 실행의 결과 ──"
 seed v2.1.308-fail
 mkdir -p "$JUDGED"; echo stale > "$JUDGED/v2.1.299.json"
 run >/dev/null
-chk "묵은 판정 파일을 지운다" "$([ -e "$JUDGED/v2.1.299.json" ] && echo y || echo n)" "n"
+chk "이전 판정 파일을 삭제" "$([ -e "$JUDGED/v2.1.299.json" ] && echo y || echo n)" "n"
 
-echo "── 대기가 0 ──"
-# 이 경로가 로컬에서 안 돌면 "판정할 게 없는 날에는 고쳐도 못 돌려본다" 가 그대로 남는다.
+echo "── 대기 중인 릴리스 없음 ──"
 seed
 chk "종료코드 0"        "$(run)" "0"
-chk "0건이라고 알린다"  "$(grep -c '판정 호출 0 ' "$TMP/out")" "1"
+chk "0건을 출력"  "$(grep -c '판정 호출 0 ' "$TMP/out")" "1"
 
 echo "── 판정 로그 (JUDGE_LOG_DIR) ──"
 BIN="$TMP/bin"; mkdir -p "$BIN"
@@ -96,15 +91,15 @@ chmod +x "$BIN/claude"
 seed v2.1.311 v2.1.312-maxturns v2.1.313-noresult
 LOGS="$TMP/logs"
 chk "종료코드 1"                  "$(CMD='' PATH="$BIN:$PATH" JUDGE_LOG_DIR="$LOGS" run)" "1"
-chk "JSON 아닌 줄을 건너뛰고 요약"  "$(grep -c '판정기: success · 턴 3 · 출력 토큰 5000 · 42초' "$TMP/out")" "1"
-chk "판정기의 마지막 말"           "$(grep -c '└ 출력 파일에 썼습니다' "$TMP/out")" "1"
+chk "JSON 이 아닌 줄을 제외하고 요약"  "$(grep -c '판정기: success · 턴 3 · 출력 토큰 5000 · 42초' "$TMP/out")" "1"
+chk "판정기의 마지막 응답"           "$(grep -c '└ 출력 파일에 썼습니다' "$TMP/out")" "1"
 chk "턴 상한 요약 한 줄"          "$(grep -c '판정기: error_max_turns · 턴 11 · 출력 토큰 94675 · 1061초' "$TMP/out")" "1"
-chk "턴 상한의 종료 코드가 살아남음" "$(grep -c 'v2.1.312-maxturns — 판정이 실패로 끝났다' "$TMP/out")" "1"
-chk "결과 이벤트가 없으면 짚음"   "$(grep -c '판정기: 결과 이벤트를 읽지 못했다' "$TMP/out")" "1"
+chk "턴 상한의 종료 코드를 유지" "$(grep -c 'v2.1.312-maxturns — 판정이 실패로 끝났다' "$TMP/out")" "1"
+chk "결과 이벤트가 없으면 경고"   "$(grep -c '판정기: 결과 이벤트를 읽지 못했다' "$TMP/out")" "1"
 chk "호출마다 로그 파일"          "$(find "$LOGS" -name 'classify-v2.1.31[123]*.jsonl' | wc -l | tr -d ' ')" "3"
 
 echo "── 무인 실행 안내 ──"
-# 프롬프트를 그대로 출력하는 가짜 claude — 안내가 빠지면 CI 의 판정 세션이 승인을 기다리다 조용히 끝난다.
+# 프롬프트를 그대로 출력하는 모의 claude. 안내가 없으면 CI 의 판정 세션이 승인을 요청하고 파일을 쓰지 않은 채 끝난다.
 cat > "$BIN/claude" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$*"
@@ -114,12 +109,12 @@ noted() { # noted <GITHUB_ACTIONS 값>
   CMD='' PATH="$BIN:$PATH" GITHUB_ACTIONS="$1" CI_NOTE='' run >/dev/null
   grep -c '이 실행은 무인 CI 다' "$TMP/out"
 }
-chk "Actions 에서는 붙음"     "$(noted true)" "1"
-chk "로컬에서는 붙지 않음"    "$(noted '')" "0"
+chk "Actions 에서는 안내를 추가"     "$(noted true)" "1"
+chk "로컬에서는 추가하지 않음"    "$(noted '')" "0"
 
 echo "── API 크레딧 우선 · 구독 전환 ──"
-# 가짜 claude 는 구독 토큰이 있으면 구독, 없으면 크레딧 호출로 본다. 오류 줄은 실제 CLI(2.1.357)를 가짜 API 서버에
-# 붙여 받은 출력이다.
+# 모의 claude 는 구독 토큰이 있으면 구독, 없으면 크레딧 호출로 처리한다. 오류 문구는 실제 CLI(2.1.357)를 모의 API 서버에
+# 연결하여 받은 출력이다.
 cat > "$BIN/claude" <<'EOF'
 #!/bin/sh
 out=$(printf '%s' "$*" | sed 's/.*출력은 \([^ ]*\) 이다.*/\1/')
@@ -148,7 +143,7 @@ fi
 echo '{"type":"result","subtype":"success","num_turns":3,"usage":{"output_tokens":5}}'
 echo '{}' > "$out"
 EOF
-# 신분증은 받을 때마다 다른 값이다 — 같은 것을 두 번 내면 실제로는 거부된다.
+# OIDC 토큰은 한 번만 교환할 수 있으므로 받을 때마다 다른 값을 반환하여 재사용을 구분한다.
 cat > "$BIN/curl" <<'EOF'
 #!/bin/sh
 [ "$CREDIT" = notoken ] && exit 22
@@ -157,7 +152,7 @@ echo "{\"value\":\"jwt$(wc -l < "$CALLS.jwt" | tr -d ' ')\"}"
 EOF
 chmod +x "$BIN/curl"
 CALLS="$TMP/calls"
-credit() { # credit <크레딧 상태> — 릴리스 둘을 판정하고 종료 코드를 낸다
+credit() { # credit <크레딧 상태> — 릴리스 둘을 판정하고 종료 코드를 출력한다
   seed v2.1.315 v2.1.316
   rm -rf "$CALLS" "$CALLS.jwt" "$TMP/clogs"; : > "$CALLS"
   CMD='' PATH="$BIN:$PATH" CREDIT="$1" CALLS="$CALLS" JUDGE_LOG_DIR="${CLOG-$TMP/clogs}" \
@@ -166,24 +161,24 @@ credit() { # credit <크레딧 상태> — 릴리스 둘을 판정하고 종료 
 }
 calls() { tr '\n' ',' < "$CALLS"; }
 chk "크레딧으로 성공"                    "$(credit ok)" "0"
-chk "호출마다 신분증을 새로 받는다"      "$(calls)" "credit jwt1,credit jwt2,"
-chk "전환 경고가 없다"                   "$(grep -c '구독으로 전환' "$TMP/out")" "0"
+chk "호출마다 OIDC 토큰을 새로 받음"      "$(calls)" "credit jwt1,credit jwt2,"
+chk "전환 경고 없음"                   "$(grep -c '구독으로 전환' "$TMP/out")" "0"
 for c in empty rejected badtoken cap wscap orgcap; do
   chk "$c — 구독으로 성공"               "$(credit "$c")" "0"
-  chk "$c — 한 번만 시도하고 남은 판정은 구독" "$(calls)" "credit jwt1,subscription rule=none,subscription rule=none,"
-  chk "$c — 전환을 한 번 경고"           "$(grep -c '::warning::API 크레딧을 쓸 수 없어 구독으로 전환한다 — .' "$TMP/out")" "1"
+  chk "$c — 한 번만 시도하고 나머지 판정은 구독" "$(calls)" "credit jwt1,subscription rule=none,subscription rule=none,"
+  chk "$c — 전환을 한 번만 경고"           "$(grep -c '::warning::API 크레딧을 쓸 수 없어 구독으로 전환한다 — .' "$TMP/out")" "1"
 done
-chk "전환 이유가 로그 파일로 남는다"     "$(find "$TMP/clogs" -name '*.credit.jsonl' | wc -l | tr -d ' ')" "1"
-chk "신분증을 못 받아도 구독으로 성공"   "$(credit notoken)" "0"
-chk "신분증을 못 받으면 크레딧 호출 없음" "$(calls)" "subscription rule=none,subscription rule=none,"
+chk "전환 이유를 로그 파일로 보존"     "$(find "$TMP/clogs" -name '*.credit.jsonl' | wc -l | tr -d ' ')" "1"
+chk "OIDC 토큰을 받지 못해도 구독으로 성공"   "$(credit notoken)" "0"
+chk "OIDC 토큰을 받지 못하면 크레딧 호출 없음" "$(calls)" "subscription rule=none,subscription rule=none,"
 for c in overload rate turns; do
-  chk "$c — 다른 실패는 그대로 실패"     "$(credit "$c")" "1"
-  chk "$c — 구독으로 다시 부르지 않는다" "$(calls)" "credit jwt1,credit jwt2,"
+  chk "$c — 다른 이유의 실패는 실패로 종료"     "$(credit "$c")" "1"
+  chk "$c — 구독으로 다시 호출하지 않음" "$(calls)" "credit jwt1,credit jwt2,"
 done
-chk "로그 자리가 없어도 전환한다"        "$(CLOG='' credit empty)" "0"
+chk "로그 경로가 없어도 전환"        "$(CLOG='' credit empty)" "0"
 
-echo "── 조각 — 판정을 릴리스 하나로 잇는다 ──"
-# 조각 이름(`{버전}@{번호}`)은 build.py `_chunks` 가 낸다.
+echo "── 조각 — 판정을 릴리스 하나로 결합 ──"
+# 조각 이름(`{버전}@{번호}`)은 build.py `_chunks` 가 정한다.
 JOIN="$TMP/join.sh"
 cat > "$JOIN" <<'EOF'
 #!/bin/sh
@@ -195,7 +190,7 @@ jq --arg f "$(basename "$1" .json)" '{version, items: (.items | map({n, impact: 
 exit 0
 EOF
 chmod +x "$JOIN"
-seed_chunks() { # 90항목 릴리스를 조각 셋(40·40·10)으로, 5항목 릴리스는 통짜로 둔다
+seed_chunks() { # 90항목 릴리스를 조각 셋(40·40·10)으로, 5항목 릴리스는 나누지 않는다
   seed
   python3 - "$PEND" <<'PY'
 import json, sys
@@ -213,23 +208,23 @@ top() { find "$JUDGED" -maxdepth 1 -name '*.json' | wc -l | tr -d ' '; }
 seed_chunks
 chk "종료코드 0"                      "$(CMD="$JOIN" run)" "0"
 chk "판정 파일은 릴리스마다 하나"     "$(top)" "2"
-chk "이은 항목 수가 원래대로"         "$(jq '.items | length' "$JUDGED/v9.0.90.json")" "90"
-chk "이은 순서가 원래대로"            "$(jq -c '[.items[].n] == [range(1; 91)]' "$JUDGED/v9.0.90.json")" "true"
-chk "조각마다 낸 새 용어를 모음"      "$(jq -c '[.new_terms[].en]' "$JUDGED/v9.0.90.json")" '["v9.0.90@001","v9.0.90@003"]'
-chk "이은 판정에 버전이 남음"         "$(jq -r .version "$JUDGED/v9.0.90.json")" "v9.0.90"
+chk "합친 항목 수가 원본과 같음"         "$(jq '.items | length' "$JUDGED/v9.0.90.json")" "90"
+chk "합친 순서가 원본과 같음"            "$(jq -c '[.items[].n] == [range(1; 91)]' "$JUDGED/v9.0.90.json")" "true"
+chk "조각별 새 용어를 합침"      "$(jq -c '[.new_terms[].en]' "$JUDGED/v9.0.90.json")" '["v9.0.90@001","v9.0.90@003"]'
+chk "합친 판정에 버전이 있음"         "$(jq -r .version "$JUDGED/v9.0.90.json")" "v9.0.90"
 
 seed_chunks
 chk "조각 하나가 실패하면 종료코드 1" "$(CMD="$JOIN" FAIL_PART='v9.0.90@002' run)" "1"
 chk "그 릴리스는 판정 파일이 없음"    "$([ -e "$JUDGED/v9.0.90.json" ] && echo y || echo n)" "n"
-chk "다른 릴리스는 그대로"            "$(top)" "1"
-chk "실패한 조각을 이름으로 짚음"     "$(grep -c '판정 실패: v9.0.90@002$' "$TMP/out")" "1"
-chk "잇지 않았다고 알린다"            "$(grep -c 'v9.0.90 — 실패한 조각이 있어 잇지 않는다' "$TMP/out")" "1"
+chk "다른 릴리스는 유지"            "$(top)" "1"
+chk "실패한 조각의 이름을 출력"     "$(grep -c '판정 실패: v9.0.90@002$' "$TMP/out")" "1"
+chk "합치지 않았음을 경고"            "$(grep -c 'v9.0.90 — 실패한 조각이 있어 합치지 않는다' "$TMP/out")" "1"
 
 seed_chunks
 chk "조각의 버전이 다르면 종료코드 1" "$(CMD="$JOIN" WRONG_PART='v9.0.90@002' run)" "1"
-chk "다른 버전이 섞인 릴리스는 잇지 않음" "$([ -e "$JUDGED/v9.0.90.json" ] && echo y || echo n)" "n"
+chk "다른 버전이 섞인 릴리스는 합치지 않음" "$([ -e "$JUDGED/v9.0.90.json" ] && echo y || echo n)" "n"
 
-# 뒤 릴리스를 판정하던 중 단계 시간 제한으로 루프가 끊겨도, 앞서 조각을 다 마친 릴리스는 이어져 있어야 한다.
+# 다음 릴리스를 판정하다 단계의 시간 제한으로 중단되어도, 조각을 모두 판정한 릴리스는 합쳐져 있어야 한다.
 seed_chunks
 echo '{}' > "$PEND/v9.1.0.json"
 KILL="$TMP/kill.sh"
@@ -239,9 +234,9 @@ case "$1" in *v9.1.0*) kill -TERM "$PPID"; sleep 1 ;; *) exec "$JOIN" "$@" ;; es
 EOF
 chmod +x "$KILL"
 ( CMD="$KILL" JOIN="$JOIN" run ) >/dev/null 2>&1
-chk "끊기기 전에 마친 릴리스는 이어져 있음" "$(jq '.items | length' "$JUDGED/v9.0.90.json" 2>/dev/null)" "90"
+chk "중단되기 전에 마친 릴리스는 합쳐져 있음" "$(jq '.items | length' "$JUDGED/v9.0.90.json" 2>/dev/null)" "90"
 
-echo "── 대기 디렉터리가 없다 ──"
+echo "── 대기 디렉터리 없음 ──"
 PEND="$TMP/없는디렉터리"; JUDGED="$TMP/judged2"
 chk "종료코드 2" "$(run)" "2"
 

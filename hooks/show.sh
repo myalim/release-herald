@@ -1,22 +1,20 @@
 #!/usr/bin/env bash
-# 지난 릴리스 요약을 골라 본다 — 세션 시작 화면이 놓친 것을 사용자가 직접 확인하는 경로.
-# 사용법은 --help.
+# 지난 릴리스의 요약을 조회한다. 세션 시작 화면에서 생략된 변경을 사용자가 직접 확인하는 수단이다. 사용법은 --help.
 #
-# **게이트를 걸지 않는 것이 이 도구의 존재 이유다** — 화면(`weight 1`)에서 잘린 것을 보러
-# 오는 경로라, 여기서도 1 만 보이면 아무 소용이 없다.
+# **세션 시작 화면의 표시 기준을 적용하지 않는다.** 화면에서 생략된 변경(weight 2 이상)을 찾는 용도다.
 #
-# 훅과 달리 실패가 침묵이 아니다 — 사람이 직접 부른 명령이라 왜 안 나왔는지 말해야 한다.
+# 사용자가 직접 실행하는 명령이므로 훅과 달리 실패한 이유를 출력한다.
 
 set -u
 
-# 캐시가 정본이다 — 플러그인에 실린 data/ 는 설치·업데이트 시점의 사본이라 최신이 아니다. 다만
-# 캐시는 최신 몇 개만 담으므로(update-cache.sh 의 KEEP) 캐시에 없는 오래된 릴리스는 그 사본에서 채운다.
+# 캐시를 우선한다. 플러그인에 포함된 data/ 는 설치 · 업데이트 시점의 사본이라 최신이 아닐 수 있다. 다만 캐시에는 최신
+# 릴리스 일부만 있으므로(update-cache.sh 의 KEEP) 캐시에 없는 릴리스는 그 사본에서 보충한다.
 CACHE="${RELEASE_HERALD_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/release-herald/summaries.json}"
 STATE="${RELEASE_HERALD_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/release-herald/notified}"
 FALLBACK="${0%/*}/../data/summaries.json"
-# 용어의 다른 표기 — 요약은 `hook` 으로 적으므로 `훅` 으로 찾는 사람을 여기서 잇는다.
+# 용어의 다른 표기. 요약은 `hook` 으로 적으므로 `훅` 으로 검색해도 찾을 수 있게 한다.
 TERMS="${0%/*}/../data/terms.json"
-# 목록 모드가 보이는 릴리스 수 — --help 문구와 test-show.sh 가 같은 값을 적는다.
+# 목록에 표시할 릴리스 수. --help 의 문구와 test-show.sh 에도 같은 값이 있다.
 LIST_MAX=10
 
 usage() {
@@ -44,9 +42,8 @@ EN=false
 TARGET=""
 FIND=""
 AREA=""
-# 값을 받는 옵션은 다음 토큰을 그대로 값으로 받는다(getopt 관례) — 찾기 낱말이 `--resume` 같은
-# 플래그 이름일 수 있다. 영역 자리에 옵션이 잘못 들어오면 아래 영역 확인이 막는다. 공백만 준 값도
-# 빠진 값으로 본다 — 찾기 낱말이 0개면 모든 항목이 맞는다.
+# 찾을 낱말이 `--resume` 같은 옵션 이름일 수 있으므로 다음 인자를 그대로 값으로 받는다. --area 에 잘못 들어온 옵션은
+# 아래의 영역 확인에서 거부된다. 공백만 있는 값도 누락으로 처리한다. 낱말이 0개면 모든 항목이 일치한다.
 need_value() { [ $# -ge 2 ] && [ -n "${2//[[:space:]]/}" ] && return 0; echo "$1 에는 값이 필요합니다." >&2; exit 2; }
 while [ $# -gt 0 ]; do
   a="$1"
@@ -57,15 +54,14 @@ while [ $# -gt 0 ]; do
     --area)    need_value "$@"; AREA="$2"; shift ;;
     -h|--help) usage; exit 0 ;;
     -*)        echo "지원하지 않는 옵션입니다: $a" >&2; usage >&2; exit 2 ;;
-    # 대상을 둘 이상 주면 앞의 것이 조용히 사라진다 — 모르는 옵션과 같게 막는다(범위는 `..`).
+    # 버전을 둘 이상 지정하면 앞의 버전이 무시되므로 오류로 처리한다. 범위는 `..` 로 지정한다.
     *)         [ -n "$TARGET" ] && { echo "버전은 하나만 지정합니다. 여러 릴리스는 257..263 형식으로 지정합니다." >&2; exit 2; }
                TARGET="$a" ;;
   esac
   shift
 done
 
-# 소스마다 읽히고 계약 모양인지 먼저 가린다 — 깨진 캐시를 고르면 원본이 답할 것도 "없다" 로
-# 나오거나 jq 오류로 끝난다.
+# 손상된 캐시를 사용하면 사본에 있는 릴리스도 찾지 못하거나 jq 오류로 끝나므로 읽을 수 있고 형식이 맞는 파일만 사용한다.
 usable() { [ -r "$1" ] && jq -e '.releases | type == "array"' "$1" >/dev/null 2>&1; }
 SOURCES=()
 usable "$CACHE" && SOURCES+=("$CACHE")
@@ -73,9 +69,9 @@ usable "$FALLBACK" && SOURCES+=("$FALLBACK")
 
 case ${#SOURCES[@]} in
   2)
-    # 같은 버전은 캐시 쪽을 쓴다(원본보다 늦게 받았을 수 있다). 순서는 생성 계약과 같은 키
-    # (날짜, 버전 정수열)로 다시 세운다 — 캐시가 원본보다 새 릴리스를 가질 수 있어 이어 붙이기만
-    # 하면 최신 우선이 깨지고, 아래 범위 자르기가 그 순서를 딛는다.
+    # 같은 버전은 캐시의 것을 사용한다. 플러그인을 업데이트한 직후에는 사본에 더 최신인 릴리스가 있을 수 있어 캐시 뒤에
+    # 이어 붙이기만 하면 최신순이 유지되지 않는다. 생성 측과 같은 키(날짜, 버전의 정수 배열)로 다시 정렬하며 아래의 범위
+    # 선택이 이 순서를 사용한다.
     DATA="$(mktemp)"
     trap 'rm -f "$DATA"' EXIT
     jq -s '
@@ -95,17 +91,14 @@ case ${#SOURCES[@]} in
     exit 1 ;;
 esac
 
-# **통지 = 화면에 떴다가 아니다** — 화면 판정은 릴리스가 아니라 함께 밀린 묶음 단위다. 묶음 전체에
-# `weight 1` 이 없으면 참고 한 줄이나 안내만 뜨고, 묶음의 다른 버전에 `weight 1` 이 있으면
-# 이 릴리스의 항목은 화면에 오르지 않는다. 묶음에 체감 항목이 아예 없으면 화면이 빈다.
-# 그래서 목록은 두 값을 나란히 두기만 한다.
+# **통지 기록은 화면에 표시되었다는 뜻이 아니다.** 미통지 릴리스를 함께 알릴 때 다른 버전에 `weight 1` 항목이 있으면
+# `weight 1` 항목이 없는 릴리스는 화면에 나오지 않는다. 그래서 목록에는 "마지막으로 알린 버전" 으로만 표시한다.
 LAST=""
 [ -r "$STATE" ] && read -r LAST < "$STATE"
 LAST="${LAST//[[:space:]]/}"
 
-# 버전 지정 해석과 범위 자르기 — 확인·찾기·출력이 같은 규칙을 쓰도록 한 곳에 둔다.
-# 버전 대소 비교를 하지 않는다 — 문자열 비교가 v2.1.9 > v2.1.10 이 되는 함정은
-# session-start.sh 가 갖는다. 배열이 최신 우선이라 **인덱스**로 자른다.
+# 버전 해석과 범위 선택. 확인 · 찾기 · 출력이 같은 규칙을 사용한다.
+# 배열이 최신순이므로 버전의 대소를 비교하지 않고 인덱스로 선택한다. 이유는 session-start.sh 의 주석에 있다.
 # shellcheck disable=SC2016  # jq 프로그램이라 \$ 는 jq 변수다
 JQ_DEFS='
   def ver_is($q): .version == $q or .version == ("v" + $q) or (.version | endswith("." + $q));
@@ -118,11 +111,10 @@ JQ_DEFS='
 
 # ── 목록 ────────────────────────────────────────────────────────────
 if [ -z "$TARGET" ] && [ -z "$FIND" ] && [ -z "$AREA" ]; then
-  # 목록은 최신 LIST_MAX 개만 보인다 — 릴리스가 쌓일수록 목록이 화면을 채워 정작 최근 것이 밀린다.
-  # 생략분은 찾기와 한 릴리스 조회로 보게 안내한다(범위로 안내하면 출력이 너무 길다). 자르기는 배열 위치로 한다.
+  # 최신 릴리스가 화면에서 밀려나지 않도록 LIST_MAX 개만 표시하고 나머지는 찾기와 버전 조회로 안내한다.
   jq -r --arg last "$LAST" --argjson max "$LIST_MAX" "$JQ_DEFS"'
-    # 안내 명령에 쓸 짧은 버전 — 끝자리가 더 최신의 다른 릴리스와 겹치면(마이너가 바뀐 뒤)
-    # 조회가 그쪽을 집으므로 v 를 뗀 전체 버전으로 쓴다.
+    # 안내 명령에 쓸 짧은 버전. 끝자리가 더 최신인 다른 릴리스와 같으면(마이너 버전이 바뀐 뒤) 조회가 그 릴리스를
+    # 선택하므로 v 를 뺀 전체 버전을 사용한다.
     def short($i): (.[$i].version | split(".")[-1]) as $t
       | if idx($t) == $i then $t else (.[$i].version | ltrimstr("v")) end;
     .releases as $r
@@ -142,14 +134,14 @@ if [ -z "$TARGET" ] && [ -z "$FIND" ] && [ -z "$AREA" ]; then
       ( if ($hidden | length) == 0 then empty
         else "",
              "  이전 릴리스 \($hidden|length)개는 생략했습니다 · 찾기: /release-herald:show --find 낱말 · 한 릴리스: /release-herald:show \($r | short($max))",
-             # 마지막으로 알린 버전이 생략 구간에 있으면 본문에 마커가 없다 — 그 사실을 따로 밝힌다.
+             # 마지막으로 알린 버전이 생략된 구간에 있으면 목록에 표시되지 않으므로 별도로 알린다.
              ( [$hidden[] | select(.version == $last)] | first
                | if . == null then empty
                  else "  마지막으로 알린 버전(\(.version))은 생략된 구간에 있습니다" end )
         end ),
       "",
       "  주요: 세션 시작 화면에서 알리는 변경 · 전체: 사용자에게 의미 있는 변경 전부",
-      # 릴리스가 0개면 가리킬 버전이 없다 — 이 줄을 빼야 jq 가 오류로 멈추지 않는다.
+      # 릴리스가 0개면 안내할 버전이 없다. 이 줄을 출력하면 jq 가 오류로 끝난다.
       ( if ($r | length) == 0 then empty
         elif ($hidden | length) > 0 then "  상세 조회: /release-herald:show \($r | short(0))"
         else "  상세 조회: /release-herald:show \($r | short(0)) · 찾기: /release-herald:show --find 낱말" end )
@@ -158,7 +150,7 @@ if [ -z "$TARGET" ] && [ -z "$FIND" ] && [ -z "$AREA" ]; then
 fi
 
 # ── 대상 확정 ───────────────────────────────────────────────────────
-# 버전을 안 주면(찾기만) FROM 이 비어 pick 이 전 범위를 낸다.
+# 버전을 지정하지 않으면 FROM 이 비어 있고 pick 이 전체 범위를 반환한다.
 case "$TARGET" in
   *..*) FROM="${TARGET%%..*}"; TO="${TARGET##*..}" ;;
   *)    FROM="$TARGET";        TO="$TARGET" ;;
@@ -175,11 +167,9 @@ if [ -n "$FROM" ]; then
 fi
 
 # ── 찾기 ────────────────────────────────────────────────────────────
-# 릴리스별 화면 구분(weight 1 / 그 밖)을 버리고 맞는 항목만 한 줄씩 낸다 — 묻는 것이
-# "언제 바뀌었나" 라 버전이 줄마다 붙어야 한다.
+# 변경 시점을 찾는 용도이므로 주요 변경과 그 밖의 변경으로 나누지 않고 항목마다 버전을 붙여 한 줄로 출력한다.
 if [ -n "$FIND" ] || [ -n "$AREA" ]; then
-  # 영역 목록은 데이터에서 읽는다 — 배포본에는 스키마가 따라가지 않는다. 오타가 "0건" 으로
-  # 끝나면 그 영역에 변경이 없었다는 뜻과 구분되지 않아 먼저 막는다.
+  # 없는 영역을 먼저 거부한다. 잘못 입력한 영역의 결과가 0건이면 그 영역에 변경이 없었던 것과 구분되지 않는다.
   if [ -n "$AREA" ]; then
     AREAS="$(jq -r '[.releases[].items[].area[]?] | unique[]' "$DATA")"
     if ! grep -qxF -- "$AREA" <<<"$AREAS"; then
@@ -188,19 +178,20 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
       exit 2
     fi
   fi
-  # 용어표가 없거나 깨져도 찾기는 된다 — 한글 표기만 잇지 못한다. 미정 용어는 요약에도 적용되지 않으므로 잇지 않는다.
+  # 용어표를 읽지 못해도 찾기는 계속한다. 이 경우 한글 표기로 영어 용어를 찾을 수 없다. 미정 용어는 요약에도 적용되지 않으므로 제외한다.
   ALIASES="$(jq -c '[.terms[] | select(.undecided | not) | .term as $t | (.ko + (.find // []))[] | select(type == "string" or .search != false)
     | {term: ($t | ascii_downcase), ko: (.text? // . | ascii_downcase)}]' "$TERMS" 2>/dev/null)"
   OUT="$(jq -r --argjson aliases "${ALIASES:-[]}" --arg from "$FROM" --arg to "$TO" --argjson all "$ALL" --argjson en "$EN" \
               --arg find "$FIND" --arg area "$AREA" "$JQ_DEFS"'
-    # 낱말은 공백으로 나눠 전부 들어야 맞는다 — 순서와 붙어 있는지는 묻지 않는다.
-    # 용어표의 표기가 공백을 품으면(`하위 에이전트`) 그 전체가 한 낱말이다 — 나누기 전에 공백을 묶어 둔다.
+    # 공백이나 가운뎃점으로 나눈 낱말이 모두 포함된 항목을 찾는다. 순서와 인접 여부는 확인하지 않는다.
+    # 용어표의 표기에 공백이 있으면(`하위 에이전트`) 전체가 한 낱말이므로 나누기 전에 그 공백을 다른 문자로 바꾼다.
     def words:
       reduce ($aliases[].ko | select(contains(" "))) as $k
         (ascii_downcase | gsub("[\\s·]+"; " "); split($k) | join($k | gsub(" "; "\u0000")))
       | split(" ") | map(select(length > 0) | gsub("\u0000"; " "));
-    # 조사를 붙여 쳐도(`훅을`) 잇는다. 표기의 일부로는 잇지 않는다 — `대화` 가 transcript 를 모두 끌어온다.
-    # 영어 표기는 낱말 단위로 본다 — mod 가 mode·model 에 걸리면 `모드` 로 찾을 때 결과가 무더기로 는다.
+    # 조사를 붙인 낱말(`훅을`)도 용어로 인식한다. 표기의 일부만 입력하면 인식하지 않는다.
+    # 인식하면 `대화` 로 검색할 때 transcript 항목이 모두 나온다.
+    # 영어 표기는 낱말 단위로 비교한다. mod 가 mode · model 과 일치하면 `모드` 의 검색 결과가 지나치게 많아진다.
     def matcher:
       . as $w
       | [$aliases[] | select(.ko as $k | $w | startswith($k) and (.[($k | length):] | test("^[가-힣]*$"))) | .term] | unique
@@ -211,7 +202,7 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
     | .items[]
     | select($all or .impact == "user")
     | select($area == "" or ((.area // []) | index($area)))
-    # 용어 안의 백틱 · 따옴표(`deny` 규칙)가 검색을 막지 않게 표시를 뺀 요약도 함께 본다.
+    # 용어 안의 백틱 · 따옴표(`deny` 규칙)가 검색을 방해하지 않도록 이를 제거한 요약도 함께 비교한다.
     | ((.ko + " " + .en + " " + (.ko | gsub("[`\"]"; ""))) | ascii_downcase) as $text
     | select(all($words[]; . as $q | $text | contains($q.word) or ($q.terms != null and test($q.terms))))
     | "  " + ($rel.version | pad)

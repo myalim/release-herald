@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """용어표에 없는 새 용어를 수집하고 표기가 통일되지 않은 용어만 용어표에 추가한다. 확인 PR(propose-terms.sh)이 그 변경을 제시한다.
 
-판정기는 요약과 함께 새 용어와 사용한 표기(`new_terms`)를 제출한다. 릴리스 8개에서 새 용어는 모두 112개였고 표기가 둘 이상으로
-표기가 통일되지 않은 용어는 13개였다(2026-12-24 실측). 따라서 제출된 표기를 data/term-log.json 에 기록하고 표기가 통일되지 않은 용어만 제안한다.
+판정기는 요약과 함께 새 용어와 사용한 표기(`new_terms`)를 제출한다. 릴리스 8개에서 새 용어는 모두 112개였고 표기가
+통일되지 않은 용어는 13개였다(2026-12-24 실측). 따라서 제출된 표기를 data/term-log.json 에 기록하고 표기가 통일되지 않은 용어만 제안한다.
 
   record   판정 결과의 새 용어를 기록에 추가한다 (요약 데이터는 바꾸지 않는다)
   ask      표기가 통일되지 않은 용어와 확정한 선례를 모델의 입력으로 쓴다 (advise-terms.sh 가 모델을 호출한다)
@@ -190,7 +190,7 @@ def check(table: dict) -> list:
             continue
         at = r["term"]
         if set(r) - FIELDS:
-            errs.append(f"{at}: 모르는 필드 {', '.join(sorted(set(r) - FIELDS))}")
+            errs.append(f"{at}: 알 수 없는 필드 {', '.join(sorted(set(r) - FIELDS))}")
         if r.get("batchim") not in (None, True, False, "ㄹ"):
             errs.append(f"{at}: batchim 은 true · false · \"ㄹ\" · null 가운데 하나여야 함")
         if "undecided" in r and r["undecided"] is not True:
@@ -201,7 +201,7 @@ def check(table: dict) -> list:
             continue
         for k in ko:
             if isinstance(k, dict) and set(k) - KO_FIELDS:
-                errs.append(f"{at}: ko 의 모르는 필드 {', '.join(sorted(set(k) - KO_FIELDS))}")
+                errs.append(f"{at}: ko 의 알 수 없는 필드 {', '.join(sorted(set(k) - KO_FIELDS))}")
         for pattern in [r["en"], *(k["not_en"] for k in ko if isinstance(k, dict) and "not_en" in k)]:
             try:
                 re.compile(pattern)
@@ -210,7 +210,7 @@ def check(table: dict) -> list:
         name = r.get("name", at)
         key = key_of(name) if isinstance(name, str) else ""
         if not key or key in seen:
-            errs.append(f"{at}: name 이 비었거나 겹침 {name!r}")
+            errs.append(f"{at}: name 이 비었거나 중복됨 {name!r}")
         seen.add(key)
     return errs
 
@@ -267,7 +267,7 @@ def ask(table: Path, out: Path) -> int:
             continue
         count = {s: n for s, n in candidates(en, ko, items).items() if n or s == en}
         hit = uses(en, list(count), items)
-        # 표기마다 예를 둘까지 싣는다. 시험에서 사용한 입력과 같은 분량이다.
+        # 표기마다 예를 둘까지, 용어마다 여섯까지 싣는다. 시험에서 사용한 입력과 같은 분량이다.
         examples = [{"en": i["en"][:300], "ko": i["ko"]} for s in count for i in [i for i, used in hit if s in used][:2]]
         asked.append({"name": en, "candidates": count, "examples": examples[:6]})
     if asked:
