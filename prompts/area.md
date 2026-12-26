@@ -25,7 +25,7 @@
 
 ## 판정
 
-**판정 질문은 하나다 — "이 변경은 Claude Code 의 어느 표면에서 일어났나."** 값은 아래 목록에서 **하나만**
+**판정 질문은 하나다 — "이 변경은 Claude Code 의 어느 표면에서 일어났는가."** 값은 아래 목록에서 **하나만**
 고른다. 두 표면에 관련되어 보여도 변경이 일어난 표면 하나만 고른다. 어느 표면인지는 아래 경계로 정한다.
 - **보안은 영역이 아니다** — 보안 여부는 `weight 1` 로 나타낸다. 비밀 노출·우회·경로 탈출은 **그것이 일어난 표면**으로 분류한다.
 - 어느 영역에도 해당하지 않으면 `other` 다 — "버그 수정 및 안정성 개선" 처럼 구체적인 내용이 없는 항목, `/feedback`·`/bug` 관련 항목.
@@ -61,10 +61,10 @@
 - **`permissions` ↔ `sandbox`** — 도구 호출을 허용할지 판정하면 `permissions`, OS 수준 격리면 `sandbox`.
 - **`permissions` ↔ `hooks`** — 훅이 판정 주체면 `hooks` ("매칭 실패 시 PreToolUse 훅이 건너뛰어짐" → `hooks`).
 - **`permissions` ↔ `settings`** — 규칙·모드의 **의미**면 `permissions`, 설정 파일을 **읽는 방식**(로드·우선순위·managed)이면 `settings`.
-    읽는 방식의 결함이면 그 키가 특정 기능의 것이어도 `settings` 다 ("managed `allowedHttpHookUrls`… 를 못 읽으면 전부 허용" → `settings`).
+    읽는 방식의 결함이면 그 키가 특정 기능의 것이어도 `settings` 다 ("managed `allowedHttpHookUrls`… 를 읽지 못하면 모두 허용" → `settings`).
 - **`permissions` 가 아닌 것** — OS 권한 거부(파일 시스템·macOS 권한)·조직 권한·데이터 공유 동의 프롬프트는
   도구 호출 허용과 무관하다. 일어난 표면으로 분류한다(`runtime`·`auth-account` 등).
-- **권한 ↔ 호스트·기능 표면** — 어떤 호출이 허용·거부되나(규칙·모드·분류기의 판정)가 바뀌면 그 판정이 특정 기능의
+- **권한 ↔ 호스트·기능 표면** — 어떤 호출이 허용·거부되는지(규칙·모드·분류기의 판정)가 바뀌면 그 판정이 특정 기능의
   호출에 한정돼도 `permissions` 다 ("auto 모드에서 Workflow `agent()` 호출이 분류기 검사 없이 거부됨" → `permissions`).
   허용은 그대로인데 Remote Control·Chrome·클라우드가 프롬프트나 모드를 표시·전달하지 못한 것이면 그 호스트 영역이다.
 - **`sessions` ↔ `remote-control` ↔ `cloud-sessions`** — 로컬 수명 주기 · 로컬 세션을 원격에서 조종 · Anthropic 호스팅.
