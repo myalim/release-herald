@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 표기가 갈린 용어마다 권장 표기를 모델에 한 번 묻는다. 기준은 prompts/terms.md 에 있다.
+# 표기가 통일되지 않은 용어마다 권장 표기를 모델에 한 번 묻는다. 기준은 prompts/terms.md 에 있다.
 #
 #   사용법: scripts/advise-terms.sh <입력> <출력>
 #   입력은 `propose-terms.sh ask` 가 만들고 출력은 `propose-terms.sh open` 이 검사한 뒤 PR 코멘트에 싣는다.

@@ -12,7 +12,7 @@ Claude Code 새 릴리스의 한국어 요약을 세션 시작 시 표시하고 
 | `schema/` | 요약 데이터 형식(`summaries.schema.json`) |
 | `data/summaries.json` | 생성된 요약 데이터 (CI 봇 커밋 전용, 직접 수정 금지) |
 | `data/terms.json` | 용어표(공식 용어 · 일반 용어) — 요약의 표기 통일(`scripts/terms.py`)과 바꾸기 전의 표기로 하는 검색(`hooks/show.sh`)이 함께 사용. 등록하지 않기로 한 용어는 `ignored`, 오너가 표기를 확정하지 않아 적용하지 않는 용어는 행의 `undecided` |
-| `data/term-log.json` | 용어표에 없는 새 용어와 지금까지 나온 표기 — 표기가 갈린 용어를 찾고 용어표의 행에 없는 표기까지 바꾸는 데 사용 (CI 봇이 갱신) |
+| `data/term-log.json` | 용어표에 없는 새 용어와 지금까지 나온 표기 — 표기가 통일되지 않은 용어를 찾고 용어표의 행에 없는 표기까지 바꾸는 데 사용 (CI 봇이 갱신) |
 | `data/answers.json` | 판정 시험의 정답 목록 (값의 뜻은 `scripts/trial.py`) |
 | `.github/workflows/` | 요약 갱신(3시간 주기), 판정 시험(수동 실행), 릴리스 PR 생성 |
 | `.claude-plugin/`, `skills/` | 플러그인·마켓플레이스 매니페스트, 조회 스킬 |

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 새 용어 회귀 테스트 — 유효한 제출만 기록하는지, 표기가 갈린 용어만 미정으로 제안하는지, 모델의 권장안을 검사한 뒤에만 싣는지,
+# 새 용어 회귀 테스트 — 유효한 제출만 기록하는지, 표기가 통일되지 않은 용어만 미정으로 제안하는지, 모델의 권장안을 검사한 뒤에만 싣는지,
 # 오너가 수정한 행을 보존하는지 검사한다.
 #
 #   사용법: ./scripts/test-new-terms.sh
@@ -89,7 +89,7 @@ theirs() { git -C "$TMP/origin.git" show bot/new-terms:data/terms.json; }
 
 echo '[{"number":3,"isCrossRepository":true}]' > "$TMP/prs.json"
 chk "포크의 PR 은 열린 PR 로 보지 않음" "$(run open) $(calls)" "0 comment1 create1 list1 "
-chk "갈린 용어만 추가"             "$(theirs | jq -c '[.terms[].term]')" '["hook","사용량 한도"]'
+chk "표기가 통일되지 않은 용어만 추가"             "$(theirs | jq -c '[.terms[].term]')" '["hook","사용량 한도"]'
 chk "추가한 행만 변경"               "$(git -C "$TMP/origin.git" diff --numstat main bot/new-terms | cut -f1-3 | tr '\t' ' ')" "2 1 data/terms.json"
 chk "봇이 추가한 용어는 미정"        "$(theirs | jq -c '.terms[1] | [.undecided, .batchim]')" '[true,null]'
 # shellcheck disable=SC2016  # 백틱은 코멘트의 문자다
@@ -149,7 +149,7 @@ Q="$TMP/q.json"; A="$TMP/a.json"
 fresh() { echo '[]' > "$TMP/prs.json"; : > "$TMP/gh.log"; : > "$TMP/gho"; }
 ask() { GITHUB_OUTPUT="$TMP/gho" run ask "$Q"; }
 fresh
-chk "표기가 갈린 용어를 물음"        "$(ask) $(cat "$TMP/gho") $(jq -c '[.decided, [.terms[] | [.name, .candidates]]]' "$Q")" '0 count=2 [{"hook":"hook"},[["auto memory",{"자동 메모리":1,"auto memory":0}],["usage limit",{"사용량 한도":2,"사용 한도":1,"usage limit":0}]]]'
+chk "표기가 통일되지 않은 용어를 물음"        "$(ask) $(cat "$TMP/gho") $(jq -c '[.decided, [.terms[] | [.name, .candidates]]]' "$Q")" '0 count=2 [{"hook":"hook"},[["auto memory",{"자동 메모리":1,"auto memory":0}],["usage limit",{"사용량 한도":2,"사용 한도":1,"usage limit":0}]]]'
 # claude 를 모의 명령으로 대체하여 judge_call 을 거치는 실제 호출 경로를 실행한다. 출력 경로는 지시문에서 읽는다.
 cat > "$BIN/claude" <<EOF
 #!/usr/bin/env bash
@@ -171,7 +171,7 @@ chk "확신한 용어는 권장 표기와 받침" "$(row 'auto memory') $(cells 
 chk "확신하지 못한 용어는 결정 필요" "$(row 'usage limit') $(cells 'usage limit')" '["사용량 한도",null,true] 결정 필요 / 널리 쓰는 표기가 둘 |'
 chk "나온 표기는 모두 ko 에 기재"    "$(theirs | jq -c '.terms[] | select(.name == "auto memory").ko')" '["auto memory","자동 메모리"]'
 : > "$TMP/gho"
-chk "새로 갈린 용어가 없으면 묻지 않음" "$(ask) $(cat "$TMP/gho") $([ -e "$Q" ] && echo 있음 || echo 없음)" "0 count=0 없음"
+chk "새로 확인된 용어가 없으면 묻지 않음" "$(ask) $(cat "$TMP/gho") $([ -e "$Q" ] && echo 있음 || echo 없음)" "0 count=0 없음"
 fresh; ask > /dev/null; : > "$TMP/model-fails"; echo '이전 답' > "$A"
 chk "모델이 실패하면 이전 답도 삭제"  "$(advise) $([ -e "$A" ] && echo 있음 || echo 없음)" "1 없음"
 chk "  PR 은 생성"                 "$(run open "$A") $(calls)$(grep -c '권장안 없음 | - |$' "$TMP/comment.md")" "0 comment1 create1 list1 2"

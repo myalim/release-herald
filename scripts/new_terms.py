@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""용어표에 없는 새 용어를 수집하고 표기가 갈린 용어만 용어표에 추가한다. 확인 PR(propose-terms.sh)이 그 변경을 제시한다.
+"""용어표에 없는 새 용어를 수집하고 표기가 통일되지 않은 용어만 용어표에 추가한다. 확인 PR(propose-terms.sh)이 그 변경을 제시한다.
 
 판정기는 요약과 함께 새 용어와 사용한 표기(`new_terms`)를 제출한다. 릴리스 8개에서 새 용어는 모두 112개였고 표기가 둘 이상으로
-갈린 용어는 13개였다(2026-12-24 실측). 따라서 제출된 표기를 data/term-log.json 에 기록하고 표기가 갈린 용어만 제안한다.
+표기가 통일되지 않은 용어는 13개였다(2026-12-24 실측). 따라서 제출된 표기를 data/term-log.json 에 기록하고 표기가 통일되지 않은 용어만 제안한다.
 
   record   판정 결과의 새 용어를 기록에 추가한다 (요약 데이터는 바꾸지 않는다)
-  ask      표기가 갈린 용어와 확정한 선례를 모델의 입력으로 쓴다 (advise-terms.sh 가 모델을 호출한다)
-  propose  기록에서 표기가 갈린 용어를 용어표에 미정으로 추가하고 PR 본문과 권장안 코멘트를 작성한다
+  ask      표기가 통일되지 않은 용어와 확정한 선례를 모델의 입력으로 쓴다 (advise-terms.sh 가 모델을 호출한다)
+  propose  기록에서 표기가 통일되지 않은 용어를 용어표에 미정으로 추가하고 PR 본문과 권장안 코멘트를 작성한다
   overlay  main 의 용어표와 PR 의 용어를 합친 임시 기준을 쓴다
   check    용어표의 형식과 다시 치환해도 결과가 같은지를 검사한다
 
@@ -247,7 +247,7 @@ def overlay(table: Path, out: Path) -> None:
 
 
 def _split(main: dict, ours: dict) -> list:
-    """[(원문 이름, 표기)]. 표기가 갈렸고 main 과 PR 의 용어표에 모두 없는 용어."""
+    """[(원문 이름, 표기)]. 표기가 통일되지 않았고 main 과 PR 의 용어표에 모두 없는 용어."""
     listed = _listed(main, ours)
     return [(en, ko) for en, ko in _load(LOG).items() if is_split(ko) and not listed(en)] if LOG.exists() else []
 
@@ -332,7 +332,7 @@ def _checker(ours: dict) -> tuple:
 
 
 def propose(table: Path, body: Path, comment: Path, advice: Path = None) -> None:
-    """표기가 갈린 용어를 `table`(PR 의 용어표)에 미정으로 추가하고 PR 본문과 코멘트를 작성한다. 추가할 용어가 없으면 파일을 변경하지 않는다.
+    """표기가 통일되지 않은 용어를 `table`(PR 의 용어표)에 미정으로 추가하고 PR 본문과 코멘트를 작성한다. 추가할 용어가 없으면 파일을 변경하지 않는다.
 
     열린 PR 에 이미 있는 용어는 변경하지 않는다. 오너가 수정한 행을 보존하기 위해서다.
     """

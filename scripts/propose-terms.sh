@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 새 용어 확인 PR 을 관리한다. 표기가 갈린 용어를 용어표에 추가하는 PR 을 하나만 유지한다.
+# 새 용어 확인 PR 을 관리한다. 표기가 통일되지 않은 용어를 용어표에 추가하는 PR 을 하나만 유지한다.
 #
-#   scripts/propose-terms.sh ask <파일>     표기가 갈린 용어를 모델의 입력으로 저장한다. 없으면 파일을 만들지 않는다
-#   scripts/propose-terms.sh open [파일]    표기가 갈린 용어가 있으면 PR 을 생성하거나 열린 PR 에 추가하고, 추가한 용어의 권장안을
+#   scripts/propose-terms.sh ask <파일>     표기가 통일되지 않은 용어를 모델의 입력으로 저장한다. 없으면 파일을 만들지 않는다
+#   scripts/propose-terms.sh open [파일]    표기가 통일되지 않은 용어가 있으면 PR 을 생성하거나 열린 PR 에 추가하고, 추가한 용어의 권장안을
 #                                           코멘트로 남긴다. 파일은 모델의 답이며 없어도 된다
 #   scripts/propose-terms.sh table <파일>   열린 PR 의 용어표를 저장한다. PR 이 없거나 용어표에 오류가 있으면 파일을 만들지 않는다
 #
@@ -17,7 +17,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BRANCH='bot/new-terms'
 # release-please 는 chore 커밋만으로는 새 버전을 배포하지 않는다. 용어표는 플러그인 업데이트로만 사용자에게 전달되므로 chore 로
 # 커밋하면 사용자가 변경된 요약을 이전 표기로 검색하지 못한다.
-TITLE='fix: 표기가 갈린 용어를 용어표에 추가'
+TITLE='fix: 표기가 통일되지 않은 용어를 용어표에 추가'
 
 # 포크에서도 같은 이름의 브랜치로 PR 을 생성할 수 있으므로 이 저장소의 브랜치만 확인한다.
 open_pr() {
