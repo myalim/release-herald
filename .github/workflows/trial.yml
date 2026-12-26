@@ -1,17 +1,17 @@
-# 판정 시험 — 판정 기준이나 모델을 바꾼 브랜치가 나아졌는지를 요약 데이터를 바꾸지 않고 잰다.
+# 판정 시험 — 판정 기준이나 모델을 바꾼 브랜치의 정확도를 요약 데이터를 바꾸지 않고 측정한다.
 #
-# Actions 화면의 "Run workflow" 에서 브랜치를 고르면 그 브랜치의 기준(prompts/)과 모델(scripts/judge.sh)로
+# Actions 화면의 "Run workflow" 에서 브랜치를 선택하면 그 브랜치의 기준(prompts/)과 모델(scripts/judge.sh)로
 # 판정한다. 결과는 실행 요약에, 판정 파일과 로그는 artifact 에 남는다.
 #   gh workflow run trial --ref <브랜치> -f versions='v2.1.346 v2.1.345' -f runs=3
 #
-# 실제 판정과 달리 API 크레딧이 아니라 구독 사용량을 쓴다. 호출 수는 plan job 이 판정 전에 로그로 낸다.
+# API 크레딧을 먼저 쓰는 실제 판정과 달리 구독 사용량만 쓴다. 호출 수는 plan job 이 판정 전에 로그에 출력한다.
 name: trial
 
 on:
   workflow_dispatch:
     inputs:
       versions:
-        description: 시험할 버전 (공백·쉼표로 나눈다). answers 는 정답이 있는 버전 전부
+        description: 시험할 버전 (공백이나 쉼표로 구분). answers 는 정답이 있는 버전 전부
         type: string
         required: true
       runs:
@@ -19,17 +19,17 @@ on:
         type: number
         default: 1
       scope:
-        description: 정답이 든 조각만(answers) 또는 버전 전체(all)
+        description: 정답이 있는 조각만(answers) 또는 버전 전체(all)
         type: choice
         options: [answers, all]
         default: answers
 
-# 저장소에 쓰지 않는다 — 시험이 데이터를 바꿀 길을 권한에서 막는다.
+# 시험이 저장소의 데이터를 변경하지 못하도록 쓰기 권한을 주지 않는다.
 permissions:
   contents: read
 
-# 동시 판정 수 제한(judge 의 max-parallel)은 실행 하나 안에서만 걸린다 — 시험을 겹쳐 실행해도 넘지 않게 줄을 세운다.
-# 기본값은 대기를 하나만 두고 앞서 기다리던 실행을 취소하므로, 브랜치 여럿을 이어서 시험할 수 있게 queue 를 연다.
+# 동시 판정 수 제한(judge 의 max-parallel)은 실행 하나에만 적용되므로 여러 시험은 순서대로 실행한다.
+# 기본값은 대기를 하나만 허용하고 먼저 대기하던 실행을 취소하므로, 여러 브랜치를 이어서 시험할 수 있도록 queue 를 지정한다.
 concurrency:
   group: trial
   queue: max
@@ -47,7 +47,7 @@ jobs:
       - name: Check answers
         run: python3 scripts/trial.py check
 
-      # 아직 판정되지 않은 새 릴리스도 고를 수 있게 피드를 받는다.
+      # 아직 판정되지 않은 새 릴리스도 선택할 수 있도록 피드를 받는다.
       - name: Extract source items
         run: python3 scripts/build.py extract
 
@@ -68,12 +68,12 @@ jobs:
   judge:
     needs: plan
     runs-on: ubuntu-latest
-    # 367항목(조각 10개)이 로컬에서 32분 걸렸다(실측).
+    # 367항목(조각 10개)의 판정에 로컬에서 32분이 걸렸다(실측).
     timeout-minutes: 60
     strategy:
-      # 한 버전이 실패해도 나머지 판정은 대조에 쓴다.
+      # 한 버전이 실패해도 나머지 판정은 대조에 사용한다.
       fail-fast: false
-      # 한꺼번에 부르면 구독 사용량 제한에 걸려 예약된 요약 생성까지 막힐 수 있다.
+      # 동시에 호출하면 구독 사용량 제한에 도달하여 예약된 요약 생성까지 실패할 수 있다.
       max-parallel: 4
       matrix:
         run: ${{ fromJSON(needs.plan.outputs.runs) }}
@@ -81,7 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # 판정기가 파일을 읽을 수 있으므로 정답과 기존 판정을 치운다 — 보고 답하면 시험이 되지 않는다.
+      # 판정기가 정답과 기존 판정을 읽고 답하지 못하도록 삭제한다.
       - name: Hide answers
         run: rm data/answers.json data/summaries.json
 
@@ -121,7 +121,7 @@ jobs:
 
   report:
     needs: [plan, judge]
-    # 판정이 일부 실패해도 받은 것은 대조한다.
+    # 판정이 일부 실패해도 받은 결과는 대조한다.
     if: always() && needs.plan.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5

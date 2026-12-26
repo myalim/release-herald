@@ -1,7 +1,7 @@
 {
   "name": "release-herald",
   "owner": { "name": "myalim" },
-  "description": "Claude Code 릴리스 노트를 한국어로 요약해 세션 시작에 알리는 플러그인",
+  "description": "Claude Code 릴리스 노트를 한국어로 요약하여 세션 시작 시 알리는 플러그인",
   "plugins": [
     {
       "name": "release-herald",

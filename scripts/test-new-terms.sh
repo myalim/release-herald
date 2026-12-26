@@ -109,16 +109,16 @@ chk "  이후 main 에 등록한 용어도 포함" "$(run table "$TMP/t.json") $
 cp "$TMP/keep.json" "$W/data/terms.json"
 chk "  파일이 없으면 main 의 용어표"     "$(gloss "$TMP/none.json")" "{}"
 
-echo "── 오너가 고친 PR ──"
+echo "── 오너가 수정한 PR ──"
 owner() { # owner <jq 식> — PR 브랜치의 용어표를 수정하여 push 한다
   rm -rf "$TMP/owner"; git clone -q -b bot/new-terms "$TMP/origin.git" "$TMP/owner"
   jq "$1" "$TMP/owner/data/terms.json" > "$TMP/edit.json"; cp "$TMP/edit.json" "$TMP/owner/data/terms.json"
   git -C "$TMP/owner" commit -qam edit; git -C "$TMP/owner" push -q
 }
 owner '.terms[1].term = "사용 한도"'
-chk "term 을 고쳐도 표시가 있으면 미정" "$(run table "$TMP/t.json") $(gloss "$TMP/t.json")" '0 {}'
+chk "term 을 수정해도 표시가 있으면 미정" "$(run table "$TMP/t.json") $(gloss "$TMP/t.json")" '0 {}'
 owner 'del(.terms[1].undecided)'
-chk "표시를 지운 용어만 판정기에 전달" "$(run table "$TMP/t.json") $(gloss "$TMP/t.json")" '0 {"usage limit":"사용 한도"}'
+chk "표시를 삭제한 용어만 판정기에 전달" "$(run table "$TMP/t.json") $(gloss "$TMP/t.json")" '0 {"usage limit":"사용 한도"}'
 theirs > "$TMP/chosen.json"
 chk "term 만 수정하면 이전 표기를 치환" "$(PYTHONPATH="$W/scripts" python3 -c 'import sys, json, terms; print(terms.normalize("사용량 한도를, 사용 한도를", "usage limit", terms.compile_terms(json.load(open(sys.argv[1])))))' "$TMP/chosen.json")" "사용 한도를, 사용 한도를"
 jq '."auto memory" += ["auto memory"]' "$W/data/term-log.json" > "$TMP/l.json"; cp "$TMP/l.json" "$W/data/term-log.json"; save
@@ -199,19 +199,19 @@ fresh; : > "$TMP/comment-fails"
 chk "코멘트 작성에 실패하면 실패로 통지" "$(run open) $(grep -c '^| `' "$TMP/out") $(theirs | jq '.terms | length')" "1 2 3"
 rm "$TMP/comment-fails"
 
-echo "── 미정인 채 merge ──"
+echo "── 미정 상태로 merge ──"
 cp "$W/data/terms.json" "$TMP/keep.json"; cp "$W/data/term-log.json" "$TMP/l.json"; cp "$TMP/pending.json" "$W/data/pending.json"; jq '{schema: 1, generated: "2026-12-25T00:00:00Z", releases: [.releases[] | . + {date: "2026-12-25", url: "https://github.com/anthropics/claude-code/releases/tag/v9.0.1"}]}' "$W/data/summaries.json" > "$TMP/s.json"; cp "$TMP/s.json" "$W/data/summaries.json"
 merge() { theirs > "$W/data/terms.json"; save; }
 norm() { python3 "$W/scripts/build.py" terms > "$TMP/out" 2>&1; echo "$? $(jq -c '[.releases[0].items[].ko]' "$W/data/summaries.json")"; }
 merge
-chk "적용하지 않고 경고만 남김"      "$(norm) $(grep -c '^::warning::미정인 채 .*2개: auto memory, usage limit' "$TMP/out")" "0 $(jq -c '[.releases[0].items[].ko]' "$TMP/s.json") 1"
+chk "적용하지 않고 경고만 남김"      "$(norm) $(grep -c '^::warning::미정 상태로 .*2개: auto memory, usage limit' "$TMP/out")" "0 $(jq -c '[.releases[0].items[].ko]' "$TMP/s.json") 1"
 fresh
 chk "다시 제안하지 않음"             "$(run open) $(calls)" "0 list1 "
 jq '.releases[0].items[2].ko = "이용 한도 수정"' "$TMP/s.json" > "$W/data/summaries.json"
 judged '[{"en":"usage limit","ko":"이용 한도"}]'
 chk "미정인 동안 나온 표기도 기록"   "$(record) $(log | jq -c '."usage limit"')" '0 ["사용량 한도","사용 한도","이용 한도"]'
 jq '(.terms[] | select(.name == "usage limit")) |= (.term = "사용 제한" | del(.undecided))' "$W/data/terms.json" > "$TMP/e.json"; cp "$TMP/e.json" "$W/data/terms.json"
-chk "표시를 지우면 그때까지 나온 표기를 모두 치환" "$(norm)" '0 ["사용 제한 수정","사용 제한 개선","사용 제한 수정","자동 메모리 수정"]'
+chk "표시를 삭제하면 그때까지 나온 표기를 모두 치환" "$(norm)" '0 ["사용 제한 수정","사용 제한 개선","사용 제한 수정","자동 메모리 수정"]'
 judged '[]'
 chk "행에 없는 표기의 기록은 유지"   "$(record) $(log | jq -c 'keys')" '0 ["auto memory","usage limit"]'
 chk "모든 행을 확정한 뒤에는 제거"   "$(jq '(.terms[] | select(.name == "usage limit").ko) += [{text: "이용 한도", to: "이용 한도"}]' "$TMP/e.json" > "$W/data/terms.json"; record) $(log | jq -c 'keys')" '0 ["auto memory"]'
@@ -223,7 +223,7 @@ chk "main 에서 미정인 용어도 PR 의 확정을 임시로 적용" "$(run t
 cp "$TMP/keep.json" "$W/data/terms.json"; cp "$TMP/l.json" "$W/data/term-log.json"; cp "$TMP/s.json" "$W/data/summaries.json"
 
 echo "── 확정한 뒤의 치환 ──"
-# 행 하나로 요약 문장 하나를 맞춘다. 기록의 표기를 더하는 과정까지 거친다.
+# 행 하나로 요약 문장 하나를 치환한다. 기록의 표기를 더하는 과정도 포함한다.
 fix() { # fix <행 JSON> <기록의 표기 JSON> <원문> <요약>
   PYTHONPATH="$HERE" python3 -c 'import json, sys, terms
 row, said, en, ko = json.loads(sys.argv[1]), json.loads(sys.argv[2]), *sys.argv[3:]
@@ -238,10 +238,10 @@ chk "후보에 없던 권장 표기도 다시 바꿀 수 있음" "$(py 'r = n.ro
 
 echo "── 표 검사 ──"
 bad() { jq -n "$1" > "$TMP/bad.json"; python3 "$HERE/new_terms.py" check "$TMP/bad.json" 2>&1 | head -1 | sed 's/^ *//'; }
-chk "모르는 필드"                  "$(bad '{terms: [{term: "a", en: "a", ko: ["가"], kr: 1}]}')" "a: 모르는 필드 kr"
+chk "알 수 없는 필드"                  "$(bad '{terms: [{term: "a", en: "a", ko: ["가"], kr: 1}]}')" "a: 알 수 없는 필드 kr"
 chk "정규식 오류"                  "$(bad '{terms: [{term: "a", en: "(", ko: ["가"]}]}' | cut -d' ' -f1-3)" "a: 정규식 오류"
-chk "겹친 이름"                    "$(bad '{terms: [{term: "a", en: "a", ko: ["가"]}, {term: "나", name: "A", en: "a", ko: ["다"]}]}')" "나: name 이 비었거나 겹침 'A'"
-chk "다시 치환하면 달라지는 표기"  "$(bad '{terms: [{term: "가", name: "a", en: "a", ko: ["나"]}, {term: "다", name: "b", en: "a", ko: ["가"]}]}')" "가: 다시 맞추면 '다' 로 바뀜"
+chk "중복된 이름"                    "$(bad '{terms: [{term: "a", en: "a", ko: ["가"]}, {term: "나", name: "A", en: "a", ko: ["다"]}]}')" "나: name 이 비었거나 중복됨 'A'"
+chk "다시 치환하면 달라지는 표기"  "$(bad '{terms: [{term: "가", name: "a", en: "a", ko: ["나"]}, {term: "다", name: "b", en: "a", ko: ["가"]}]}')" "가: 다시 치환하면 '다' 로 바뀜"
 chk "잘못된 받침"                  "$(bad '{terms: [{term: "a", en: "a", ko: ["가"], batchim: "있음"}]}' | cut -d' ' -f1-2)" "a: batchim"
 chk "미정 표시의 값"                 "$(bad '{terms: [{term: "a", en: "a", ko: ["가"], undecided: false}]}' | cut -d' ' -f1-4)" "a: undecided 는 true"
 echo '{' > "$TMP/bad.json"
