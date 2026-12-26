@@ -51,7 +51,7 @@ case "${1:-}" in
     git -C "$ROOT" show "$base:data/terms.json" > "$TMP/terms.json"
     if python3 "$ROOT/scripts/new_terms.py" check "$TMP/terms.json"; then
       python3 "$ROOT/scripts/new_terms.py" overlay --table "$TMP/terms.json" --out "$out"
-      echo "PR $number 의 표기를 임시 기준으로 사용한다"
+      echo "PR $number 에서 확정한 표기를 임시 기준으로 사용한다"
     else
       echo "::warning::PR $number 의 용어표에 오류가 있어 main 의 용어표를 사용한다"
     fi
