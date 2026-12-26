@@ -110,7 +110,7 @@ chk "원문에 나온 용어만"           "$(PYTHONPATH="$HERE" python3 -c 'imp
 echo "── 데이터 ──"
 S="$TMP/summaries.json"
 LONG="훅 $(printf '가%.0s' $(seq 1 77))"
-# 최신 릴리스는 항목을 고정하고 나머지는 실제 데이터를 사용하여, 전체를 치환해도 다른 필드가 유지되는지 검사한다.
+# 최신 릴리스는 항목을 고정하고 나머지는 실제 데이터를 사용하여 전체를 치환해도 다른 필드가 유지되는지 검사한다.
 jq --arg long "$LONG" --arg marked "훅 --x $(printf '가%.0s' $(seq 1 71))" '.releases[0].items = [
     {kind: "fixed", impact: "user", weight: 1, ko: "훅 수정", en: "Fixed a hook", area: ["hooks"]},
     {kind: "fixed", impact: "user", weight: 2, ko: $long, en: "Fixed a long hook"},

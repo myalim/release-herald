@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# watch-pipeline.sh 회귀 테스트 — 이슈를 생성하고, 유지하고, 닫는 조건을 검사한다.
+# watch-pipeline.sh 회귀 테스트 — 이슈를 생성하고 유지하고 닫는 조건을 검사한다.
 #
 # 모의 `gh` 로 장애 상태를 만든다.
 #

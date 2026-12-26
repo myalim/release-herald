@@ -1,4 +1,4 @@
-# claude-kit 이 배포하는 파일. .claude/ 의 하위 항목은 대부분 절대 경로 심볼릭 링크라 다른 환경에서 사용할 수 없고,
+# claude-kit 이 배포하는 파일. .claude/ 의 하위 항목은 대부분 절대 경로 심볼릭 링크라 다른 환경에서 사용할 수 없고
 # settings.local.json 은 로컬 설정이다. docs/ 에 이 프로젝트의 문서를 두려면 예외를 추가해야 한다.
 .claude/
 .local

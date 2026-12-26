@@ -22,7 +22,7 @@ chk() { # chk <이름> <실제> <기대>
 
 S="$TMP/summaries.json"; PEND="$TMP/pending"; AREAS="$TMP/areas"
 # 최신 릴리스는 항목을 고정한다. 실제 데이터를 그대로 쓰면 접두어 항목의 유무와 위치가 달라진다.
-# 2·4번은 접두어로 영역이 정해지는 항목이고, 5번은 목록에 없는 접두어라 판정기가 정한다.
+# 2·4번은 접두어로 영역이 정해지는 항목이고 5번은 목록에 없는 접두어라 판정기가 정한다.
 seed() {
   jq 'del(.releases[].items[].area)
     | .releases[0].items = [("Fixed a", "[VSCode] Fixed b", "Fixed c", "[Claude Tag] Fixed d", "[New Surface] Fixed e")
@@ -30,12 +30,12 @@ seed() {
   cp "$S" "$TMP/orig.json"
 }
 
-# 모의 판정기. $STUB_MODE 로 출력의 형태를 정하고, 전달받은 입력의 항목 키를 기록한다.
+# 모의 판정기. $STUB_MODE 로 출력의 형태를 정하고 전달받은 입력의 항목 키를 기록한다.
 cat > "$TMP/stub" <<'STUB'
 #!/bin/sh
 in="$1"; out="$2"
 jq -c '[.items[] | keys] | add // [] | unique' "$in" > "$SEEN"
-# answer <jq 식> — 요청한 번호마다 ["hooks"] 를 답하고, 식으로 그 답을 변경한다.
+# answer <jq 식> — 요청한 번호마다 ["hooks"] 를 답하고 식으로 그 답을 변경한다.
 answer() { jq "{version, areas: (.items | map({key: (.n | tostring), value: [\"hooks\"]}) | from_entries)} | $1" "$in" > "$out"; }
 case "$STUB_MODE" in
   ok)      answer . ;;

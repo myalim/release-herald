@@ -34,7 +34,7 @@ dump("answers.json", {"answers": [
     ans("v9.0.2", 1, 2), ans("v9.0.2", 85, 1), ans("v9.0.1", 1, 2, set="holdout"), ans("v9.0.1", 2, 1, set="holdout", tentative=True)]})
 PY
 
-# 모의 판정기. 모두 user·2 로 답하되 FLIP 의 원문은 internal·1 로 답하고, SILENT 의 버전에는 파일을 쓰지 않는다.
+# 모의 판정기. 모두 user·2 로 답하되 FLIP 의 원문은 internal·1 로 답하고 SILENT 의 버전에는 파일을 쓰지 않는다.
 FAKE="$TMP/fake.sh"
 cat > "$FAKE" <<'SH'
 #!/bin/sh

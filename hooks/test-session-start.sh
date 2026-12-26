@@ -179,7 +179,7 @@ chk "additionalContext ⊇ systemMessage" "$MISS" "0"
 
 echo "── 단조 증가 가드 ──"
 # 다른 세션이 "기록 읽기 → 쓰기" 사이에 기록을 바꾼 상황을 만든다. 미리 바꾸면 그 값이 LAST 로 읽혀 가드가 실행되지
-# 않고, 시간 간격으로 맞추면 훅의 실행 속도에 따라 결과가 달라진다. 그래서 jq 를 감싸 호출이 끝날 때마다 기록을 바꾼다.
+# 않고 시간 간격으로 맞추면 훅의 실행 속도에 따라 결과가 달라진다. 그래서 jq 를 감싸 호출이 끝날 때마다 기록을 바꾼다.
 # 첫 호출(판정) 직후의 쓰기가 경합이고 이후의 쓰기는 같은 값이라 영향이 없다.
 OLDCACHE="$TMP/old.json"
 jq '.releases = [.releases[] | select(.version < "v2.1.258")]' "$CACHE" > "$OLDCACHE"

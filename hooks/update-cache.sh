@@ -5,7 +5,7 @@
 #
 # 오프라인 · 요청 수 제한 · 잘못된 응답을 비롯한 모든 실패는 기존 캐시를 유지하고 출력 없이 종료한다.
 #
-# **훅이 기다리므로 이 스크립트의 실행 시간만큼 세션 시작이 늦어진다.** 상한은 훅 등록의 `timeout` 이고, 네트워크를
+# **훅이 기다리므로 이 스크립트의 실행 시간만큼 세션 시작이 늦어진다.** 상한은 훅 등록의 `timeout` 이고 네트워크를
 # 사용하는 빈도는 아래 쿨다운이 정한다. 진단 출력은 RELEASE_HERALD_DEBUG=1 로 켠다.
 #
 #   수동 실행: ./hooks/update-cache.sh [--force]
@@ -98,7 +98,7 @@ if [ -z "$FORCE" ] && [ -s "$ETAG_FILE" ] \
 fi
 
 # -i 로 헤더를 함께 받는다. curl 은 4xx·5xx 에도 0 으로 끝나므로 종료 코드가 아니라 상태 줄로 구분한다.
-# 프록시의 CONNECT 응답을 상태 줄로 읽지 않도록 제외한다. 시간 상한은 훅 등록의 timeout(3초)보다 짧게 두어,
+# 프록시의 CONNECT 응답을 상태 줄로 읽지 않도록 제외한다. 시간 상한은 훅 등록의 timeout(3초)보다 짧게 두어
 # 네트워크가 응답하지 않아도 이 스크립트가 먼저 끝나고 락과 임시 파일을 정리하게 한다.
 curl -sS -i --suppress-connect-headers --connect-timeout 1 --max-time 2 ${COND[@]+"${COND[@]}"} \
    "$SRC_URL" > "$RESP" 2>/dev/null
@@ -144,7 +144,7 @@ if mv -f "$TRIM" "$CACHE" 2>/dev/null; then
   if [ -n "$NEW_ETAG" ]; then
     atomic_write "$ETAG_FILE" "$NEW_ETAG"
   fi
-  # 명령 치환은 dbg 가 출력하지 않아도 실행되므로, 진단 중이 아니면 릴리스 수를 세는 jq 호출을 생략한다.
+  # 명령 치환은 dbg 가 출력하지 않아도 실행되므로 진단 중이 아니면 릴리스 수를 세는 jq 호출을 생략한다.
   [ -n "${RELEASE_HERALD_DEBUG:-}" ] && dbg "갱신 완료: $(jq -r '.releases | length' "$CACHE" 2>/dev/null)개 릴리스 (원본 ref=$REF)"
 else
   dbg "캐시 교체 실패"

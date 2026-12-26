@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """판정 시험 — 판정 기준이나 모델을 바꾼 뒤의 정확도를 요약 데이터를 바꾸지 않고 측정한다.
 
-선택한 버전을 다시 판정하여 정답 목록(data/answers.json)과 대조하고, 현재 데이터의 판정과 달라진 항목을 출력한다.
+선택한 버전을 다시 판정하여 정답 목록(data/answers.json)과 대조하고 현재 데이터의 판정과 달라진 항목을 출력한다.
 판정은 실제 파이프라인과 같은 스크립트(classify-all.sh)가 한다.
 
   check    정답 목록이 요약 데이터의 항목과 일치하는지 검사한다
@@ -55,7 +55,7 @@ def check(answers: list, summaries: dict) -> list:
             errs.append(f"{here}: 알 수 없는 lane {a.get('lane')!r}")
         if a.get("set") not in SETS:
             errs.append(f"{here}: 알 수 없는 set {a.get('set')!r}")
-        # 같은 조각은 함께 판정하므로, 섞이면 기준을 수정하는 동안 holdout 의 결과까지 확인하게 된다.
+        # 같은 조각은 함께 판정하므로 섞이면 기준을 수정하는 동안 holdout 의 결과까지 확인하게 된다.
         elif set_of.setdefault(v, a["set"]) != a["set"]:
             errs.append(f"{here}: 한 버전에 tune 과 holdout 이 섞임")
         if not isinstance(a.get("tentative", False), bool):
@@ -194,7 +194,7 @@ def report(pending_dir: Path, judged_dir: Path, runs: int, answers: list, summar
             now = [got[v, n].get(en) for n in each]
             if any(i is not None and _judged(i) != _judged(old[en]) for i in now):
                 said = [_judged(i) for i in now]
-                # 회차마다 답이 다르면 판정기의 답이 일정하지 않은 것이고, 매번 같은 답이면 기준의 변경에 따른 차이일 수 있다.
+                # 회차마다 답이 다르면 판정기의 답이 일정하지 않은 것이고 매번 같은 답이면 기준의 변경에 따른 차이일 수 있다.
                 wavering += len(set(said)) > 1
                 changed.append([v, _judged(old[en]), *said, _cell(en)])
     folded = [f"비교한 {compared}항목 가운데 중요도나 표시 여부가 달라진 것 {len(changed)}", ""]

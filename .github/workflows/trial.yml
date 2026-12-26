@@ -29,7 +29,7 @@ permissions:
   contents: read
 
 # 동시 판정 수 제한(judge 의 max-parallel)은 실행 하나에만 적용되므로 여러 시험은 순서대로 실행한다.
-# 기본값은 대기를 하나만 허용하고 먼저 대기하던 실행을 취소하므로, 여러 브랜치를 이어서 시험할 수 있도록 queue 를 지정한다.
+# 기본값은 대기를 하나만 허용하고 먼저 대기하던 실행을 취소하므로 여러 브랜치를 이어서 시험할 수 있도록 queue 를 지정한다.
 concurrency:
   group: trial
   queue: max

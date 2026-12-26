@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # show.sh 회귀 테스트 — 조회의 모든 경로를 검사한다.
 #
-# 조회에는 세션 시작 화면의 표시 기준을 적용하지 않으므로, weight 1 항목이 없는 릴리스의 변경도 출력하는지 검사한다.
+# 조회에는 세션 시작 화면의 표시 기준을 적용하지 않으므로 weight 1 항목이 없는 릴리스의 변경도 출력하는지 검사한다.
 #
 #   사용법: ./hooks/test-show.sh
 #   전제:   jq · data/summaries.json (fixture 원본)
@@ -209,7 +209,7 @@ chk "--find 값이 없으면 실패"   "$(code --find)" "2"
 chk "--find 값이 공백뿐이면 실패"    "$(code --find '   ')" "2"
 chk "--area 뒤의 옵션을 영역으로 처리하지 않음" "$(code --area --all)" "2"
 FLAG="$(jq -r '[.releases[].items[] | select(.impact=="user") | .en | scan("--[a-z][a-z-]+")][0]' "$CACHE")"
-# 출력에는 ko 만 있고 검색은 ko 와 en 을 모두 대상으로 하므로, 출력에서 낱말을 찾지 않고 건수를 데이터와 비교한다.
+# 출력에는 ko 만 있고 검색은 ko 와 en 을 모두 대상으로 하므로 출력에서 낱말을 찾지 않고 건수를 데이터와 비교한다.
 WANT="$(jq --arg f "$FLAG" '[.releases[].items[] | select(.impact=="user" and ((.ko + " " + .en) | ascii_downcase | contains($f)))] | length' "$CACHE")"
 chk "--find 는 옵션 이름도 낱말로 처리" "$(run --find "$FLAG" | grep -c '^  v')" "$WANT"
 

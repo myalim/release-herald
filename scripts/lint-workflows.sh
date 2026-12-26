@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 셸 스크립트와 워크플로를 로컬에서 검사한다. actionlint 는 YAML 문법과 `${{ }}` 표현식을 검사하고, shellcheck 이 있으면
+# 셸 스크립트와 워크플로를 로컬에서 검사한다. actionlint 는 YAML 문법과 `${{ }}` 표현식을 검사하고 shellcheck 이 있으면
 # `run:` 안의 셸도 검사한다.
 #
 #   사용법: ./scripts/lint-workflows.sh
