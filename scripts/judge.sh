@@ -12,7 +12,7 @@
 # 끝나므로 무인 실행임을 명시한다. 판정 시험(trial.yml)과 실제 판정(summarize.yml)이 같은 지시를 받도록 여기에 둔다.
 if [ "${GITHUB_ACTIONS:-}" = true ] && [ -z "${CI_NOTE:-}" ]; then
   CI_NOTE='
-이 실행은 무인 CI 다 — 승인을 물을 상대가 없다. 저장소 CLAUDE.md 의 승인 게이트·
+이 실행은 무인 CI 다 — 승인을 요청할 상대가 없다. 저장소 CLAUDE.md 의 승인 게이트·
 브랜치 확인·Serena 탐색 규칙은 이 실행에 적용하지 않고, 출력 파일 쓰기를 바로 수행한다.
 '
 fi
@@ -88,7 +88,7 @@ judge_call() {
   # **권한 모드를 명시한다.** 지정하지 않으면 실행한 환경의 `defaultMode` 를 따른다. `auto` 인 환경에서는 판정 세션이
   # plan mode 로 전환되어 **파일을 쓰지 않고 0 으로 끝난다**(실측).
   local args=(
-    -p "$prompt 를 읽고 거기 적힌 지시를 그대로 수행한다. 입력은 $in, 출력은 $out 이다.${CI_NOTE:-}"
+    -p "$prompt 를 읽고 그 파일의 지시를 그대로 수행한다. 입력은 $in, 출력은 $out 이다.${CI_NOTE:-}"
     --model claude-opus-5
     --permission-mode acceptEdits
     --allowedTools "Read,Write"
