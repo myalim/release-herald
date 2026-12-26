@@ -770,6 +770,12 @@ def main() -> int:
         print(f"✓ {args.summaries.name} — 용어를 맞춘 항목 {changed}")
         for m in too_long:
             print(f"  80자를 넘어 그대로 둠: {m}", file=sys.stderr)
+        table, skipped = terms.load()
+        waiting = [terms.name_of(r) for r in table["terms"] if r.get("undecided")]
+        if waiting:
+            print(f"::warning::미정인 채 merge 되어 적용하지 않은 용어 {len(waiting)}개: {', '.join(waiting)}")
+        for m in skipped:
+            print(f"::warning::기록의 표기를 적용하지 못함: {m}")
         gh = os.environ.get("GITHUB_OUTPUT")
         if gh:
             with open(gh, "a", encoding="utf-8") as f:

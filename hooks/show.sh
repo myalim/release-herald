@@ -188,8 +188,8 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
       exit 2
     fi
   fi
-  # 용어표가 없거나 깨져도 찾기는 된다 — 한글 표기만 잇지 못한다.
-  ALIASES="$(jq -c '[.terms[] | .term as $t | (.ko + (.find // []))[] | select(type == "string" or .search != false)
+  # 용어표가 없거나 깨져도 찾기는 된다 — 한글 표기만 잇지 못한다. 미정 용어는 요약에도 적용되지 않으므로 잇지 않는다.
+  ALIASES="$(jq -c '[.terms[] | select(.undecided | not) | .term as $t | (.ko + (.find // []))[] | select(type == "string" or .search != false)
     | {term: ($t | ascii_downcase), ko: (.text? // . | ascii_downcase)}]' "$TERMS" 2>/dev/null)"
   OUT="$(jq -r --argjson aliases "${ALIASES:-[]}" --arg from "$FROM" --arg to "$TO" --argjson all "$ALL" --argjson en "$EN" \
               --arg find "$FIND" --arg area "$AREA" "$JQ_DEFS"'

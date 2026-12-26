@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# 판정기 호출 — classify-all.sh 와 area-all.sh 가 함께 쓴다. 판정할 프롬프트만 다르고 호출 방식은 같아야 해서
+# 판정기 호출 — classify-all.sh · area-all.sh · advise-terms.sh 가 함께 쓴다. 판정할 프롬프트만 다르고 호출 방식은 같아야 해서
 # 한 곳에 둔다(모델·도구·권한을 바꿀 때 한쪽만 고쳐지지 않게).
 #
 #   judge_call <프롬프트 파일> <입력 파일> <출력 파일>

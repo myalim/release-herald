@@ -20,6 +20,8 @@ data/pending/
 data/judged/
 data/area-pending/
 data/areas/
+data/term-question.json
+data/term-advice.json
 trial/
 
 __pycache__/
