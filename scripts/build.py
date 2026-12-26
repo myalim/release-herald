@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 """releases.atom 에서 요약할 항목을 추출하고, 완성된 summaries.json 을 계약과 대조한다.
 
-이 스크립트는 판정의 **앞뒤 처리**를 담당한다. 판정(한국어 요약 · impact · weight · 영역)은 LLM 이 번호별 값으로\n답하고, 원문은 LLM 을 거치지 않고 이 스크립트가 번호로 연결한다.
+이 스크립트는 판정의 **앞뒤 처리**를 담당한다. 판정(한국어 요약 · impact · weight · 영역)은 LLM 이 번호별 값으로
+답하고, 원문은 LLM 을 거치지 않고 이 스크립트가 번호로 연결한다.
 
 의존성은 표준 라이브러리뿐이다.
 
   extract   atom → 중간 JSON (version·date·url·items[kind,en])
   pending   아직 판정되지 않은 릴리스만 선별한다 · --split-dir 에 LLM 입력을 나누어 쓴다
   merge     판정 결과를 summaries.json 에 병합한다 (LLM 출력 검사 포함)
-  area-pending  영역이 없는 릴리스의 영역 판정 입력을 쓴다\n  attach-area   영역 판정 결과를 summaries.json 에 추가한다\n  scope     터미널 밖에서만 발생하는 변경을 화면에서 숨긴다 (모든 릴리스 · 모델을 호출하지 않는다)\n  terms     요약의 용어를 용어표의 표기로 바꾼다 (모든 릴리스 · 모델을 호출하지 않는다)\n  validate  summaries.json 이 계약을 충족하는지 검사한다
+  area-pending  영역이 없는 릴리스의 영역 판정 입력을 쓴다
+  attach-area   영역 판정 결과를 summaries.json 에 추가한다
+  scope     터미널 밖에서만 발생하는 변경을 화면에서 숨긴다 (모든 릴리스 · 모델을 호출하지 않는다)
+  terms     요약의 용어를 용어표의 표기로 바꾼다 (모든 릴리스 · 모델을 호출하지 않는다)
+  validate  summaries.json 이 계약을 충족하는지 검사한다
 """
 
 import argparse
@@ -43,7 +48,8 @@ KIND_BY_PREFIX = {
 def strip_html(fragment: str) -> str:
     """<li> 안의 HTML 을 읽을 수 있는 평문으로 만든다.
 
-    <code> 만 백틱으로 남기고 나머지 태그는 제거한다. 그 안의 옵션명·플래그·이벤트명은 Claude 가 화면에서 생략된\n    항목을 설명할 때 정확히 제시해야 할 식별자다.
+    <code> 만 백틱으로 남기고 나머지 태그는 제거한다. 그 안의 옵션명·플래그·이벤트명은 Claude 가 화면에서 생략된
+    항목을 설명할 때 정확히 제시해야 할 식별자다.
     """
     s = re.sub(r"<code>(.*?)</code>", r"`\1`", fragment, flags=re.S)
     s = re.sub(r"<[^>]+>", "", s)
@@ -71,7 +77,9 @@ CHUNK_SEP = "@"
 def kind_of(text: str) -> str:
     """원문 접두어에서 kind 를 읽는다.
 
-    원문을 먼저 확인하고 일치하지 않을 때만 접두어를 제거하여 다시 확인한다. 순서를 바꾸면\n    `Added a new command: /foo` 처럼 문장 중간의 콜론까지 접두어로 처리한다.\n    kind 는 원문에서 유래한 **사실**이므로 `Removed`·`Updated` 같은 드문 동사를 해석하여 분류하지 않고 other 로 둔다.
+    원문을 먼저 확인하고 일치하지 않을 때만 접두어를 제거하여 다시 확인한다. 순서를 바꾸면
+    `Added a new command: /foo` 처럼 문장 중간의 콜론까지 접두어로 처리한다.
+    kind 는 원문에서 유래한 **사실**이므로 `Removed`·`Updated` 같은 드문 동사를 해석하여 분류하지 않고 other 로 둔다.
     """
     for candidate in (text, PREFIX_RE.sub("", text)):
         words = candidate.split()
@@ -122,7 +130,10 @@ def extract(url: str) -> dict:
 
 
 def judge_input(release: dict) -> dict:
-    """판정할 릴리스. 판정 시험(trial.py)도 실제 판정과 같은 입력을 사용하도록 이 함수를 호출한다.\n\n    `n` 은 릴리스 안의 순번(1부터)이다. 판정기는 원문 없이 이 번호로만 답하므로 나누거나 대조할 때 번호를 다시\n    부여하지 않는다.
+    """판정할 릴리스. 판정 시험(trial.py)도 실제 판정과 같은 입력을 사용하도록 이 함수를 호출한다.
+
+    `n` 은 릴리스 안의 순번(1부터)이다. 판정기는 원문 없이 이 번호로만 답하므로 나누거나 대조할 때 번호를 다시
+    부여하지 않는다.
     """
     return {
         "version": release["version"],
@@ -133,7 +144,9 @@ def judge_input(release: dict) -> dict:
 
 
 def pending(extracted: Path, summaries: Path, out: Path, split_dir: Path = None, glossary: Path = None) -> int:
-    """summaries.json 에 없는 릴리스를 `out` 에 쓰고 그 수를 반환한다.\n\n    `out` 은 merge 와 새 용어 기록(new_terms.py)이 원문을 읽는 파일이며 판정기는 읽지 않는다.
+    """summaries.json 에 없는 릴리스를 `out` 에 쓰고 그 수를 반환한다.
+
+    `out` 은 merge 와 새 용어 기록(new_terms.py)이 원문을 읽는 파일이며 판정기는 읽지 않는다.
     `glossary` 는 확인 PR 의 표기까지 포함한 임시 용어표다. 열린 PR 이 없으면 파일이 없으므로 저장소의 용어표를 사용한다.
     """
     ext = json.loads(extracted.read_text(encoding="utf-8"))
@@ -192,7 +205,9 @@ def _unique_keys(pairs: list) -> dict:
 
 
 def _read_answer(answer_file: Path, version: str) -> tuple:
-    """판정기가 쓴 파일을 읽어 (내용, 거부 사유)를 반환한다. 요약 판정과 영역 판정에 모두 사용한다.\n\n    판정기가 정상 종료하고도 파일을 쓰지 않을 수 있으므로 예외 대신 사유를 반환한다.
+    """판정기가 쓴 파일을 읽어 (내용, 거부 사유)를 반환한다. 요약 판정과 영역 판정에 모두 사용한다.
+
+    판정기가 정상 종료하고도 파일을 쓰지 않을 수 있으므로 예외 대신 사유를 반환한다.
     """
     try:
         got = json.loads(answer_file.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
@@ -248,7 +263,10 @@ def _hide_outside_terminal(items: list) -> int:
 
 
 def read_judged(asked: dict, judged_file: Path) -> tuple:
-    """판정 파일을 읽어 원문과 결합한다. (완성된 릴리스, 거부 사유) 가운데 하나만 값이 있다.\n\n    **판정기에서는 번호별 `impact`·`weight`·`ko` 만 받고 나머지는 `asked`(`judge_input`)에서 가져온다.** 판정기가\n    원문을 옮겨 적으면 문구가 누락될 수 있다(v2.1.347). 병합과 판정 시험이 같은 기준을 적용하도록 모두 이 함수를 호출한다.
+    """판정 파일을 읽어 원문과 결합한다. (완성된 릴리스, 거부 사유) 가운데 하나만 값이 있다.
+
+    **판정기에서는 번호별 `impact`·`weight`·`ko` 만 받고 나머지는 `asked`(`judge_input`)에서 가져온다.** 판정기가
+    원문을 옮겨 적으면 문구가 누락될 수 있다(v2.1.347). 병합과 판정 시험이 같은 기준을 적용하도록 모두 이 함수를 호출한다.
     """
     got, reason = _read_answer(judged_file, asked["version"])
     if reason:
@@ -282,7 +300,9 @@ def read_judged(asked: dict, judged_file: Path) -> tuple:
 def _mentions(en: str, code: str) -> bool:
     """식별자를 이루는 낱말이 하나라도 원문에 있는지 확인한다. 있으면 그 원문을 풀어 적은 것으로 판단한다.
 
-    전체를 비교하면 원문의 `-p` 를 `claude -p` 로, compaction 을 `/compact` 로 적은 정상 요약 때문에 릴리스가\n    거부된다(v2.1.348 판정 시험). 그래서 낱말마다 앞뒤 기호를 제거하고 찾는다. 제거하면 두 글자 이하인 `-p`·`?` 는 어느\n    문장에나 있을 수 있으므로 기호를 포함하여 찾거나 독립된 낱말(`/cd` 의 cd)일 때만 인정한다.
+    전체를 비교하면 원문의 `-p` 를 `claude -p` 로, compaction 을 `/compact` 로 적은 정상 요약 때문에 릴리스가
+    거부된다(v2.1.348 판정 시험). 그래서 낱말마다 앞뒤 기호를 제거하고 찾는다. 제거하면 두 글자 이하인 `-p`·`?` 는 어느
+    문장에나 있을 수 있으므로 기호를 포함하여 찾거나 독립된 낱말(`/cd` 의 cd)일 때만 인정한다.
     """
     en = en.lower()
     words = [(EDGE_RE.sub("", w), w) for w in code.lower().split()]
@@ -290,14 +310,27 @@ def _mentions(en: str, code: str) -> bool:
 
 
 def _from_another(item: dict, items: list) -> bool:
-    """`ko` 의 백틱 식별자가 자기 원문에는 없고 다른 항목의 원문에 같은 백틱 식별자로 있는지 확인한다.\n\n    번호는 맞지만 다른 항목의 내용을 적은 판정은 번호 대조로 알 수 없다. 판정기가 `/fast on|off` 처럼 줄여 적거나\n    대소문자를 바꾼 경우와 다른 원문의 문장에 같은 글자가 우연히 포함된 경우는 제외한다.\n    LIMIT: 서로 바뀐 요약을 모두 찾지는 못한다. 식별자가 없거나 그 낱말이 자기 원문에 (다른 낱말의 일부로라도) 있으면\n    찾지 못한다\n    이유 = 한국어 요약과 영어 원문의 뜻을 비교하려면 모델을 한 번 더 호출해야 한다\n    해제 = 찾지 못한 사례가 실제 데이터에서 발견될 때
+    """`ko` 의 백틱 식별자가 자기 원문에는 없고 다른 항목의 원문에 같은 백틱 식별자로 있는지 확인한다.
+
+    번호는 맞지만 다른 항목의 내용을 적은 판정은 번호 대조로 알 수 없다. 판정기가 `/fast on|off` 처럼 줄여 적거나
+    대소문자를 바꾼 경우와 다른 원문의 문장에 같은 글자가 우연히 포함된 경우는 제외한다.
+    LIMIT: 서로 바뀐 요약을 모두 찾지는 못한다. 식별자가 없거나 그 낱말이 자기 원문에 (다른 낱말의 일부로라도) 있으면
+    찾지 못한다
+    이유 = 한국어 요약과 영어 원문의 뜻을 비교하려면 모델을 한 번 더 호출해야 한다
+    해제 = 찾지 못한 사례가 실제 데이터에서 발견될 때
     """
     strange = {x for x in CODE_RE.findall(item["ko"]) if not _mentions(item["en"], x)}
     return any(strange & set(CODE_RE.findall(other["en"])) for other in items if other is not item)
 
 
 def merge(pending_file: Path, judged_dir: Path, summaries: Path) -> tuple:
-    """판정 결과를 병합하고 (거부 사유 목록, 병합한 버전 목록)을 반환한다.\n\n    **통과한 릴리스만 병합한다.** 한 릴리스의 거부로 전체를 중단하면 나머지 릴리스도 병합하지 못하고, 원본 피드(최근\n    10개)에서 빠진 릴리스는 다시 받을 수 없다. 거부가 있으면 워크플로가 실행을 실패로 끝내 오너에게 알린다.\n\n    훅은 이 파일을 신뢰하고 읽으므로 **검증을 통과한 뒤 원자적으로** 쓴다.\n    영역은 병합한 뒤 `attach_areas` 가 추가한다.
+    """판정 결과를 병합하고 (거부 사유 목록, 병합한 버전 목록)을 반환한다.
+
+    **통과한 릴리스만 병합한다.** 한 릴리스의 거부로 전체를 중단하면 나머지 릴리스도 병합하지 못하고, 원본 피드(최근
+    10개)에서 빠진 릴리스는 다시 받을 수 없다. 거부가 있으면 워크플로가 실행을 실패로 끝내 오너에게 알린다.
+
+    훅은 이 파일을 신뢰하고 읽으므로 **검증을 통과한 뒤 원자적으로** 쓴다.
+    영역은 병합한 뒤 `attach_areas` 가 추가한다.
     """
     errs, accepted = [], []
     for asked in json.loads(pending_file.read_text(encoding="utf-8"))["releases"]:
@@ -352,7 +385,13 @@ def _untagged(release: dict) -> bool:
 
 
 def area_pending(summaries: Path, out_dir: Path, limit: int = None) -> int:
-    """영역이 없는 릴리스의 영역 판정 입력을 최신순으로 `limit` 개까지 쓴다.\n\n    **대상은 새로 판정한 릴리스가 아니라 영역이 없는 모든 릴리스다.** 새로 판정할 때만 물으면 그 호출이 실패한\n    릴리스에는 영역이 계속 없는 상태로 남는다.\n\n    영역 판정이 `impact`·`weight`·`ko` 의 영향을 받지 않도록 입력에는 번호(`n`)와 원문(`en`)만 넣는다.\n    접두어로 영역이 정해지는 항목은 제외한다.
+    """영역이 없는 릴리스의 영역 판정 입력을 최신순으로 `limit` 개까지 쓴다.
+
+    **대상은 새로 판정한 릴리스가 아니라 영역이 없는 모든 릴리스다.** 새로 판정할 때만 물으면 그 호출이 실패한
+    릴리스에는 영역이 계속 없는 상태로 남는다.
+
+    영역 판정이 `impact`·`weight`·`ko` 의 영향을 받지 않도록 입력에는 번호(`n`)와 원문(`en`)만 넣는다.
+    접두어로 영역이 정해지는 항목은 제외한다.
     """
     data = json.loads(summaries.read_text(encoding="utf-8"))
     picked = [r for r in data["releases"] if _untagged(r)][:limit]
@@ -369,7 +408,10 @@ def area_pending(summaries: Path, out_dir: Path, limit: int = None) -> int:
 
 
 def attach_areas(pending_dir: Path, areas_dir: Path, summaries: Path) -> tuple:
-    """영역 판정 결과를 summaries.json 에 추가하고 (추가한 버전 목록, 추가하지 못한 사유 목록)을 반환한다.\n\n    추가하지 못한 릴리스는 영역이 없는 상태로 남아 다음 실행에서 다시 대상이 된다. merge 와 마찬가지로 전체 계약을\n    통과한 뒤 원자적으로 쓴다.
+    """영역 판정 결과를 summaries.json 에 추가하고 (추가한 버전 목록, 추가하지 못한 사유 목록)을 반환한다.
+
+    추가하지 못한 릴리스는 영역이 없는 상태로 남아 다음 실행에서 다시 대상이 된다. merge 와 마찬가지로 전체 계약을
+    통과한 뒤 원자적으로 쓴다.
     """
     data = json.loads(summaries.read_text(encoding="utf-8"))
     by_version = {r.get("version"): r for r in data["releases"]}
@@ -396,7 +438,10 @@ def attach_areas(pending_dir: Path, areas_dir: Path, summaries: Path) -> tuple:
 
 
 def _attach_area(release: dict, area_file: Path) -> str:
-    """영역 판정 결과(`prompts/area.md` 의 출력)를 릴리스에 추가한다. 추가하지 못하면 사유를, 추가하면 빈 문자열을 반환한다.\n\n    요청한 번호와 답한 번호가 다르면 다른 항목의 영역이 섞였을 수 있으므로 전체를 거부한다. 접두어로 정해지는 항목은\n    여기서 채운다. 사본이 계약을 통과할 때만 실제 릴리스를 변경한다.
+    """영역 판정 결과(`prompts/area.md` 의 출력)를 릴리스에 추가한다. 추가하지 못하면 사유를, 추가하면 빈 문자열을 반환한다.
+
+    요청한 번호와 답한 번호가 다르면 다른 항목의 영역이 섞였을 수 있으므로 전체를 거부한다. 접두어로 정해지는 항목은
+    여기서 채운다. 사본이 계약을 통과할 때만 실제 릴리스를 변경한다.
     """
     got, reason = _read_answer(area_file, release["version"])
     if reason:
@@ -419,7 +464,9 @@ def _attach_area(release: dict, area_file: Path) -> str:
 
 
 def hide_outside_terminal(summaries: Path) -> int:
-    """모든 릴리스에 `OUTSIDE_TERMINAL` 을 적용하고 바꾼 항목 수를 반환한다. 바꾼 항목이 없으면 파일을 쓰지 않는다.\n\n    새 판정에는 `read_judged` 가 이미 적용한다. 표에 추가한 머리말을 기존 요약에도 적용하기 위해 매번 전체를 확인한다.
+    """모든 릴리스에 `OUTSIDE_TERMINAL` 을 적용하고 바꾼 항목 수를 반환한다. 바꾼 항목이 없으면 파일을 쓰지 않는다.
+
+    새 판정에는 `read_judged` 가 이미 적용한다. 표에 추가한 머리말을 기존 요약에도 적용하기 위해 매번 전체를 확인한다.
     """
     data = json.loads(summaries.read_text(encoding="utf-8"))
     hidden = sum(_hide_outside_terminal(r["items"]) for r in data["releases"])
@@ -429,7 +476,9 @@ def hide_outside_terminal(summaries: Path) -> int:
 
 
 def normalize_terms(summaries: Path) -> tuple:
-    """모든 릴리스의 `ko` 를 용어표의 표기로 바꾸고 (바꾼 항목 수, 80자를 초과하여 유지한 항목)을 반환한다.\n\n    용어표에 추가한 용어를 기존 요약에도 적용하기 위해 매번 전체를 확인한다. 바꾼 항목이 없으면 파일을 쓰지 않는다.
+    """모든 릴리스의 `ko` 를 용어표의 표기로 바꾸고 (바꾼 항목 수, 80자를 초과하여 유지한 항목)을 반환한다.
+
+    용어표에 추가한 용어를 기존 요약에도 적용하기 위해 매번 전체를 확인한다. 바꾼 항목이 없으면 파일을 쓰지 않는다.
     """
     data = json.loads(summaries.read_text(encoding="utf-8"))
     limit = _schema()["$defs"]["item"]["properties"]["ko"]["maxLength"]
@@ -514,7 +563,9 @@ def _check(obj, spec, defs, path, errs):
 
 
 def _order_key(release: dict) -> tuple:
-    """병합할 때의 정렬과 정렬 검증에 사용하는 키. 훅은 버전의 대소를 비교하지 않고 이 순서에 의존한다.\n\n    문자열로 비교하면 v2.1.9 > v2.1.10 이 되므로 버전을 정수 튜플로 비교한다.
+    """병합할 때의 정렬과 정렬 검증에 사용하는 키. 훅은 버전의 대소를 비교하지 않고 이 순서에 의존한다.
+
+    문자열로 비교하면 v2.1.9 > v2.1.10 이 되므로 버전을 정수 튜플로 비교한다.
     """
     return (release.get("date", ""), tuple(int(n) for n in re.findall(r"\d+", str(release.get("version", "")))))
 
