@@ -7,7 +7,7 @@ Claude Code 새 릴리스의 한국어 요약을 세션 시작 시 표시하고 
 | 경로 | 역할 |
 | --- | --- |
 | `hooks/` | 사용자 환경 실행 스크립트 — 세션 시작 알림(`session-start.sh`), 캐시 갱신(`update-cache.sh`), 조회(`show.sh`), 플러그인 훅 등록(`hooks.json`) |
-| `scripts/` | CI 실행 스크립트 — 원문 추출·병합·검증(`build.py`), 용어 표기 통일(`terms.py`), 새 용어 수집과 확인 PR(`new_terms.py`, `propose-terms.sh`), 표기 권장안(`advise-terms.sh`), 판정(`classify-all.sh`, `area-all.sh`), 파이프라인 감시(`watch-pipeline.sh`), 판정 시험(`trial.py`) |
+| `scripts/` | CI 실행 스크립트 — 원문 추출·병합·검증(`build.py`), 용어 표기 통일(`terms.py`), 새 용어 수집과 확인 PR(`new_terms.py`, `propose-terms.sh`), 표기 권장안(`advise-terms.sh`), 판정(`classify-all.sh`, `area-all.sh`), 판정 모델 호출(`judge.sh`), 워크플로 · 셸 검사(`lint-workflows.sh`), 파이프라인 감시(`watch-pipeline.sh`), 판정 시험(`trial.py`) |
 | `prompts/` | 판정 기준 — 화면 표시 여부(`classify.md`), 영역 분류(`area.md`), 표기 권장(`terms.md`) |
 | `schema/` | 요약 데이터 형식(`summaries.schema.json`) |
 | `data/summaries.json` | 생성된 요약 데이터 (CI 봇 커밋 전용, 직접 수정 금지) |
@@ -40,7 +40,7 @@ Claude Code 새 릴리스의 한국어 요약을 세션 시작 시 표시하고 
 
 ## 제약 사항
 
-- 훅은 macOS 기본 bash 3.2 와 `jq` 만 사용 — 세션 시작 처리 시간 예산(100ms) 때문에 node·python 사용 금지
+- 훅은 macOS 기본 bash 3.2 와 기본 명령(`curl` · `awk` 등), `jq` 만 사용 — 세션 시작 처리 시간 예산(100ms) 때문에 node·python 사용 금지
 - bash 3.2 의 `set -u` 에서 빈 배열은 `${arr[@]+"${arr[@]}"}` 형태로 전개
 - 훅의 모든 실패는 출력 없이 종료 — 생성 측 장애는 감시 job 이 이슈로 보고
 - `summaries.json` 형식은 `schema/`, 최신순 정렬은 `build.py` 검증이 보장 — 훅은 버전 비교가 아닌 배열 위치로 알림 대상 판정
