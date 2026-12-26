@@ -30,7 +30,7 @@ KEEP="${RELEASE_HERALD_CACHE_KEEP:-8}"
 REPO="${RELEASE_HERALD_REPO:-myalim/release-herald}"
 # 사용자에게 `gh` 로그인을 요구하지 않도록 공개 저장소의 raw 경로에서 인증 없이 받는다.
 # raw 는 ETag 와 304 를 지원하고 CDN 캐시의 유효 시간은 5분이다. 인증 없는 요청에는 IP 단위의 횟수 제한이 있으나
-# 쿨다운으로 요청은 사용자당 시간당 1회로 제한된다.
+# 갱신에 성공하면 쿨다운 동안 다시 요청하지 않는다. 실패하면 다음 세션이 다시 요청한다.
 REF="${RELEASE_HERALD_REF:-main}"
 SRC_PATH="${RELEASE_HERALD_SRC_PATH:-data/summaries.json}"
 SRC_URL="https://raw.githubusercontent.com/$REPO/$REF/$SRC_PATH"

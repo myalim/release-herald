@@ -42,7 +42,6 @@ iso() { jq -nr --argjson t "$1" '$t | todateiso8601'; }
 # 요약에는 v1 만 있다.
 echo '{"releases":[{"version":"v1"}]}' > "$TMP/summaries.json"
 
-# 상황을 새로 만든다.
 setup() { # setup <열린 이슈|""> <마지막 표시|""> <원본 저장소의 릴리스...>
   export FAKE="$TMP/fake"; rm -rf "$FAKE"; mkdir -p "$FAKE"; : > "$FAKE/log"
   [ -n "$1" ] && echo "$1" > "$FAKE/open"

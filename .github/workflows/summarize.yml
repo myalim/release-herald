@@ -228,7 +228,7 @@ jobs:
           git pull --rebase
           git push
 
-      # 앞에서 실패를 허용한 단계와 거부 · 영역 누락을 확인하여 실행을 실패로 끝낸다. 통과한 결과는 이미 커밋되었다.
+      # 판정 · 용어 · 영역 단계의 실패나 거부 · 영역 누락이 있으면 실행을 실패로 끝낸다. 표기 권장 단계의 실패는 제외한다. 통과한 결과는 이미 커밋되었다.
       # 판정 실패는 거부 수에 포함되지 않는 경우가 있어 outcome 도 확인한다.
       - name: Fail on classify, area, terms or proposal failure or rejected releases
         if: >-

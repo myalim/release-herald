@@ -267,7 +267,7 @@ def ask(table: Path, out: Path) -> int:
             continue
         count = {s: n for s, n in candidates(en, ko, items).items() if n or s == en}
         hit = uses(en, list(count), items)
-        # 표기마다 예를 둘까지 싣는다. 시험에서 사용한 입력과 같은 분량이다.
+        # 표기마다 예를 둘까지, 용어마다 여섯까지 싣는다. 시험에서 사용한 입력과 같은 분량이다.
         examples = [{"en": i["en"][:300], "ko": i["ko"]} for s in count for i in [i for i, used in hit if s in used][:2]]
         asked.append({"name": en, "candidates": count, "examples": examples[:6]})
     if asked:

@@ -4,8 +4,8 @@ Claude Code 세션을 시작할 때 새 릴리스의 주요 변경을 한국어�
 
 ```
 [release-herald] Claude Code v2.1.288 → v2.1.289 (2개 버전) 주요 변경
-  · 심링크를 거친 파일에 `Read` `deny` 규칙이 적용되지 않던 문제 수정
-  · sandbox 자동 허용 시 변수 대입이 앞서면 Bash `deny`·`ask` 규칙이 건너뛰어지던 문제 수정
+  · 심볼릭 링크를 거친 파일에 `Read` deny 규칙이 적용되지 않던 문제 수정
+  · sandbox 자동 허용 시 변수 대입이 앞서면 Bash deny·ask 규칙이 건너뛰어지던 문제 수정
   · GitHub CLI 없는 클라우드 세션에 `gh api` 내장 및 터미널 제어문자 차단
 ```
 

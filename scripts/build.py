@@ -349,7 +349,7 @@ def merge(pending_file: Path, judged_dir: Path, summaries: Path) -> tuple:
 
     broken = validate_data(data)
     if broken:
-        # 릴리스별 검증을 통과했으나 합친 결과가 계약을 위반한 경우다(정렬 · 버전 중복). 파일을 쓰지 않고 사유를 반환한다.
+        # 릴리스별 검증을 통과했으나 합친 결과가 계약을 위반한 경우다(버전 중복 · 기존 데이터의 위반). 파일을 쓰지 않고 사유를 반환한다.
         return errs + [f"병합 결과가 계약 위반: {m}" for m in broken], []
 
     _write_json_atomic(summaries, data)
@@ -476,7 +476,9 @@ def hide_outside_terminal(summaries: Path) -> int:
 
 
 def normalize_terms(summaries: Path) -> tuple:
-    """모든 릴리스의 `ko` 를 용어표의 표기로 바꾸고 (바꾼 항목 수, 80자를 초과하여 유지한 항목)을 반환한다.
+    """모든 릴리스의 `ko` 를 용어표의 표기로 바꾸고 (바꾼 항목 수, 전부 바꾸면 80자를 초과하는 항목)을 반환한다.
+
+    초과하는 항목은 백틱과 따옴표를 제외하고 용어만 바꾸며, 그래도 초과하면 유지한다.
 
     용어표에 추가한 용어를 기존 요약에도 적용하기 위해 매번 전체를 확인한다. 바꾼 항목이 없으면 파일을 쓰지 않는다.
     """
@@ -747,7 +749,7 @@ def main() -> int:
         changed, too_long = normalize_terms(args.summaries)
         print(f"✓ {args.summaries.name} — 용어를 바꾼 항목 {changed}")
         for m in too_long:
-            print(f"  80자를 초과하여 유지함: {m}", file=sys.stderr)
+            print(f"  80자를 초과하여 전부 바꾸지 못함: {m}", file=sys.stderr)
         table, skipped = terms.load()
         waiting = [terms.name_of(r) for r in table["terms"] if r.get("undecided")]
         if waiting:

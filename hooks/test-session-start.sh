@@ -26,7 +26,6 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 STATE="$TMP/state"
 
-# fixture 는 실제 데이터에서 만든다.
 CACHE="$TMP/cache.json";  cp "$SRC" "$CACHE"
 BROKEN="$TMP/broken.json"; printf '{"schema":1,"releases":[' > "$BROKEN"
 SCHEMA2="$TMP/schema2.json"; jq '.schema = 2' "$CACHE" > "$SCHEMA2"

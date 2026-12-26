@@ -151,7 +151,7 @@ chk "internal 은 기본 출력에서 제외" "$(run "$INT" | grep -c '^  알림
 chk "--all 을 지정하면 출력"              "$(run --all "$INT" | grep -c '^  알림에서 제외된 변경')" "1"
 
 echo "── 찾기 ──"
-RC="v2.1.268"   # "Remote Control 세션 이름"  으로 찾을 항목이 있는 릴리스
+RC="v2.1.268"   # "Remote Control 세션 이름" 으로 찾을 항목이 있는 릴리스
 chk "낱말이 모두 있는 항목을 버전과 함께 출력" "$(run --find 'Remote Control 세션 이름' | grep -c "^  $RC ")" "1"
 chk "  대소문자를 구분하지 않음"     "$(run --find 'remote control 세션 이름' | grep -c "^  $RC ")" "1"
 chk "  낱말이 하나라도 없으면 제외" "$(code --find 'Remote Control 세션 이름 없는낱말쀍')" "1"

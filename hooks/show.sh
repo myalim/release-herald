@@ -182,13 +182,14 @@ if [ -n "$FIND" ] || [ -n "$AREA" ]; then
     | {term: ($t | ascii_downcase), ko: (.text? // . | ascii_downcase)}]' "$TERMS" 2>/dev/null)"
   OUT="$(jq -r --argjson aliases "${ALIASES:-[]}" --arg from "$FROM" --arg to "$TO" --argjson all "$ALL" --argjson en "$EN" \
               --arg find "$FIND" --arg area "$AREA" "$JQ_DEFS"'
-    # 공백으로 나눈 낱말이 모두 포함된 항목을 찾는다. 순서와 인접 여부는 확인하지 않는다.
+    # 공백이나 가운뎃점으로 나눈 낱말이 모두 포함된 항목을 찾는다. 순서와 인접 여부는 확인하지 않는다.
     # 용어표의 표기에 공백이 있으면(`하위 에이전트`) 전체가 한 낱말이므로 나누기 전에 그 공백을 다른 문자로 바꾼다.
     def words:
       reduce ($aliases[].ko | select(contains(" "))) as $k
         (ascii_downcase | gsub("[\\s·]+"; " "); split($k) | join($k | gsub(" "; "\u0000")))
       | split(" ") | map(select(length > 0) | gsub("\u0000"; " "));
-    # 조사를 붙인 낱말(`훅을`)도 용어로 인식한다. 표기의 일부만 입력하면 인식하지 않는다. `대화` 로 transcript 를 모두 찾게 된다.
+    # 조사를 붙인 낱말(`훅을`)도 용어로 인식한다. 표기의 일부만 입력하면 인식하지 않는다.
+    # 인식하면 `대화` 로 검색할 때 transcript 항목이 모두 나온다.
     # 영어 표기는 낱말 단위로 비교한다. mod 가 mode · model 과 일치하면 `모드` 의 검색 결과가 지나치게 많아진다.
     def matcher:
       . as $w
