@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.6](https://github.com/myalim/release-herald/compare/v0.3.5...v0.3.6) (2026-12-27)
+
+
+### Bug Fixes
+
+* 터미널 밖 변경의 알림 제외와 요약 길이 상한 완화 ([#49](https://github.com/myalim/release-herald/issues/49)) ([af048b3](https://github.com/myalim/release-herald/commit/af048b3dec404bc71453d319f2f03749401aea09))
+
 ## [0.3.5](https://github.com/myalim/release-herald/compare/v0.3.4...v0.3.5) (2026-12-26)
 
 
