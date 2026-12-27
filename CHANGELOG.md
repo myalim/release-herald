@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.5](https://github.com/myalim/release-herald/compare/v0.3.4...v0.3.5) (2026-12-26)
+
+
+### Documentation
+
+* README 와 저장소 전체의 주석 · 문구를 문어체로 정리 ([#46](https://github.com/myalim/release-herald/issues/46)) ([1cce35d](https://github.com/myalim/release-herald/commit/1cce35dc4f99630c6a00b5ed0e9c5eef53f34045))
+
 ## [0.3.4](https://github.com/myalim/release-herald/compare/v0.3.3...v0.3.4) (2026-12-25)
 
 
