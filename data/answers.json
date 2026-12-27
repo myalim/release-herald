@@ -251,14 +251,6 @@
     },
     {
       "version": "v2.1.323",
-      "en": "Changed the number of messages a Claude Desktop Code tab session can send to your other sessions before it waits for you to type again from 20 to 100,000",
-      "weight": 2,
-      "lane": "none",
-      "set": "tune",
-      "tentative": true
-    },
-    {
-      "version": "v2.1.323",
       "en": "Changed marketplace and plugin installs to fail when a git submodule isn't on the commit its repository records",
       "weight": 2,
       "lane": "none",
