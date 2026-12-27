@@ -37,7 +37,7 @@ chk "빈 배열은 거부"                    "$(errs '[]')"                    
 chk "배열이 아니면 거부"                "$(errs '"hooks"')"                   "1"
 
 echo "── 병합 — 계약을 위반한 릴리스만 거부 ──"
-# 최신 두 릴리스를 판정 대기로 되돌리고 하나에만 80자를 초과하는 ko 를 넣어 다시 병합한다.
+# 최신 두 릴리스를 판정 대기로 되돌리고 하나에만 계약의 상한(100자)을 초과하는 ko 를 넣고 다른 하나에는 상한과 같은 ko 를 넣어 다시 병합한다.
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 python3 - "$HERE" "$TMP" <<'PY'
 import json, sys
@@ -47,7 +47,8 @@ tmp = sys.argv[2]
 data = json.loads((build.ROOT / "data/summaries.json").read_text(encoding="utf-8"))
 withitems = [r for r in data["releases"] if r["items"]][:2]
 good, bad = json.loads(json.dumps(withitems[0])), json.loads(json.dumps(withitems[1]))
-bad["items"][0]["ko"] = "가" * 81
+bad["items"][0]["ko"] = "가" * 101
+good["items"][0]["ko"] = "가" * 100
 data["releases"] = [r for r in data["releases"] if r["version"] not in (good["version"], bad["version"])]
 open(f"{tmp}/summaries.json", "w").write(json.dumps(data, ensure_ascii=False))
 pend = [build.judge_input(r) for r in (good, bad)]
@@ -60,8 +61,8 @@ open(f"{tmp}/names", "w").write(f"{good['version']} {bad['version']}")
 PY
 read -r GOOD BAD < "$TMP/names"
 OUT="$(python3 "$HERE/build.py" merge --pending "$TMP/pending.json" --judged-dir "$TMP/judged" --summaries "$TMP/summaries.json" 2>&1)"
-chk "정상 릴리스는 병합"            "$(jq --arg v "$GOOD" '[.releases[].version] | index($v) != null' "$TMP/summaries.json")" "true"
-chk "위반한 릴리스는 제외"              "$(jq --arg v "$BAD" '[.releases[].version] | index($v) != null' "$TMP/summaries.json")" "false"
+chk "목표(80자)를 초과해도 100자까지는 병합"            "$(jq --arg v "$GOOD" '[.releases[].version] | index($v) != null' "$TMP/summaries.json")" "true"
+chk "101자인 요약이 있는 릴리스는 제외"              "$(jq --arg v "$BAD" '[.releases[].version] | index($v) != null' "$TMP/summaries.json")" "false"
 chk "위반 사유를 출력"         "$(printf '%s' "$OUT" | grep -c "거부: $BAD: 계약 위반")" "1"
 chk "병합 결과가 계약을 충족"           "$(python3 "$HERE/build.py" validate "$TMP/summaries.json" >/dev/null 2>&1 && echo y || echo n)" "y"
 

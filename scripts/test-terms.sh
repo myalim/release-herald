@@ -110,17 +110,22 @@ chk "원문에 나온 용어만"           "$(PYTHONPATH="$HERE" python3 -c 'imp
 echo "── 데이터 ──"
 S="$TMP/summaries.json"
 LONG="훅 $(printf '가%.0s' $(seq 1 77))"
+# 판정할 때 이미 80자를 초과한 요약. 앞의 것은 바꾸면 짧아지고 뒤의 것은 길어진다.
+OVER="$(printf '가%.0s' $(seq 1 80))"
 # 최신 릴리스는 항목을 고정하고 나머지는 실제 데이터를 사용하여 전체를 치환해도 다른 필드가 유지되는지 검사한다.
-jq --arg long "$LONG" --arg marked "훅 --x $(printf '가%.0s' $(seq 1 71))" '.releases[0].items = [
+jq --arg long "$LONG" --arg marked "훅 --x $(printf '가%.0s' $(seq 1 71))" --arg over "$OVER" '.releases[0].items = [
     {kind: "fixed", impact: "user", weight: 1, ko: "훅 수정", en: "Fixed a hook", area: ["hooks"]},
     {kind: "fixed", impact: "user", weight: 2, ko: $long, en: "Fixed a long hook"},
-    {kind: "fixed", impact: "user", weight: 2, ko: $marked, en: "Fixed a hook with `--x`"}]' "$HERE/../data/summaries.json" > "$S"
+    {kind: "fixed", impact: "user", weight: 2, ko: $marked, en: "Fixed a hook with `--x`"},
+    {kind: "fixed", impact: "user", weight: 2, ko: ("hooks " + $over), en: "Fixed hooks"},
+    {kind: "fixed", impact: "user", weight: 2, ko: ("훅 " + $over), en: "Fixed a hook"}]' "$HERE/../data/summaries.json" > "$S"
 cp "$S" "$TMP/orig.json"
 run() { python3 "$HERE/build.py" terms --summaries "$S" > "$TMP/out" 2>&1; echo $?; }
 chk "종료코드 0"                   "$(run)" "0"
 chk "용어표의 표기로 치환"               "$(jq -r '.releases[0].items[0].ko' "$S")" "hook 수정"
 chk "80자를 초과하면 유지하고 알림" "$(jq -r '.releases[0].items[1].ko' "$S")$(grep -c '80자를 초과하여' "$TMP/out" | sed 's/[1-9][0-9]*/ 알림/')" "$LONG 알림"
 chk "표시 때문에 초과하면 용어만 치환" "$(jq -r '.releases[0].items[2].ko' "$S")" "hook --x $(printf '가%.0s' $(seq 1 71))"
+chk "이미 80자를 초과한 요약은 길어지지 않을 때만 치환" "$(jq -r '.releases[0].items[3,4].ko[:6]' "$S" | tr '\n' '/')" "hook 가/훅 가가가가/"
 chk "요약 이외의 값은 유지"           "$(jq -c 'del(.releases[].items[].ko)' "$S" | cksum)" "$(jq -c 'del(.releases[].items[].ko)' "$TMP/orig.json" | cksum)"
 chk "계약 통과"                    "$(python3 "$HERE/build.py" validate "$S" >/dev/null 2>&1; echo $?)" "0"
 cp "$S" "$TMP/once.json"

@@ -131,7 +131,7 @@ RESULT=$(jq -r --arg last "$LAST" --arg running "$RUNNING" --argjson fresh "$FRE
           end
         ) as $sys
 
-      # 원문(en)도 함께 싣는다. ko 는 80자 상한 때문에 환경변수명 · 설정 키 같은 식별자가 생략될 수 있다.
+      # 원문(en)도 함께 싣는다. ko 는 길이 제한 때문에 환경변수명 · 설정 키 같은 식별자가 생략될 수 있다.
       | ( "[release-herald] 마지막 통지 이후의 Claude Code 릴리스입니다 (최신 우선). "
           + "사용자 화면에는 이 중 일부만 표시되었으므로, 사용자가 보지 못한 항목을 물어도 여기서 답하세요.\n"
           + ([ $new[]

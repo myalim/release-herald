@@ -73,6 +73,10 @@ VERSION_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 CHUNK_SIZE = 40
 CHUNK_SEP = "@"
 
+# 판정기에 지시하는 `ko` 의 길이(prompts/classify.md). 계약의 상한은 스키마의 `maxLength` 이고 이 값보다 크다.
+# 용어를 바꿀 때는 이 값을 상한으로 사용하여 화면의 줄이 길어지지 않게 한다.
+KO_TARGET = 80
+
 
 def kind_of(text: str) -> str:
     """원문 접두어에서 kind 를 읽는다.
@@ -476,17 +480,18 @@ def hide_outside_terminal(summaries: Path) -> int:
 
 
 def normalize_terms(summaries: Path) -> tuple:
-    """모든 릴리스의 `ko` 를 용어표의 표기로 바꾸고 (바꾼 항목 수, 전부 바꾸면 80자를 초과하는 항목)을 반환한다.
+    """모든 릴리스의 `ko` 를 용어표의 표기로 바꾸고 (바꾼 항목 수, 전부 바꾸면 `KO_TARGET` 을 초과하는 항목)을 반환한다.
 
     초과하는 항목은 백틱과 따옴표를 제외하고 용어만 바꾸며, 그래도 초과하면 유지한다.
 
     용어표에 추가한 용어를 기존 요약에도 적용하기 위해 매번 전체를 확인한다. 바꾼 항목이 없으면 파일을 쓰지 않는다.
     """
     data = json.loads(summaries.read_text(encoding="utf-8"))
-    limit = _schema()["$defs"]["item"]["properties"]["ko"]["maxLength"]
     changed, too_long = 0, []
     for r in data["releases"]:
         for it in r["items"]:
+            # 판정할 때 이미 목표를 초과한 요약은 더 길어지지 않는 범위에서만 바꾼다.
+            limit = max(KO_TARGET, len(it["ko"]))
             ko = terms.normalize(it["ko"], it["en"])
             if len(ko) > limit:
                 too_long.append(f"{r['version']}: {it['ko']}")
@@ -749,7 +754,7 @@ def main() -> int:
         changed, too_long = normalize_terms(args.summaries)
         print(f"✓ {args.summaries.name} — 용어를 바꾼 항목 {changed}")
         for m in too_long:
-            print(f"  80자를 초과하여 전부 바꾸지 못함: {m}", file=sys.stderr)
+            print(f"  {KO_TARGET}자를 초과하여 전부 바꾸지 못함: {m}", file=sys.stderr)
         table, skipped = terms.load()
         waiting = [terms.name_of(r) for r in table["terms"] if r.get("undecided")]
         if waiting:

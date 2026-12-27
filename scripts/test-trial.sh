@@ -105,6 +105,13 @@ for broken in null '["a","b","c"]'; do
   chk "형식이 잘못된 판정 $broken 이 있어도 나머지는 대조" "$(report 1)$(has '번호가 있는 객체의 배열이 아님')$(has '1회 1/2 (50.0%)')" "111"
 done
 
+echo "── 요약의 길이 ──"
+ko_of() { printf "가%.0s" $(seq 1 "$1"); }
+rm -rf "$TMP/judged"; KO="$(ko_of 100)" judge 1
+chk "실제 병합과 같이 100자까지 허용" "$(report 1)" "0"
+rm -rf "$TMP/judged"; KO="$(ko_of 101)" judge 1
+chk "101자는 거부"                    "$(report 1)$(has '100자 상한 초과 (101자)')" "12"
+
 echo "── 용어 표기 ──"
 # 원문에 용어가 없으면 집계하지 않으므로 원문을 hook 으로 바꾼 버전을 사용한다.
 export SUMMARIES="$TMP/terms.json"
